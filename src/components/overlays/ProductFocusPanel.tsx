@@ -11,6 +11,8 @@ import {
   Check,
   Layers,
   RotateCcw,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import { ProductItem, MaterialFinish } from '../../types';
 import { FINISH_CONFIGS } from '../../data/productData';
@@ -20,8 +22,10 @@ interface ProductFocusPanelProps {
   product: ProductItem | null;
   focusFinish: MaterialFinish;
   focusCutaway: boolean;
+  focusZoom: number;
   onChangeFinish: (finish: MaterialFinish) => void;
   onToggleCutaway: () => void;
+  onChangeZoom: (nextZoom: number) => void;
   onResetRotation: () => void;
   isWishlisted: boolean;
   isCompared: boolean;
@@ -56,8 +60,10 @@ export const ProductFocusPanel: React.FC<ProductFocusPanelProps> = ({
   product,
   focusFinish,
   focusCutaway,
+  focusZoom,
   onChangeFinish,
   onToggleCutaway,
+  onChangeZoom,
   onResetRotation,
   isWishlisted,
   isCompared,
@@ -74,6 +80,14 @@ export const ProductFocusPanel: React.FC<ProductFocusPanelProps> = ({
   const hoveringControlRef = useRef(false);
   const hasEnteredZoneRef = useRef(false);
   const openedAtRef = useRef<number>(0);
+  const focusZoomRef = useRef<number>(focusZoom);
+  const onCloseRef = useRef(onClose);
+  const onCycleRef = useRef(onCycleProduct);
+  const onChangeZoomRef = useRef(onChangeZoom);
+  focusZoomRef.current = focusZoom;
+  onCloseRef.current = onClose;
+  onCycleRef.current = onCycleProduct;
+  onChangeZoomRef.current = onChangeZoom;
 
   const cancelAutoReturn = useCallback(() => {
     if (exitTimerRef.current !== null) {
@@ -90,12 +104,26 @@ export const ProductFocusPanel: React.FC<ProductFocusPanelProps> = ({
     exitTimerRef.current = window.setTimeout(() => {
       exitTimerRef.current = null;
       setAutoReturning(false);
-      onClose();
+      onCloseRef.current();
     }, autoReturnDelayMs);
-  }, [autoReturnDelayMs, onClose]);
+  }, [autoReturnDelayMs]);
+
+  const stepZoom = useCallback(
+    (delta: number) => {
+      cancelAutoReturn();
+      const next = Math.max(
+        0.72,
+        Math.min(1.32, Number((focusZoomRef.current + delta).toFixed(2)))
+      );
+      onChangeZoomRef.current(next);
+    },
+    [cancelAutoReturn]
+  );
+
+  const isOpen = Boolean(product);
 
   useEffect(() => {
-    if (!product) {
+    if (!isOpen) {
       cancelAutoReturn();
       hasEnteredZoneRef.current = false;
       hoveringControlRef.current = false;
@@ -109,11 +137,15 @@ export const ProductFocusPanel: React.FC<ProductFocusPanelProps> = ({
       cancelAutoReturn();
       if (e.key === 'Escape') {
         e.preventDefault();
-        onClose();
+        onCloseRef.current();
       } else if (e.key === 'ArrowLeft') {
-        onCycleProduct(-1);
+        onCycleRef.current(-1);
       } else if (e.key === 'ArrowRight') {
-        onCycleProduct(1);
+        onCycleRef.current(1);
+      } else if (e.key === '+' || e.key === '=') {
+        stepZoom(-0.1);
+      } else if (e.key === '-' || e.key === '_') {
+        stepZoom(0.1);
       }
     };
 
@@ -122,7 +154,11 @@ export const ProductFocusPanel: React.FC<ProductFocusPanelProps> = ({
       cancelAutoReturn();
     };
 
-    // Desktop fine-pointer controlled auto-return when pointer exits the dedicated inspection area
+    const onWheel = () => {
+      openedAtRef.current = performance.now();
+      cancelAutoReturn();
+    };
+
     const canHover =
       typeof window !== 'undefined' &&
       window.matchMedia &&
@@ -136,8 +172,6 @@ export const ProductFocusPanel: React.FC<ProductFocusPanelProps> = ({
       }
       const w = window.innerWidth;
       const h = window.innerHeight;
-      // Dedicated inspection zone covers 3D product stage, top-left control bar, and right drawer;
-      // only leaving to the far outer exit margin (top nav bar < 48px or extreme left/bottom edge) arms return
       const insideZone =
         e.clientX >= 18 &&
         e.clientX <= w - 8 &&
@@ -161,29 +195,31 @@ export const ProductFocusPanel: React.FC<ProductFocusPanelProps> = ({
 
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('wheel', onWheel, { passive: true });
     window.addEventListener('pointermove', onPointerMove);
     document.documentElement.addEventListener('mouseleave', onDocMouseLeave);
     return () => {
       cancelAutoReturn();
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('wheel', onWheel);
       window.removeEventListener('pointermove', onPointerMove);
       document.documentElement.removeEventListener('mouseleave', onDocMouseLeave);
       window.lenis?.start();
     };
-  }, [product, onClose, onCycleProduct, cancelAutoReturn, scheduleAutoReturn]);
+  }, [isOpen, cancelAutoReturn, scheduleAutoReturn, stepZoom]);
 
   return (
     <AnimatePresence>
       {product && (
         <>
-          {/* Persistent, Unmistakable Top-Left Return Control (Desktop & Mobile — Never Trapped) */}
+          {/* Persistent Top-Left Return, Cutaway & Bounded Zoom Controls */}
           <motion.div
             key="focus-back-bar"
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: 0.24, ease: [0.23, 1, 0.32, 1] }}
             onPointerEnter={() => {
               hoveringControlRef.current = true;
               cancelAutoReturn();
@@ -191,13 +227,13 @@ export const ProductFocusPanel: React.FC<ProductFocusPanelProps> = ({
             onPointerLeave={() => {
               hoveringControlRef.current = false;
             }}
-            className="fixed z-50 top-20 left-4 sm:left-8 flex flex-wrap items-center gap-2 pointer-events-auto"
+            className="fixed z-50 top-18 sm:top-20 left-4 sm:left-8 flex flex-wrap items-center gap-2 pointer-events-auto"
           >
             <button
               type="button"
               data-testid="focus-back-collection"
               onClick={onClose}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#f1ece2] text-[#0b0e13] hover:bg-[#e5dccb] shadow-[0_12px_32px_rgba(0,0,0,0.6)] mono-label text-[10px] font-semibold transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#f1ece2] text-[#0b0e13] hover:bg-[#e5dccb] shadow-[0_12px_32px_rgba(0,0,0,0.6)] mono-label text-[10px] font-semibold focus-visible:outline-2 focus-visible:outline-[#f2a33a] transition-colors cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back to Collection</span>
@@ -218,7 +254,7 @@ export const ProductFocusPanel: React.FC<ProductFocusPanelProps> = ({
               data-testid="focus-cutaway-btn"
               aria-pressed={focusCutaway}
               onClick={onToggleCutaway}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full border mono-label text-[10px] transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full border mono-label text-[10px] focus-visible:outline-2 focus-visible:outline-[#f2a33a] transition-colors cursor-pointer ${
                 focusCutaway
                   ? 'bg-[#f2a33a]/20 border-[#f2a33a] text-[#f2a33a]'
                   : 'glass-panel text-[#f1ece2]/85 hover:border-[#f2a33a]/60'
@@ -228,28 +264,52 @@ export const ProductFocusPanel: React.FC<ProductFocusPanelProps> = ({
               <span>{focusCutaway ? 'Assembled View' : 'Internal Cutaway'}</span>
             </button>
 
+            {/* Bounded 360° Zoom Controls (Desktop & Mobile Accessible) */}
+            <div className="inline-flex items-center rounded-full glass-panel p-0.5">
+              <button
+                type="button"
+                data-testid="focus-zoom-in"
+                aria-label="Zoom In 3D Model"
+                disabled={focusZoom <= 0.73}
+                onClick={() => stepZoom(-0.12)}
+                className="p-2 rounded-full text-[#f1ece2]/80 hover:text-[#f1ece2] disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-[#f2a33a] cursor-pointer"
+              >
+                <ZoomIn className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                data-testid="focus-zoom-out"
+                aria-label="Zoom Out 3D Model"
+                disabled={focusZoom >= 1.31}
+                onClick={() => stepZoom(0.12)}
+                className="p-2 rounded-full text-[#f1ece2]/80 hover:text-[#f1ece2] disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-[#f2a33a] cursor-pointer"
+              >
+                <ZoomOut className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
             <button
               type="button"
               data-testid="focus-reset-angle"
               onClick={onResetRotation}
-              aria-label="Reset 3D Angle"
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2.5 rounded-full glass-panel mono-label text-[10px] text-[#f1ece2]/75 hover:text-[#f1ece2] cursor-pointer"
+              aria-label="Reset 3D Angle and Zoom"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2.5 rounded-full glass-panel mono-label text-[10px] text-[#f1ece2]/75 hover:text-[#f1ece2] focus-visible:outline-2 focus-visible:outline-[#f2a33a] cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset View</span>
             </button>
           </motion.div>
 
-          {/* Subtle Bottom-Left Drag Prompt over Open 3D Stage (Desktop) */}
+          {/* Subtle Bottom-Left Interaction Prompt over Open 3D Stage */}
           <motion.div
             key="focus-drag-hint"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="hidden md:flex fixed z-30 bottom-6 left-8 items-center gap-2 px-3.5 py-1.5 rounded-full glass-panel mono-label text-[10px] text-[#f1ece2]/65 pointer-events-none"
+            className="hidden md:flex fixed z-30 bottom-6 left-8 items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#141312]/82 border border-[#f1ece2]/14 backdrop-blur-md mono-label text-[10px] text-[#f1ece2]/70 pointer-events-none"
           >
-            <span className="w-1.5 h-1.5 rounded-full bg-[#f2a33a]" />
-            <span>DRAG 3D STAGE TO ROTATE · ← / → SWITCH PRODUCT</span>
+            <span className="w-1.5 h-1.5 rounded-full bg-[#d8b37c]" />
+            <span>DRAG TO ROTATE 360° · SCROLL TO ZOOM · ← / → SWITCH PRODUCT</span>
           </motion.div>
 
           {/* Editorial Inspection Drawer */}
@@ -267,14 +327,14 @@ export const ProductFocusPanel: React.FC<ProductFocusPanelProps> = ({
             }}
             initial={{ opacity: 0, x: 40, y: 20 }}
             animate={{ opacity: 1, x: 0, y: 0 }}
-            exit={{ opacity: 0, x: 40, y: 20 }}
-            transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
-            className="fixed z-40 bottom-0 left-0 right-0 h-[56vh] md:h-auto md:top-20 md:bottom-5 md:left-auto md:right-6 md:w-[38vw] md:max-w-[490px] glass-panel rounded-t-3xl md:rounded-3xl overflow-y-auto no-scrollbar p-5 sm:p-6 flex flex-col gap-5 pointer-events-auto"
+            exit={{ opacity: 0, x: 32, y: 14 }}
+            transition={{ duration: 0.28, ease: [0.23, 1, 0.32, 1] }}
+            className="fixed z-40 bottom-0 left-0 right-0 h-[42vh] md:h-auto md:top-20 md:bottom-5 md:left-auto md:right-6 md:w-[37vw] md:max-w-[475px] glass-panel rounded-t-3xl md:rounded-3xl overflow-y-auto no-scrollbar p-4 sm:p-6 flex flex-col gap-4 sm:gap-5 pointer-events-auto"
           >
             {/* Header Row */}
             <div className="flex items-start justify-between gap-3 border-b border-[#f1ece2]/10 pb-4">
               <div className="min-w-0">
-                <div className="mono-label text-[10px] text-[#f2a33a]">
+                <div className="mono-label text-[10px] text-[#d8b37c]">
                   {product.categoryLabel}
                 </div>
                 <h3 className="font-display text-2xl sm:text-3xl font-bold text-[#f1ece2] tracking-[-0.02em] mt-1">
@@ -291,7 +351,7 @@ export const ProductFocusPanel: React.FC<ProductFocusPanelProps> = ({
                   data-testid="focus-prev"
                   aria-label="Previous Speaker"
                   onClick={() => onCycleProduct(-1)}
-                  className="p-2 rounded-full border border-[#f1ece2]/15 text-[#f1ece2]/80 hover:border-[#f2a33a] cursor-pointer"
+                  className="p-2 rounded-full border border-[#f1ece2]/15 text-[#f1ece2]/80 hover:border-[#f2a33a] focus-visible:outline-2 focus-visible:outline-[#f2a33a] cursor-pointer"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
@@ -300,22 +360,22 @@ export const ProductFocusPanel: React.FC<ProductFocusPanelProps> = ({
                   data-testid="focus-next"
                   aria-label="Next Speaker"
                   onClick={() => onCycleProduct(1)}
-                  className="p-2 rounded-full border border-[#f1ece2]/15 text-[#f1ece2]/80 hover:border-[#f2a33a] cursor-pointer"
+                  className="p-2 rounded-full border border-[#f1ece2]/15 text-[#f1ece2]/80 hover:border-[#f2a33a] focus-visible:outline-2 focus-visible:outline-[#f2a33a] cursor-pointer"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
               </div>
             </div>
 
-            {/* Price & Availability */}
+            {/* Price & SKU */}
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <div className="flex items-baseline gap-2.5">
-                <span className="font-display text-3xl font-bold text-[#f1ece2]">
-                  ${product.price}
+                <span className="font-display text-3xl font-bold text-[#f1ece2] tabular-nums">
+                  ${product.price.toLocaleString()}
                 </span>
                 {product.compareAtPrice && (
-                  <span className="mono-label text-xs text-[#f1ece2]/40 line-through">
-                    ${product.compareAtPrice}
+                  <span className="mono-label text-xs text-[#f1ece2]/40 line-through tabular-nums">
+                    ${product.compareAtPrice.toLocaleString()}
                   </span>
                 )}
               </div>
@@ -327,7 +387,7 @@ export const ProductFocusPanel: React.FC<ProductFocusPanelProps> = ({
             {/* Live 3D Finish Swatches */}
             <div className="space-y-2">
               <div className="mono-label text-[10px] text-[#f1ece2]/55">
-                ANODIZED FINISH · LIVE ON 3D MODEL
+                MATERIAL FINISH · LIVE ON 3D HARDWARE
               </div>
               <div className="flex flex-wrap gap-2">
                 {product.availableFinishes.map((fid) => {
@@ -341,7 +401,7 @@ export const ProductFocusPanel: React.FC<ProductFocusPanelProps> = ({
                       data-testid={`focus-finish-${fid}`}
                       aria-pressed={active}
                       onClick={() => onChangeFinish(fid)}
-                      className={`flex items-center gap-2 px-3 py-1.5 rounded-full border mono-label text-[10px] transition-colors cursor-pointer ${
+                      className={`flex items-center gap-2 px-3 py-1.5 rounded-full border mono-label text-[10px] focus-visible:outline-2 focus-visible:outline-[#f2a33a] transition-colors cursor-pointer ${
                         active
                           ? 'border-[#f2a33a] bg-[#f2a33a]/15 text-[#f1ece2]'
                           : 'border-[#f1ece2]/15 text-[#f1ece2]/70 hover:border-[#f1ece2]/40'
@@ -358,7 +418,7 @@ export const ProductFocusPanel: React.FC<ProductFocusPanelProps> = ({
               </div>
             </div>
 
-            {/* Primary Discovery & Studio Actions (Zero Bag UI) */}
+            {/* Primary Discovery & Studio Actions */}
             <div className="flex flex-wrap items-center gap-2">
               <MagneticButton
                 variant="primary"
@@ -377,7 +437,7 @@ export const ProductFocusPanel: React.FC<ProductFocusPanelProps> = ({
                 aria-label="Save Product"
                 aria-pressed={isWishlisted}
                 onClick={() => onToggleWishlist(product.id)}
-                className={`p-3 rounded-full border transition-colors cursor-pointer ${
+                className={`p-3 rounded-full border focus-visible:outline-2 focus-visible:outline-[#f2a33a] transition-colors cursor-pointer ${
                   isWishlisted
                     ? 'border-[#f2a33a] bg-[#f2a33a]/20 text-[#f2a33a]'
                     : 'border-[#f1ece2]/20 text-[#f1ece2]/80 hover:border-[#f1ece2]/50'
@@ -392,7 +452,7 @@ export const ProductFocusPanel: React.FC<ProductFocusPanelProps> = ({
                 aria-label="Compare Product"
                 aria-pressed={isCompared}
                 onClick={() => onToggleCompare(product.id)}
-                className={`p-3 rounded-full border transition-colors cursor-pointer ${
+                className={`p-3 rounded-full border focus-visible:outline-2 focus-visible:outline-[#f2a33a] transition-colors cursor-pointer ${
                   isCompared
                     ? 'border-[#4a7cf0] bg-[#4a7cf0]/20 text-[#4a7cf0]'
                     : 'border-[#f1ece2]/20 text-[#f1ece2]/80 hover:border-[#f1ece2]/50'
@@ -406,7 +466,7 @@ export const ProductFocusPanel: React.FC<ProductFocusPanelProps> = ({
               type="button"
               data-testid="focus-full-specs"
               onClick={() => onOpenFullSpecs(product)}
-              className="w-full inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-[#f1ece2]/15 hover:border-[#4a7cf0] mono-label text-[10px] text-[#f1ece2] transition-colors cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-[#f1ece2]/15 hover:border-[#4a7cf0] mono-label text-[10px] text-[#f1ece2] focus-visible:outline-2 focus-visible:outline-[#f2a33a] transition-colors cursor-pointer"
             >
               <Maximize2 className="w-3.5 h-3.5 text-[#4a7cf0]" />
               <span>Full Technical Specification Sheet</span>
@@ -433,7 +493,7 @@ export const ProductFocusPanel: React.FC<ProductFocusPanelProps> = ({
                 </div>
               </div>
               <div>
-                <div className="mono-label text-[9px] text-[#f1ece2]/45">WEATHER</div>
+                <div className="mono-label text-[9px] text-[#f1ece2]/45">ENCLOSURE</div>
                 <div className="text-xs font-medium text-[#f1ece2] mt-0.5">
                   {product.waterproofRating}
                 </div>
@@ -447,7 +507,7 @@ export const ProductFocusPanel: React.FC<ProductFocusPanelProps> = ({
                   key={i}
                   className="flex items-start gap-2 text-xs text-[#f1ece2]/80 leading-relaxed"
                 >
-                  <Check className="w-3.5 h-3.5 text-[#f2a33a] shrink-0 mt-0.5" />
+                  <Check className="w-3.5 h-3.5 text-[#d8b37c] shrink-0 mt-0.5" />
                   <span>{feat}</span>
                 </li>
               ))}
@@ -456,25 +516,26 @@ export const ProductFocusPanel: React.FC<ProductFocusPanelProps> = ({
             {/* In the Field Photo */}
             <div className="space-y-2">
               <div className="mono-label text-[10px] text-[#f1ece2]/50">
-                IN THE FIELD
+                ARCHITECTURAL CONTEXT
               </div>
               <div className="rounded-2xl overflow-hidden border border-[#f1ece2]/10 aspect-[16/9]">
                 <img
                   src={getFieldImage(product.id)}
                   alt={`${product.name} in environment`}
+                  loading="lazy"
                   className="w-full h-full object-cover"
                 />
               </div>
             </div>
 
-            {/* Bottom explicit Back button for scrolled mobile panel */}
+            {/* Bottom Explicit Return Button */}
             <button
               type="button"
               data-testid="focus-close"
               onClick={onClose}
-              className="w-full py-3 rounded-full border border-[#f1ece2]/20 hover:border-[#f2a33a] mono-label text-[10px] text-[#f1ece2] transition-colors cursor-pointer"
+              className="w-full py-3 rounded-full border border-[#f1ece2]/20 hover:border-[#f2a33a] mono-label text-[10px] text-[#f1ece2] focus-visible:outline-2 focus-visible:outline-[#f2a33a] transition-colors cursor-pointer"
             >
-              ← Return to Sound Plaza
+              ← Return to Collections Gallery
             </button>
           </motion.aside>
         </>

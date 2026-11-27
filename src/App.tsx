@@ -52,6 +52,11 @@ export default function App() {
   const [isMobile, setIsMobile] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth < 768 : false
   );
+  const [isTablet, setIsTablet] = useState<boolean>(() =>
+    typeof window !== 'undefined'
+      ? window.innerWidth >= 768 && window.innerWidth < 1080
+      : false
+  );
   const [hasWebGLError, setHasWebGLError] = useState<boolean>(false);
   const [isFallback2D, setIsFallback2D] = useState<boolean>(false);
 
@@ -62,13 +67,16 @@ export default function App() {
   const mode: 'immersive' | 'flow' =
     isFallback2D || hasWebGLError ? 'flow' : 'immersive';
 
-  // Authoritative 5-Act World & Carousel State
+  // Authoritative 5-Act World & Collections Gallery State
   const [station, setStation] = useState<StationId>('silence');
   const [currentExhibit, setCurrentExhibit] = useState<number>(0);
+  const [hoveredExhibit, setHoveredExhibit] = useState<number | null>(null);
+  const [hoveredArchDetail, setHoveredArchDetail] = useState<string | null>(null);
   const [activeCategory, setActiveCategory] = useState<ProductCategory>('all');
   const [focusedProductId, setFocusedProductId] = useState<string | null>(null);
   const [focusFinish, setFocusFinish] = useState<MaterialFinish>('carbon');
   const [focusCutaway, setFocusCutaway] = useState<boolean>(false);
+  const [focusZoom, setFocusZoom] = useState<number>(1.0);
   const [isIndexOpen, setIsIndexOpen] = useState<boolean>(false);
 
   // Studio Design Lab State
@@ -83,7 +91,7 @@ export default function App() {
     acousticEngine.getVolume()
   );
 
-  // Discovery, Comparison & Saved State (Commerce model preserved & extensible)
+  // Discovery, Comparison & Saved State
   const [wishlistIds, setWishlistIds] = useState<string[]>([]);
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [inspectedProduct, setInspectedProduct] = useState<ProductItem | null>(
@@ -98,8 +106,9 @@ export default function App() {
 
   useEffect(() => {
     world.isMobile = isMobile;
+    world.isTablet = isTablet;
     world.quality = getInitialQualityTier(isMobile);
-  }, [isMobile]);
+  }, [isMobile, isTablet]);
 
   useEffect(() => {
     world.studio.view = studioView;
@@ -110,8 +119,14 @@ export default function App() {
   }, [focusCutaway]);
 
   useEffect(() => {
+    world.focus.zoom = focusZoom;
+  }, [focusZoom]);
+
+  useEffect(() => {
     const onResize = () => {
-      setIsMobile(window.innerWidth < 768);
+      const w = window.innerWidth;
+      setIsMobile(w < 768);
+      setIsTablet(w >= 768 && w < 1080);
       ScrollTrigger.refresh();
     };
     window.addEventListener('resize', onResize);
@@ -147,6 +162,8 @@ export default function App() {
   const resetDragRotation = useCallback(() => {
     dragRotationRef.current.x = 0;
     dragRotationRef.current.y = 0;
+    world.focus.zoom = 1.0;
+    setFocusZoom(1.0);
   }, []);
 
   const stationRef = useRef<StationId>('silence');
@@ -161,12 +178,18 @@ export default function App() {
       stationRef.current = nextStation;
       world.station = nextStation;
       setStation(nextStation);
-      if (nextStation !== 'exhibition' && world.focus.active) {
-        setFocusedProductId(null);
-        setFocusCutaway(false);
-        world.focus.active = false;
-        world.focus.index = -1;
-        world.focus.cutaway = false;
+      if (nextStation !== 'exhibition') {
+        setHoveredExhibit(null);
+        setHoveredArchDetail(null);
+        if (world.focus.active) {
+          setFocusedProductId(null);
+          setFocusCutaway(false);
+          setFocusZoom(1.0);
+          world.focus.active = false;
+          world.focus.index = -1;
+          world.focus.cutaway = false;
+          world.focus.zoom = 1.0;
+        }
       }
       if (nextStation !== 'atelier' && world.studio.view !== 'hero') {
         world.studio.view = 'hero';
@@ -200,23 +223,27 @@ export default function App() {
       setFocusFinish(prod.defaultFinish);
       const cut = Boolean(opts?.cutaway);
       setFocusCutaway(cut);
+      setHoveredExhibit(null);
       exhibitRef.current = index;
       setCurrentExhibit(index);
       world.focus.active = true;
       world.focus.index = index;
       world.focus.cutaway = cut;
+      world.focus.zoom = 1.0;
     },
     [resetDragRotation]
   );
 
-  // Bulletproof Back-to-Collection restoration: preserves selected product & carousel anchor without scroll jumps
+  // Bulletproof Back-to-Collection restoration: preserves selected product, camera & scroll anchor
   const closeFocus = useCallback(() => {
     const returnIdx = world.focus.index;
     setFocusedProductId(null);
     setFocusCutaway(false);
+    setFocusZoom(1.0);
     world.focus.active = false;
     world.focus.index = -1;
     world.focus.cutaway = false;
+    world.focus.zoom = 1.0;
     resetDragRotation();
 
     if (returnIdx >= 0 && mode === 'immersive') {
@@ -261,7 +288,7 @@ export default function App() {
         tlRef.current?.progress(p);
         ScrollTrigger.update();
       } else if (window.lenis) {
-        window.lenis.scrollTo(targetY, { duration: 1.05 });
+        window.lenis.scrollTo(targetY, { duration: 0.92 });
       } else {
         window.scrollTo({ top: targetY, behavior: 'smooth' });
       }
@@ -269,14 +296,28 @@ export default function App() {
     [mode, isReducedMotion, syncStateFromProgress]
   );
 
+  const handleSelectExhibit = useCallback(
+    (idx: number, immediate = false) => {
+      const clamped =
+        ((idx % ALPHA_PRODUCTS.length) + ALPHA_PRODUCTS.length) %
+        ALPHA_PRODUCTS.length;
+      exhibitRef.current = clamped;
+      setCurrentExhibit(clamped);
+      goToProgress(progressForExhibit(clamped), immediate);
+    },
+    [goToProgress]
+  );
+
   const goToStation = useCallback(
     (id: StationId, opts?: { immediate?: boolean }) => {
       if (world.focus.active) {
         setFocusedProductId(null);
         setFocusCutaway(false);
+        setFocusZoom(1.0);
         world.focus.active = false;
         world.focus.index = -1;
         world.focus.cutaway = false;
+        world.focus.zoom = 1.0;
         resetDragRotation();
       }
       const st = STATIONS.find((s) => s.id === id);
@@ -324,13 +365,28 @@ export default function App() {
           openFocusAtIndex(idx);
         }
       },
+      selectExhibit: (idx: number, immediate = false) => {
+        handleSelectExhibit(idx, immediate);
+      },
+      getWorldState: () => ({
+        station: world.station,
+        progress: world.progress,
+        quality: world.quality,
+        isMobile: world.isMobile,
+        isTablet: world.isTablet,
+        activeCoord: world.exhibition.activeCoord,
+        rippleTriggerTime: world.exhibition.rippleTriggerTime,
+        focusActive: world.focus.active,
+        focusIndex: world.focus.index,
+        focusZoom: world.focus.zoom,
+      }),
     };
     return () => {
       delete window.__alpha;
     };
-  }, [goToStation, goToProgress, openFocusAtIndex]);
+  }, [goToStation, goToProgress, openFocusAtIndex, handleSelectExhibit]);
 
-  // Single Authoritative ScrollTrigger Journey Timeline (5 Acts + Kinetic Word Choreography)
+  // Single Authoritative ScrollTrigger Journey Timeline
   useGSAP(
     () => {
       if (mode !== 'immersive') return;
@@ -345,7 +401,7 @@ export default function App() {
         silence: { fadeIn: 0, fadeOut: 0.036 },
         monolith: { fadeIn: 0.068, fadeOut: 0.282 },
         worlds: { fadeIn: 0.305, fadeOut: 0.594 },
-        exhibition: { fadeIn: 0.602, fadeOut: 0.832 },
+        exhibition: { fadeIn: 0.602, fadeOut: 0.836 },
         atelier: { fadeIn: 0.848, fadeOut: 0.975 },
       };
 
@@ -360,7 +416,6 @@ export default function App() {
 
         if (st.id === 'silence') {
           gsap.set(el, { autoAlpha: 1 });
-          // Restraint scroll-scrubbed exit: words rise subtly & widen tracking as silence unfolds (clears completely by p=0.07)
           if (!isReducedMotion && kineticWords.length > 0) {
             tl.to(
               kineticWords,
@@ -430,7 +485,7 @@ export default function App() {
     },
     {
       scope: containerRef,
-      dependencies: [mode, isMobile, isReducedMotion],
+      dependencies: [mode, isMobile, isTablet, isReducedMotion],
       revertOnUpdate: true,
     }
   );
@@ -528,14 +583,22 @@ export default function App() {
       if (world.focus.active) {
         setFocusedProductId(null);
         setFocusCutaway(false);
+        setFocusZoom(1.0);
         world.focus.active = false;
         world.focus.index = -1;
         world.focus.cutaway = false;
+        world.focus.zoom = 1.0;
       }
       goToStation('atelier');
     },
     [goToStation, resetDragRotation]
   );
+
+  const anyModalOpen =
+    isIndexOpen ||
+    isWishlistOpen ||
+    isCompareOpen ||
+    inspectedProduct !== null;
 
   return (
     <div
@@ -561,7 +624,7 @@ export default function App() {
         onNavigateStation={(id) => goToStation(id)}
       />
 
-      {/* 3D Resonance World Canvas */}
+      {/* 3D Resonance World & Hybrid Architectural Gallery Canvas */}
       {mode === 'immersive' && (
         <WorldCanvas
           activeStation={station}
@@ -575,27 +638,21 @@ export default function App() {
           focusFinish={focusFinish}
           focusCutaway={focusCutaway}
           onFocusProduct={openFocusAtIndex}
-          onSelectExhibit={(idx) => {
-            exhibitRef.current = idx;
-            setCurrentExhibit(idx);
-            goToProgress(progressForExhibit(idx), false);
-          }}
+          onSelectExhibit={(idx) => handleSelectExhibit(idx, false)}
+          onHoverExhibitChange={setHoveredExhibit}
+          onHoverArchDetail={setHoveredArchDetail}
+          onFocusZoomChange={setFocusZoom}
           onSelectFinish={setFinish}
           isFocusActive={focusedProduct !== null}
           soundEnabled={soundEnabled}
           frequency={world.frequency}
           isDebug={isDebug}
           dragRotationRef={dragRotationRef}
-          paused={
-            isIndexOpen ||
-            isWishlistOpen ||
-            isCompareOpen ||
-            inspectedProduct !== null
-          }
+          paused={anyModalOpen}
         />
       )}
 
-      {/* Overlay Layer (Fixed in immersive mode, stacked in flow 2D schematic mode) */}
+      {/* Overlay Layer */}
       <div
         className={
           mode === 'immersive'
@@ -634,14 +691,19 @@ export default function App() {
         />
         <ExhibitionOverlay
           mode={mode}
+          isActiveStation={station === 'exhibition'}
           activeCategory={activeCategory}
           onSelectCategory={setActiveCategory}
           currentExhibit={currentExhibit}
-          onGoToExhibit={(idx) => goToProgress(progressForExhibit(idx))}
+          hoveredExhibit={hoveredExhibit}
+          hoveredArchDetail={hoveredArchDetail}
+          onGoToExhibit={(idx) => handleSelectExhibit(idx, false)}
           onFocusCurrent={() => openFocusAtIndex(currentExhibit)}
+          onConfigureInStudio={(p, f) => handleConfigureInStudio(p, f, 'hero')}
           onOpenIndex={() => setIsIndexOpen(true)}
           onInspectProduct={(p) => setInspectedProduct(p)}
           isFocusActive={focusedProduct !== null}
+          isModalOpen={anyModalOpen}
         />
         <AtelierOverlay
           mode={mode}
@@ -664,7 +726,7 @@ export default function App() {
         />
       </div>
 
-      {/* Authoritative Scroll Journey Spacer (Tightened 5-Act Pacing) */}
+      {/* Authoritative Scroll Journey Spacer */}
       {mode === 'immersive' && (
         <div
           id="journey"
@@ -689,13 +751,18 @@ export default function App() {
       {/* Ownership & Care Closing Section */}
       <OwnershipSection onGoToStudio={() => goToStation('atelier')} />
 
-      {/* Product Focus Panel (3D Exhibition Inspection with Persistent Back Navigation) */}
+      {/* Dedicated 360° Product Inspection Controller */}
       <ProductFocusPanel
         product={focusedProduct}
         focusFinish={focusFinish}
         focusCutaway={focusCutaway}
+        focusZoom={focusZoom}
         onChangeFinish={setFocusFinish}
         onToggleCutaway={() => setFocusCutaway((prev) => !prev)}
+        onChangeZoom={(z) => {
+          world.focus.zoom = z;
+          setFocusZoom(z);
+        }}
         onResetRotation={resetDragRotation}
         isWishlisted={
           focusedProduct ? wishlistIds.includes(focusedProduct.id) : false

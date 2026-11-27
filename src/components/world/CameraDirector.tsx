@@ -24,7 +24,7 @@ const FOG_COLORS = {
   creator: new THREE.Color('#100d13'),
   social: new THREE.Color('#0d111d'),
   sanctuary: new THREE.Color('#110e12'),
-  plaza: new THREE.Color('#080b11'),
+  plaza: new THREE.Color('#1c1a18'),
   atelier: new THREE.Color('#0a0d14'),
 };
 
@@ -74,15 +74,17 @@ export const CameraDirector: React.FC = () => {
 
     if (world.reduced) {
       const st = STATIONS.find((s) => s.id === world.station) ?? STATIONS[0];
-      const p = st.rest;
-      getCameraPose(p, pathPoseRef.current, world.isMobile);
+      const p =
+        world.station === 'exhibition' ? world.progress : st.rest;
+      getCameraPose(p, pathPoseRef.current, world.isMobile, world.isTablet);
 
       if (world.focus.active && world.focus.index >= 0) {
         getFocusPose(
           world.focus.index,
           focusPoseRef.current,
           world.isMobile,
-          world.focus.cutaway
+          world.focus.cutaway,
+          world.focus.zoom
         );
         cam.position.copy(focusPoseRef.current.pos);
         finalTargetRef.current.copy(focusPoseRef.current.target);
@@ -147,7 +149,8 @@ export const CameraDirector: React.FC = () => {
     const pathPose = getCameraPose(
       world.progress,
       pathPoseRef.current,
-      world.isMobile
+      world.isMobile,
+      world.isTablet
     );
 
     let desiredPos = pathPose.pos;
@@ -201,7 +204,8 @@ export const CameraDirector: React.FC = () => {
         world.focus.index,
         focusPoseRef.current,
         world.isMobile,
-        world.focus.cutaway
+        world.focus.cutaway,
+        world.focus.zoom
       );
       finalPosRef.current
         .copy(pathPose.pos)
@@ -342,9 +346,16 @@ export const CameraDirector: React.FC = () => {
       else _fogTargetColor.copy(FOG_COLORS.atelier);
 
       scene.fog.color.lerp(_fogTargetColor, 1 - Math.exp(-2.6 * dt));
-      const targetNear = world.station === 'worlds' ? 20 : 28;
+      const targetNear =
+        world.station === 'worlds' ? 20 : world.station === 'exhibition' ? 34 : 28;
       const targetFar =
-        p > 0.96 ? 185 : world.station === 'worlds' ? 74 : 112;
+        p > 0.96
+          ? 185
+          : world.station === 'worlds'
+          ? 74
+          : world.station === 'exhibition'
+          ? 136
+          : 112;
       scene.fog.near = THREE.MathUtils.damp(scene.fog.near, targetNear, 3.2, dt);
       scene.fog.far = THREE.MathUtils.damp(scene.fog.far, targetFar, 3.2, dt);
     }

@@ -3,6 +3,8 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { world } from '../../world/state';
 import { PALETTE } from '../../world/palette';
+import { ALPHA_PRODUCTS } from '../../data/productData';
+import { getProductLightingProfile } from '../../data/galleryLighting';
 import {
   EXHIBITION_CENTER,
   EXHIBITION_PLINTH_RADIUS,
@@ -59,7 +61,6 @@ const RIG_PRESETS: Record<string, LightState> = {
     p3Color: '#fff5e4',
     p3Intensity: 26,
   },
-  // World 01 — Explorer at [18, 0, -34], camera around [14.2..16.5, 2.0, -27.5]
   explorer: {
     spotPos: [16.2, 8.2, -28.8],
     spotTarget: [18.2, 1.15, -34.0],
@@ -75,7 +76,6 @@ const RIG_PRESETS: Record<string, LightState> = {
     p3Color: '#d6e2f5',
     p3Intensity: 20,
   },
-  // World 02 — Creator at [34, 0, -42], camera around [29.5, 2.0, -39.8]
   creator: {
     spotPos: [31.2, 7.4, -39.2],
     spotTarget: [34.1, 1.28, -42.0],
@@ -91,7 +91,6 @@ const RIG_PRESETS: Record<string, LightState> = {
     p3Color: PALETTE.bone,
     p3Intensity: 22,
   },
-  // World 03 — Social One at [30, 0, -58], camera around [24.3, 2.8, -61.6]
   social: {
     spotPos: [27.4, 7.6, -59.8],
     spotTarget: [30.2, 1.35, -57.6],
@@ -107,7 +106,6 @@ const RIG_PRESETS: Record<string, LightState> = {
     p3Color: '#ffc175',
     p3Intensity: 18,
   },
-  // World 04 — Sanctuary at [16, 0, -64], camera around [12.7, 2.22, -71.4]
   sanctuary: {
     spotPos: [15.6, 6.8, -67.8],
     spotTarget: [16.0, 1.48, -63.4],
@@ -123,23 +121,21 @@ const RIG_PRESETS: Record<string, LightState> = {
     p3Color: '#e2cfb8',
     p3Intensity: 16,
   },
-  // Sound Plaza fallback preset (dynamically overridden per activePhi in useFrame)
   exhibition: {
-    spotPos: [EXHIBITION_CENTER.x, 8.6, EXHIBITION_CENTER.z + 9.8],
-    spotTarget: [EXHIBITION_CENTER.x, 1.45, EXHIBITION_CENTER.z + EXHIBITION_PLINTH_RADIUS],
-    spotColor: '#fff6ea',
-    spotIntensity: 118,
-    p1Pos: [EXHIBITION_CENTER.x, 2.9, EXHIBITION_CENTER.z + 10.4],
-    p1Color: '#fff4e2',
-    p1Intensity: 34,
-    p2Pos: [EXHIBITION_CENTER.x - 4.2, 4.0, EXHIBITION_CENTER.z + 8.6],
-    p2Color: '#c9daf8',
-    p2Intensity: 24,
-    p3Pos: [EXHIBITION_CENTER.x + 4.2, 4.0, EXHIBITION_CENTER.z + 4.2],
-    p3Color: PALETTE.sodium,
-    p3Intensity: 24,
+    spotPos: [EXHIBITION_CENTER.x, 8.5, EXHIBITION_CENTER.z + 10.1],
+    spotTarget: [EXHIBITION_CENTER.x, 1.42, EXHIBITION_CENTER.z + EXHIBITION_PLINTH_RADIUS],
+    spotColor: '#fff7ec',
+    spotIntensity: 132,
+    p1Pos: [EXHIBITION_CENTER.x, 2.55, EXHIBITION_CENTER.z + 10.4],
+    p1Color: '#eef3fc',
+    p1Intensity: 38,
+    p2Pos: [EXHIBITION_CENTER.x - 4.2, 3.6, EXHIBITION_CENTER.z + 8.6],
+    p2Color: '#dce6f7',
+    p2Intensity: 28,
+    p3Pos: [EXHIBITION_CENTER.x + 4.2, 4.3, EXHIBITION_CENTER.z + 3.8],
+    p3Color: '#f0b865',
+    p3Intensity: 30,
   },
-  // Act 05 — Bespoke Studio at [0, 0, -72], camera around [0.85, 1.98, -64.6]
   atelier: {
     spotPos: [1.6, 7.4, -67.2],
     spotTarget: [0.3, 1.52, -72.0],
@@ -161,10 +157,10 @@ const _tmpV = new THREE.Vector3();
 const _tmpC = new THREE.Color();
 
 /**
- * Constant-count global architectural lighting rig (1 spotLight + 3 pointLights).
- * Keeps NUM_POINT_LIGHTS & NUM_SPOT_LIGHTS strictly invariant across the entire
- * 5-act journey, eliminating synchronous D3D11 HLSL shader recompilations mid-scroll
- * on Intel Iris Xe while dynamically tracking Sound Plaza's 360° carousel & Studio finishes.
+ * Constant-count global & product-specific lighting rig (1 spotLight + 3 pointLights).
+ * Keeps NUM_POINT_LIGHTS & NUM_SPOT_LIGHTS strictly invariant across the entire journey
+ * (zero D3D11 HLSL shader recompiles on Intel Iris Xe) while adapting key angle, fill
+ * temperature, and rim separation to each of the 8 ALPHA products in the Hybrid Gallery.
  */
 export const StationLightRig: React.FC = () => {
   const spotRef = useRef<THREE.SpotLight>(null);
@@ -203,7 +199,6 @@ export const StationLightRig: React.FC = () => {
     let p3Color = base.p3Color;
     let p3Intensity = base.p3Intensity;
 
-    // Flagship bay tracking: follow Reference Duo (u=0.23..0.46) and Arc Cinema Bar (u=0.46..0.69)
     if (key === 'monolith') {
       const u = flagshipLocalProgress(p);
       if (u > 0.23 && u <= 0.46) {
@@ -215,7 +210,7 @@ export const StationLightRig: React.FC = () => {
       }
     }
 
-    // Dynamic 360° Museum Carousel Key + Front Modeling Fill + Rim + Hover Accent for Sound Plaza
+    // Product-specific 3-point + architectural daylight fill for the Hybrid Gallery
     if (key === 'exhibition') {
       const activeCoord =
         world.focus.active && world.focus.index >= 0
@@ -223,6 +218,12 @@ export const StationLightRig: React.FC = () => {
           : p >= EXHIBITION_START && p <= EXHIBITION_END
           ? world.exhibition.activeCoord || exhibitProgressAt(p)
           : world.exhibition.activeCoord;
+
+      const nearestIdx =
+        ((Math.round(activeCoord) % ALPHA_PRODUCTS.length) + ALPHA_PRODUCTS.length) %
+        ALPHA_PRODUCTS.length;
+      const activeProduct = ALPHA_PRODUCTS[nearestIdx] ?? ALPHA_PRODUCTS[0];
+      const prof = getProductLightingProfile(activeProduct.id);
 
       const phi = Math.PI / 2 + activeCoord * (Math.PI / 4);
       const cos = Math.cos(phi);
@@ -233,38 +234,51 @@ export const StationLightRig: React.FC = () => {
       const tx = EXHIBITION_CENTER.x + EXHIBITION_PLINTH_RADIUS * cos;
       const tz = EXHIBITION_CENTER.z + EXHIBITION_PLINTH_RADIUS * sin;
 
-      targetPos = [tx, 1.48, tz];
-      spotPos = [tx + cos * 3.4, 8.2, tz + sin * 3.4];
-      spotIntensity = world.focus.active ? 132 : 118;
+      targetPos = [tx, prof.aimY, tz];
+      spotPos = [
+        tx + cos * prof.keyForward + rightX * prof.keyLateral,
+        prof.keyHeight,
+        tz + sin * prof.keyForward + rightZ * prof.keyLateral,
+      ];
+      spotColor = prof.keyColor;
+      spotIntensity = world.focus.active ? prof.keyIntensity * 1.14 : prof.keyIntensity;
 
-      // Front-right eye-level modeling fill so recessed driver cones,铜 domes & phase plugs gleam
-      p1Pos = [tx + cos * 3.8 + rightX * 1.4, 2.65, tz + sin * 3.8 + rightZ * 1.4];
-      p1Intensity = world.focus.active ? 42 : 34;
+      // Primary modeling fill tailored to product material
+      p1Pos = [
+        tx + cos * prof.fillForward + rightX * prof.fillLateral,
+        prof.fillHeight,
+        tz + sin * prof.fillForward + rightZ * prof.fillLateral,
+      ];
+      p1Color = prof.fillColor;
+      p1Intensity = world.focus.active ? prof.fillIntensity * 1.18 : prof.fillIntensity;
 
-      // Secondary side-fill OR hovered plinth spotlight glide
+      // Secondary grazing fill OR hovered neighbor spotlight emphasis
       const hovIdx = world.exhibition.hoveredIdx;
       if (hovIdx >= 0 && !world.focus.active) {
         const hPhi = Math.PI / 2 + hovIdx * (Math.PI / 4);
         p2Pos = [
-          EXHIBITION_CENTER.x + (EXHIBITION_PLINTH_RADIUS + 2.6) * Math.cos(hPhi),
-          3.1,
-          EXHIBITION_CENTER.z + (EXHIBITION_PLINTH_RADIUS + 2.6) * Math.sin(hPhi),
+          EXHIBITION_CENTER.x + (EXHIBITION_PLINTH_RADIUS + 2.5) * Math.cos(hPhi),
+          3.15,
+          EXHIBITION_CENTER.z + (EXHIBITION_PLINTH_RADIUS + 2.5) * Math.sin(hPhi),
         ];
-        p2Color = PALETTE.bone;
-        p2Intensity = 36;
+        p2Color = '#fff7eb';
+        p2Intensity = 42;
       } else {
-        p2Pos = [tx + cos * 2.8 - rightX * 2.8, 3.5, tz + sin * 2.8 - rightZ * 2.8];
-        p2Color = '#c9daf8';
-        p2Intensity = 26;
+        p2Pos = [
+          tx + cos * prof.sideForward + rightX * prof.sideLateral,
+          prof.sideHeight,
+          tz + sin * prof.sideForward + rightZ * prof.sideLateral,
+        ];
+        p2Color = prof.sideColor;
+        p2Intensity = prof.sideIntensity;
       }
 
-      // Warm museum rim light behind active plinth arc for silhouette separation
-      p3Pos = [tx - cos * 2.8, 4.1, tz - sin * 2.8];
-      p3Color = PALETTE.sodium;
-      p3Intensity = 26;
+      // Warm zenithal/rim separation behind the hero product
+      p3Pos = [tx - cos * prof.rimBack, prof.rimHeight, tz - sin * prof.rimBack];
+      p3Color = prof.rimColor;
+      p3Intensity = prof.rimIntensity;
     }
 
-    // Studio finish synchronization: mirror active finish accent color on rear studio rim
     if (key === 'atelier' && world.studio.finishRingColor) {
       p3Color = world.studio.finishRingColor;
     }
@@ -317,31 +331,31 @@ export const StationLightRig: React.FC = () => {
         ref={spotRef}
         target={spotTarget}
         position={[0, 8.6, 5.4]}
-        angle={0.58}
-        penumbra={0.86}
+        angle={0.62}
+        penumbra={0.88}
         intensity={105}
-        distance={34}
+        distance={38}
         color="#fff6ea"
       />
       <pointLight
         ref={p1Ref}
         position={[0, 2.9, 5.6]}
         intensity={28}
-        distance={24}
+        distance={28}
         color="#fff5e4"
       />
       <pointLight
         ref={p2Ref}
         position={[-4.8, 3.6, 2.2]}
         intensity={22}
-        distance={24}
+        distance={28}
         color={PALETTE.cobalt}
       />
       <pointLight
         ref={p3Ref}
         position={[4.8, 3.6, 2.2]}
         intensity={22}
-        distance={24}
+        distance={30}
         color={PALETTE.sodium}
       />
     </group>

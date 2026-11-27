@@ -19,7 +19,7 @@ export const STATIONS = [
   { id: 'silence', code: '01', label: 'Intro', start: 0, end: 0.068, rest: 0.0 },
   { id: 'monolith', code: '02', label: 'Flagship', start: 0.068, end: 0.3, rest: 0.22 },
   { id: 'worlds', code: '03', label: 'Worlds', start: 0.3, end: 0.62, rest: 0.34 },
-  { id: 'exhibition', code: '04', label: 'Collection', start: 0.62, end: 0.84, rest: 0.62 },
+  { id: 'exhibition', code: '04', label: 'Collection', start: 0.62, end: 0.84, rest: 0.628 },
   { id: 'atelier', code: '05', label: 'Studio', start: 0.84, end: 1.0, rest: 0.905 },
 ] as const;
 
@@ -262,17 +262,21 @@ export function getFlagshipInspectPose(
   return out;
 }
 
+const EXHIBIT_REST_MIN = EXHIBITION_START + 0.008; // 0.628 (well inside exhibition)
+const EXHIBIT_REST_MAX = EXHIBITION_END - 0.018;   // 0.822 (never crosses 0.84 Studio boundary)
+const EXHIBIT_REST_SPAN = EXHIBIT_REST_MAX - EXHIBIT_REST_MIN;
+
 /**
- * Continuous progress-to-product coordinate [0..7] inside Sound Plaza.
+ * Continuous progress-to-product coordinate [0..7] inside Collections Gallery.
  */
 export function exhibitProgressAt(p: number): number {
-  const clamped = Math.max(EXHIBITION_START, Math.min(EXHIBITION_END, p));
-  return ((clamped - EXHIBITION_START) / EXHIBITION_SPAN) * 7;
+  const clamped = Math.max(EXHIBIT_REST_MIN, Math.min(EXHIBIT_REST_MAX, p));
+  return ((clamped - EXHIBIT_REST_MIN) / EXHIBIT_REST_SPAN) * 7;
 }
 
 export function progressForExhibit(index: number): number {
   const idx = Math.max(0, Math.min(7, index));
-  return EXHIBITION_START + (idx / 7) * EXHIBITION_SPAN;
+  return EXHIBIT_REST_MIN + (idx / 7) * EXHIBIT_REST_SPAN;
 }
 
 export function exhibitIndexAt(p: number): number {
@@ -281,9 +285,11 @@ export function exhibitIndexAt(p: number): number {
 
 export function orbitPose(
   p: number,
-  isMobile = false
+  isMobile = false,
+  isTablet = false
 ): { pos: THREE.Vector3; target: THREE.Vector3; fov: number } {
-  const baseRc = isMobile ? 13.1 : 11.65;
+  // Distance & lower target aim lift the 5-product gallery cleanly above the lower editorial zone
+  const baseRc = isMobile ? 13.05 : isTablet ? 12.75 : 12.48;
   const Rp = EXHIBITION_PLINTH_RADIUS;
   const theta0 = Math.PI / 2;
   const s = exhibitProgressAt(p);
@@ -292,20 +298,30 @@ export function orbitPose(
   const e = i + smootherstep(frac);
   const theta = theta0 + e * ((2 * Math.PI) / 8);
 
-  // Controlled eye-level viewing distance (5.05m from center product): keeps selected product large & dominant
-  // while framing 2 left and 2 right neighbors along the curated 5-product showroom arc
+  const b0 = getProductBounds(ALPHA_PRODUCTS[i]?.id);
+  const b1 = getProductBounds(ALPHA_PRODUCTS[Math.min(7, i + 1)]?.id);
+  const targetAimY = THREE.MathUtils.lerp(
+    b0.galleryTargetY,
+    b1.galleryTargetY,
+    smootherstep(frac)
+  );
+
   const transit = Math.sin(Math.PI * frac);
-  const Rc = baseRc + transit * (isMobile ? 0.25 : 0.32);
-  const camFov = (isMobile ? 44 : 36) + transit * 0.8;
+  const Rc = baseRc + transit * (isMobile ? 0.2 : 0.26);
+  const camFov = (isMobile ? 44 : isTablet ? 39.5 : 38.2) + transit * 0.6;
 
   const pos = new THREE.Vector3(
     EXHIBITION_CENTER.x + Rc * Math.cos(theta),
-    isMobile ? 2.12 : 2.18 + transit * 0.06,
+    isMobile ? 1.88 : 1.9 + transit * 0.04,
     EXHIBITION_CENTER.z + Rc * Math.sin(theta)
   );
   const target = new THREE.Vector3(
     EXHIBITION_CENTER.x + Rp * Math.cos(theta),
-    isMobile ? 1.18 : 1.52,
+    isMobile
+      ? targetAimY - 0.52
+      : isTablet
+      ? targetAimY - 0.36
+      : targetAimY - 0.31,
     EXHIBITION_CENTER.z + Rp * Math.sin(theta)
   );
   return { pos, target, fov: camFov };
@@ -397,7 +413,8 @@ const _tmpVec = new THREE.Vector3();
 export function getCameraPose(
   rawP: number,
   out: CameraPose,
-  isMobile = false
+  isMobile = false,
+  isTablet = false
 ): CameraPose {
   const p = Math.max(0, Math.min(1, rawP));
 
@@ -406,7 +423,7 @@ export function getCameraPose(
   }
 
   if (p >= EXHIBITION_START && p <= EXHIBITION_END) {
-    const orbit = orbitPose(p, isMobile);
+    const orbit = orbitPose(p, isMobile, isTablet);
     out.pos.copy(orbit.pos);
     out.target.copy(orbit.target);
     out.fov = orbit.fov;
@@ -512,7 +529,8 @@ export function getFocusPose(
   index: number,
   out: CameraPose,
   isMobile = false,
-  cutaway = false
+  cutaway = false,
+  zoom = 1.0
 ): CameraPose {
   const phi = Math.PI / 2 + index * (Math.PI / 4);
   const cos = Math.cos(phi);
@@ -530,21 +548,24 @@ export function getFocusPose(
   const tx = sin;
   const tz = -cos;
 
+  const clampedZoom = THREE.MathUtils.clamp(zoom, 0.72, 1.32);
   const baseDist = isMobile ? bounds.inspectDistance[1] : bounds.inspectDistance[0];
-  const dist = cutaway ? baseDist + (isMobile ? 0.95 : 0.85) : baseDist;
+  const dist =
+    (cutaway ? baseDist + (isMobile ? 0.95 : 0.85) : baseDist) * clampedZoom;
 
   if (isMobile) {
-    out.pos.set(Px + nx * dist, Py + 1.15, Pz + nz * dist);
-    out.target.set(Px, Py - 0.12, Pz);
-    out.fov = cutaway ? 44 : 40;
+    const mobDist = dist * 1.14;
+    out.pos.set(Px + nx * mobDist, Py + 0.85 * clampedZoom, Pz + nz * mobDist);
+    out.target.set(Px, Py - 0.46, Pz);
+    out.fov = cutaway ? 45 : 42;
   } else {
-    const sideShift = cutaway ? 1.12 : 0.86;
+    const sideShift = (cutaway ? 0.98 : 0.66) * Math.min(1.06, clampedZoom);
     out.pos.set(
-      Px + nx * dist + tx * (cutaway ? 1.02 : 0.32),
-      Py + (cutaway ? 1.05 : 0.88),
-      Pz + nz * dist + tz * (cutaway ? 1.02 : 0.32)
+      Px + nx * dist + tx * (cutaway ? 0.96 : 0.28),
+      Py + (cutaway ? 0.98 : 0.78) * clampedZoom,
+      Pz + nz * dist + tz * (cutaway ? 0.96 : 0.28)
     );
-    out.target.set(Px + tx * sideShift, Py + 0.18, Pz + tz * sideShift);
+    out.target.set(Px + tx * sideShift, Py + 0.12, Pz + tz * sideShift);
     out.fov = cutaway ? 38 : 34;
   }
   out.roll = 0;

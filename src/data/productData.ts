@@ -506,94 +506,145 @@ export const ALPHA_PRODUCTS: ProductItem[] = [
 ];
 
 export interface ProductBoundsSpec {
-  /** Raw GLB width × height × depth in Three.js meters */
+  /** Verified GLB width × height × depth in Three.js meters */
   rawSize: [number, number, number];
-  /** Normalized base scale on Sound Plaza plinths so every form factor reads with balanced luxury presence */
+  /** Normalized display scale in the Hybrid Architectural Gallery */
   plinthScale: number;
-  /** Vertical seating offset above plinth top pad (0.71m) */
+  /** Bespoke architectural display stand archetype tailored to product form */
+  standArchetype:
+    | 'monolith-plinth'
+    | 'field-ledge'
+    | 'atelier-column'
+    | 'floor-stage'
+    | 'cinema-bench'
+    | 'seismic-block'
+    | 'stereo-table'
+    | 'vitrine-pedestal';
+  /** Physical stand height in meters (derived from model height so visual centers align) */
+  standHeight: number;
+  /** Physical stand top width × depth in meters */
+  standPadSize: [number, number];
+  /** Vertical seating offset above stand top surface */
   yOffset: number;
-  /** Custom plinth pad X/Z multiplier so wide horizontal bars & stereo pairs never overhang awkwardly */
+  /** Subtle resting X tilt (radians) for flat accessories so top detail is legible */
+  presentationTiltX?: number;
+  /** Legacy pad scale tuple kept for compatibility */
   plinthPadScale: [number, number];
-  /** Lateral spacing weight in the 5-product showroom arc */
+  /** Lateral spacing weight in the 5-product exhibition composition */
   arcWidthWeight: number;
-  /** Optimal camera distance during 3D inspection (desktop / mobile) */
+  /** Camera aim Y in default gallery view */
+  galleryTargetY: number;
+  /** Optimal camera distance during 360° inspection (desktop / mobile) */
   inspectDistance: [number, number];
-  /** Optimal camera target Y offset during 3D inspection */
+  /** Optimal camera target Y during 360° inspection */
   inspectTargetY: number;
 }
 
 export const PRODUCT_BOUNDS: Record<string, ProductBoundsSpec> = {
   'alpha-monolith-01': {
-    rawSize: [1.62, 2.23, 0.96],
-    plinthScale: 0.68,
+    rawSize: [1.67, 2.23, 0.98],
+    plinthScale: 0.66,
+    standArchetype: 'monolith-plinth',
+    standHeight: 0.66,
+    standPadSize: [1.24, 0.92],
     yOffset: 0.0,
     plinthPadScale: [1.0, 1.0],
     arcWidthWeight: 1.0,
-    inspectDistance: [4.05, 4.65],
-    inspectTargetY: 1.44,
+    galleryTargetY: 1.42,
+    inspectDistance: [3.85, 4.55],
+    inspectTargetY: 1.4,
   },
   'alpha-nomad-pro': {
     rawSize: [1.72, 0.9, 0.79],
-    plinthScale: 0.82,
-    yOffset: 0.02,
+    plinthScale: 0.84,
+    standArchetype: 'field-ledge',
+    standHeight: 0.78,
+    standPadSize: [1.58, 0.86],
+    yOffset: 0.0,
     plinthPadScale: [1.06, 0.94],
-    arcWidthWeight: 1.02,
-    inspectDistance: [3.15, 3.9],
-    inspectTargetY: 1.12,
+    arcWidthWeight: 1.04,
+    galleryTargetY: 1.24,
+    inspectDistance: [3.15, 3.85],
+    inspectTargetY: 1.15,
   },
   'alpha-pulse-mini': {
-    rawSize: [1.18, 1.17, 0.56],
-    plinthScale: 0.82,
-    yOffset: 0.02,
+    rawSize: [1.18, 1.1, 0.62],
+    plinthScale: 0.86,
+    standArchetype: 'atelier-column',
+    standHeight: 0.86,
+    standPadSize: [1.08, 0.84],
+    yOffset: 0.0,
     plinthPadScale: [0.92, 0.92],
-    arcWidthWeight: 0.94,
-    inspectDistance: [2.95, 3.7],
-    inspectTargetY: 1.18,
+    arcWidthWeight: 0.95,
+    galleryTargetY: 1.32,
+    inspectDistance: [2.95, 3.65],
+    inspectTargetY: 1.32,
   },
   'alpha-titan-800': {
-    rawSize: [1.42, 2.44, 1.02],
-    plinthScale: 0.64,
+    rawSize: [1.43, 2.44, 1.02],
+    plinthScale: 0.68,
+    standArchetype: 'floor-stage',
+    standHeight: 0.34,
+    standPadSize: [1.28, 1.04],
     yOffset: 0.0,
     plinthPadScale: [1.02, 1.02],
-    arcWidthWeight: 1.0,
-    inspectDistance: [3.65, 4.45],
-    inspectTargetY: 1.52,
+    arcWidthWeight: 1.02,
+    galleryTargetY: 1.28,
+    inspectDistance: [3.75, 4.5],
+    inspectTargetY: 1.18,
   },
   'alpha-arc-atmos': {
-    rawSize: [3.25, 0.48, 0.65],
-    plinthScale: 0.58,
-    yOffset: 0.06,
-    plinthPadScale: [1.26, 0.88],
-    arcWidthWeight: 1.16,
-    inspectDistance: [4.45, 5.1],
+    rawSize: [3.25, 0.47, 0.65],
+    plinthScale: 0.62,
+    standArchetype: 'cinema-bench',
+    standHeight: 0.78,
+    standPadSize: [2.24, 0.78],
+    yOffset: 0.0,
+    plinthPadScale: [1.32, 0.88],
+    arcWidthWeight: 1.22,
+    galleryTargetY: 1.12,
+    inspectDistance: [4.35, 5.05],
     inspectTargetY: 0.96,
   },
   'alpha-terra-sub': {
     rawSize: [1.5, 1.58, 1.48],
     plinthScale: 0.68,
+    standArchetype: 'seismic-block',
+    standHeight: 0.5,
+    standPadSize: [1.28, 1.24],
     yOffset: 0.0,
     plinthPadScale: [1.04, 1.04],
-    arcWidthWeight: 1.02,
-    inspectDistance: [3.35, 4.15],
-    inspectTargetY: 1.26,
+    arcWidthWeight: 1.04,
+    galleryTargetY: 1.2,
+    inspectDistance: [3.4, 4.15],
+    inspectTargetY: 1.05,
   },
   'alpha-studio-duo': {
-    rawSize: [2.32, 1.49, 0.78],
-    plinthScale: 0.62,
+    rawSize: [2.32, 1.45, 0.78],
+    plinthScale: 0.64,
+    standArchetype: 'stereo-table',
+    standHeight: 0.72,
+    standPadSize: [1.82, 0.88],
     yOffset: 0.0,
-    plinthPadScale: [1.18, 0.96],
-    arcWidthWeight: 1.1,
-    inspectDistance: [3.65, 4.45],
-    inspectTargetY: 1.24,
+    plinthPadScale: [1.2, 0.96],
+    arcWidthWeight: 1.14,
+    galleryTargetY: 1.26,
+    inspectDistance: [4.55, 5.35],
+    inspectTargetY: 1.18,
   },
   'alpha-iso-dock': {
-    rawSize: [1.32, 0.77, 1.32],
-    plinthScale: 0.88,
-    yOffset: 0.02,
-    plinthPadScale: [0.94, 0.94],
-    arcWidthWeight: 0.94,
-    inspectDistance: [2.85, 3.55],
-    inspectTargetY: 1.05,
+    rawSize: [1.32, 0.56, 1.32],
+    plinthScale: 0.62,
+    standArchetype: 'vitrine-pedestal',
+    standHeight: 0.92,
+    standPadSize: [0.96, 0.94],
+    yOffset: 0.025,
+    presentationTiltX: 0.06,
+    plinthPadScale: [0.9, 0.9],
+    arcWidthWeight: 0.92,
+    galleryTargetY: 1.22,
+    inspectDistance: [2.65, 3.35],
+    inspectTargetY: 1.12,
   },
 };
 

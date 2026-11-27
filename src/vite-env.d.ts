@@ -8,6 +8,19 @@ declare module '*.css' {
 interface AlphaDebugApi {
   goTo: (id: string, opts?: { immediate?: boolean }) => void;
   focusProduct: (id: string) => void;
+  selectExhibit?: (idx: number, immediate?: boolean) => void;
+  getWorldState?: () => {
+    station: string;
+    progress: number;
+    quality: string;
+    isMobile: boolean;
+    isTablet: boolean;
+    activeCoord: number;
+    rippleTriggerTime: number;
+    focusActive: boolean;
+    focusIndex: number;
+    focusZoom: number;
+  };
 }
 
 interface Window {
