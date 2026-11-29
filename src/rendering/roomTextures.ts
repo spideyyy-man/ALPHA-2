@@ -9,10 +9,16 @@ export interface RoomTextureSet {
   stoneNormal: THREE.Texture;
   fabricColor: THREE.Texture;
   fabricNormal: THREE.Texture;
-  ashPlankColor: THREE.CanvasTexture;
-  ashPlankBump: THREE.CanvasTexture;
+  oakPlankColor: THREE.CanvasTexture;
+  oakPlankBump: THREE.CanvasTexture;
+  oakPlankRoughness: THREE.CanvasTexture;
+  travertineColor: THREE.CanvasTexture;
+  pietraMarbleColor: THREE.CanvasTexture;
+  northLimewashColor: THREE.CanvasTexture;
+  eastSandstoneColor: THREE.CanvasTexture;
   rugWeaveColor: THREE.CanvasTexture;
   daylightBackdrop: THREE.CanvasTexture;
+  ambientGlassArt: THREE.CanvasTexture;
   contactShadowDisc: THREE.CanvasTexture;
   anodizedMicroNormal: THREE.DataTexture;
   brushedAlloyNormal: THREE.DataTexture;
@@ -35,10 +41,6 @@ function configureTiledMap(
   return clone;
 }
 
-/**
- * High-frequency isotropic bead-blasted anodized aluminum micro-normal map.
- * Breaks up synthetic CG highlights into physically convincing satin metal rolloff.
- */
 function createAnodizedMicroNormal(): THREE.DataTexture {
   const size = 128;
   const data = new Uint8Array(size * size * 4);
@@ -49,8 +51,8 @@ function createAnodizedMicroNormal(): THREE.DataTexture {
   };
 
   for (let i = 0; i < size * size; i++) {
-    const nx = (rand() - 0.5) * 22;
-    const ny = (rand() - 0.5) * 22;
+    const nx = (rand() - 0.5) * 20;
+    const ny = (rand() - 0.5) * 20;
     data[i * 4] = Math.max(0, Math.min(255, Math.round(128 + nx)));
     data[i * 4 + 1] = Math.max(0, Math.min(255, Math.round(128 + ny)));
     data[i * 4 + 2] = 252;
@@ -60,26 +62,23 @@ function createAnodizedMicroNormal(): THREE.DataTexture {
   const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(14, 14);
+  tex.repeat.set(16, 16);
   tex.needsUpdate = true;
   return tex;
 }
 
-/**
- * Fine directional CNC lathe / brushed stainless & titanium micro-normal map.
- */
 function createBrushedAlloyNormal(): THREE.DataTexture {
   const size = 128;
   const data = new Uint8Array(size * size * 4);
 
   for (let y = 0; y < size; y++) {
-    const groove = Math.sin(y * 1.45) * 14 + Math.cos(y * 3.7) * 8;
+    const groove = Math.sin(y * 1.45) * 13 + Math.cos(y * 3.7) * 7;
     for (let x = 0; x < size; x++) {
       const idx = (y * size + x) * 4;
-      const jitter = (((x * 73 + y * 31) & 15) - 7.5) * 0.9;
+      const jitter = (((x * 73 + y * 31) & 15) - 7.5) * 0.85;
       data[idx] = Math.round(128 + jitter * 0.4);
       data[idx + 1] = Math.max(0, Math.min(255, Math.round(128 + groove + jitter)));
-      data[idx + 2] = 250;
+      data[idx + 2] = 251;
       data[idx + 3] = 255;
     }
   }
@@ -87,14 +86,11 @@ function createBrushedAlloyNormal(): THREE.DataTexture {
   const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(8, 8);
+  tex.repeat.set(9, 9);
   tex.needsUpdate = true;
   return tex;
 }
 
-/**
- * Pressed carbon-mineral transducer cone micro-groove normal map.
- */
 function createDriverConeNormal(): THREE.DataTexture {
   const size = 128;
   const data = new Uint8Array(size * size * 4);
@@ -105,11 +101,11 @@ function createDriverConeNormal(): THREE.DataTexture {
       const dx = (x - half) / half;
       const dy = (y - half) / half;
       const r = Math.sqrt(dx * dx + dy * dy) + 0.0001;
-      const wave = Math.sin(r * 46) * 16;
+      const wave = Math.sin(r * 46) * 15;
       const idx = (y * size + x) * 4;
       data[idx] = Math.round(128 + (dx / r) * wave);
       data[idx + 1] = Math.round(128 + (dy / r) * wave);
-      data[idx + 2] = 248;
+      data[idx + 2] = 249;
       data[idx + 3] = 255;
     }
   }
@@ -122,14 +118,17 @@ function createDriverConeNormal(): THREE.DataTexture {
 }
 
 /**
- * Muted architectural smoked-ash wide-plank timber floor (cool mineral-taupe, zero orange/brown mud).
+ * Rich Smoked European Oak wide-plank architectural timber flooring.
+ * Warm smoked umber/oak tones (#3B2D22..#4D3B2D) with realistic plank variation,
+ * subtle cathedral grain lines, V-groove seams, and satin oil roughness variation.
  */
-function createSmokedAshPlankTextures(): {
+function createSmokedOakPlankTextures(): {
   color: THREE.CanvasTexture;
   bump: THREE.CanvasTexture;
+  roughness: THREE.CanvasTexture;
 } {
-  const w = 512;
-  const h = 512;
+  const w = 1024;
+  const h = 1024;
 
   const colorCanvas = document.createElement('canvas');
   colorCanvas.width = w;
@@ -141,89 +140,223 @@ function createSmokedAshPlankTextures(): {
   bumpCanvas.height = h;
   const bctx = bumpCanvas.getContext('2d')!;
 
-  ctx.fillStyle = '#26292a';
-  ctx.fillRect(0, 0, w, h);
-  bctx.fillStyle = '#888888';
-  bctx.fillRect(0, 0, w, h);
+  const roughCanvas = document.createElement('canvas');
+  roughCanvas.width = w;
+  roughCanvas.height = h;
+  const rctx = roughCanvas.getContext('2d')!;
 
-  const plankRows = 7;
+  ctx.fillStyle = '#221913';
+  ctx.fillRect(0, 0, w, h);
+  bctx.fillStyle = '#808080';
+  bctx.fillRect(0, 0, w, h);
+  rctx.fillStyle = '#929292';
+  rctx.fillRect(0, 0, w, h);
+
+  const plankRows = 8;
   const plankH = h / plankRows;
 
   for (let r = 0; r < plankRows; r++) {
     const y = r * plankH;
-    const delta = ((r * 29) % 11) - 5;
-    const baseR = 52 + delta;
-    const baseG = 54 + delta;
-    const baseB = 53 + delta;
+    const jointX = ((r * 317 + 140) % (w - 220)) + 110;
+    const segments: [number, number, number][] = [
+      [0, jointX - 2, ((r * 19) % 13) - 6],
+      [jointX + 2, w - jointX - 2, ((r * 37 + 7) % 13) - 6],
+    ];
 
-    ctx.fillStyle = `rgb(${baseR}, ${baseG}, ${baseB})`;
-    ctx.fillRect(0, y, w, plankH - 1.5);
+    for (const [sx, sw, toneShift] of segments) {
+      const baseR = 46 + toneShift;
+      const baseG = 33 + Math.round(toneShift * 0.75);
+      const baseB = 24 + Math.round(toneShift * 0.55);
 
-    for (let g = 0; g < 24; g++) {
-      const gy = y + 2 + ((g * 21 + r * 9) % (plankH - 4));
-      const alpha = 0.035 + ((g % 3) * 0.014);
-      ctx.fillStyle =
-        g % 2 === 0
-          ? `rgba(24, 28, 30, ${alpha})`
-          : `rgba(116, 118, 114, ${alpha * 0.65})`;
-      ctx.fillRect(0, gy, w, 1.1);
+      const grad = ctx.createLinearGradient(sx, y, sx + sw, y + plankH);
+      grad.addColorStop(0, `rgb(${baseR + 3}, ${baseG + 2}, ${baseB + 1})`);
+      grad.addColorStop(0.5, `rgb(${baseR}, ${baseG}, ${baseB})`);
+      grad.addColorStop(1, `rgb(${baseR - 4}, ${baseG - 3}, ${baseB - 2})`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(sx, y, sw, plankH - 2.5);
 
-      bctx.fillStyle = g % 2 === 0 ? 'rgba(118,118,118,0.3)' : 'rgba(144,144,144,0.25)';
-      bctx.fillRect(0, gy, w, 1);
+      const roughVal = 128 + toneShift * 2;
+      rctx.fillStyle = `rgb(${roughVal}, ${roughVal}, ${roughVal})`;
+      rctx.fillRect(sx, y, sw, plankH - 2.5);
+
+      // Cathedral & linear smoked oak woodgrain fibers
+      for (let g = 0; g < 44; g++) {
+        const gy = y + 3 + ((g * 17 + r * 11) % (plankH - 7));
+        const waveAmp = 1.4 + (g % 4) * 0.8;
+        const isDarkPore = g % 3 !== 0;
+        ctx.strokeStyle = isDarkPore
+          ? `rgba(28, 19, 13, ${0.07 + (g % 4) * 0.02})`
+          : `rgba(112, 86, 65, ${0.045 + (g % 3) * 0.015})`;
+        ctx.lineWidth = isDarkPore ? 1.1 : 1.5;
+        ctx.beginPath();
+        ctx.moveTo(sx, gy);
+        ctx.bezierCurveTo(
+          sx + sw * 0.33,
+          gy + waveAmp,
+          sx + sw * 0.66,
+          gy - waveAmp,
+          sx + sw,
+          gy + waveAmp * 0.4
+        );
+        ctx.stroke();
+
+        bctx.fillStyle = isDarkPore ? 'rgba(105,105,105,0.28)' : 'rgba(148,148,148,0.22)';
+        bctx.fillRect(sx, gy, sw, 1);
+      }
     }
 
-    // Subtle micro-bevel seam between wide planks
-    ctx.fillStyle = '#191d1f';
-    ctx.fillRect(0, y + plankH - 1.5, w, 1.5);
-    bctx.fillStyle = '#303030';
-    bctx.fillRect(0, y + plankH - 1.5, w, 1.5);
+    // Crisp V-groove bevel between wide planks
+    ctx.fillStyle = '#18110c';
+    ctx.fillRect(0, y + plankH - 2.5, w, 2.5);
+    ctx.fillRect(jointX - 2, y, 3, plankH);
 
-    const jointX = ((r * 181 + 72) % (w - 90)) + 45;
-    ctx.fillStyle = '#1b2022';
-    ctx.fillRect(jointX, y, 1.5, plankH);
+    bctx.fillStyle = '#242424';
+    bctx.fillRect(0, y + plankH - 2.5, w, 2.5);
+    bctx.fillRect(jointX - 2, y, 3, plankH);
+
+    rctx.fillStyle = '#dcdcdc';
+    rctx.fillRect(0, y + plankH - 2.5, w, 2.5);
   }
 
-  const color = new THREE.CanvasTexture(colorCanvas);
-  color.wrapS = THREE.RepeatWrapping;
-  color.wrapT = THREE.RepeatWrapping;
-  color.repeat.set(4.0, 4.0);
-  color.anisotropy = 4;
-  color.colorSpace = THREE.SRGBColorSpace;
+  const configure = (c: HTMLCanvasElement, isColor: boolean) => {
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(3.4, 3.4);
+    t.anisotropy = 4;
+    t.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    return t;
+  };
 
-  const bump = new THREE.CanvasTexture(bumpCanvas);
-  bump.wrapS = THREE.RepeatWrapping;
-  bump.wrapT = THREE.RepeatWrapping;
-  bump.repeat.set(4.0, 4.0);
-  bump.anisotropy = 4;
-
-  return { color, bump };
+  return {
+    color: configure(colorCanvas, true),
+    bump: configure(bumpCanvas, false),
+    roughness: configure(roughCanvas, false),
+  };
 }
 
 /**
- * Warm-stone Kvadrat wool bouclé area rug (#8E8B83 / #D9D7D0 family) for architectural tonal contrast.
+ * Honed Italian Roman Travertine texture (#C4B8A7 warm stone strata & subtle mineral veins).
  */
-function createWarmStoneRugTexture(): THREE.CanvasTexture {
+function createRomanTravertineTexture(): THREE.CanvasTexture {
+  const w = 512;
+  const h = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+
+  const base = ctx.createLinearGradient(0, 0, w, h);
+  base.addColorStop(0, '#c7bcac');
+  base.addColorStop(0.5, '#bdb1a0');
+  base.addColorStop(1, '#c9bfb0');
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, w, h);
+
+  for (let i = 0; i < 95; i++) {
+    const y = (i / 95) * h;
+    const isLight = i % 3 === 0;
+    ctx.strokeStyle = isLight
+      ? `rgba(226, 218, 205, ${0.12 + (i % 4) * 0.04})`
+      : `rgba(146, 133, 117, ${0.09 + (i % 5) * 0.03})`;
+    ctx.lineWidth = 1.5 + (i % 5) * 1.2;
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.bezierCurveTo(
+      w * 0.3,
+      y + Math.sin(i * 0.9) * 8,
+      w * 0.7,
+      y - Math.cos(i * 0.7) * 8,
+      w,
+      y + Math.sin(i * 0.5) * 5
+    );
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1.6, 1.6);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/**
+ * Hand-troweled architectural mineral limewash plaster texture to eliminate CG flat-color walls.
+ */
+function createLimewashPlasterTexture(
+  baseHex: string,
+  lightRgb: [number, number, number],
+  darkRgb: [number, number, number]
+): THREE.CanvasTexture {
   const size = 512;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d')!;
 
-  ctx.fillStyle = '#75726b';
+  ctx.fillStyle = baseHex;
   ctx.fillRect(0, 0, size, size);
 
-  for (let y = 0; y < size; y += 3) {
+  let seed = 4219;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+
+  // Soft cloudy trowel sweeps
+  for (let i = 0; i < 160; i++) {
+    const cx = rand() * size;
+    const cy = rand() * size;
+    const rad = 36 + rand() * 95;
+    const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, rad);
+    const useLight = i % 2 === 0;
+    const [r, gr, b] = useLight ? lightRgb : darkRgb;
+    g.addColorStop(0, `rgba(${r}, ${gr}, ${b}, 0.055)`);
+    g.addColorStop(1, `rgba(${r}, ${gr}, ${b}, 0)`);
+    ctx.fillStyle = g;
+    ctx.fillRect(cx - rad, cy - rad, rad * 2, rad * 2);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2.0, 1.4);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * Tactile woven raw-wool & oatmeal-jute architectural rug with dark espresso-linen border.
+ */
+function createWovenWoolRugTexture(): THREE.CanvasTexture {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#534a41';
+  ctx.fillRect(0, 0, size, size);
+
+  for (let y = 0; y < size; y += 2) {
     for (let x = 0; x < size; x += 4) {
-      const n = ((x * 31 + y * 17) ^ (x * y)) & 15;
-      const v = 108 + n;
-      ctx.fillStyle = `rgb(${v + 2}, ${v + 1}, ${v - 3})`;
-      ctx.fillRect(x, y, 3, 2);
+      const n = ((x * 37 + y * 23) ^ (x * y)) & 15;
+      const v = 76 + n;
+      ctx.fillStyle = `rgb(${v + 7}, ${v + 1}, ${v - 6})`;
+      ctx.fillRect(x, y, 3, 1.6);
     }
   }
 
-  ctx.strokeStyle = 'rgba(62, 60, 56, 0.45)';
-  ctx.lineWidth = 8;
-  ctx.strokeRect(16, 16, size - 32, size - 32);
+  // Tailored dark espresso-linen architectural border
+  ctx.strokeStyle = 'rgba(28, 22, 18, 0.78)';
+  ctx.lineWidth = 12;
+  ctx.strokeRect(10, 10, size - 20, size - 20);
+
+  ctx.strokeStyle = 'rgba(152, 140, 124, 0.22)';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(20, 20, size - 40, size - 40);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -232,9 +365,58 @@ function createWarmStoneRugTexture(): THREE.CanvasTexture {
 }
 
 /**
- * Serene overcast Nordic architectural horizon outside West glazing (#84999B -> #D9D7D0 -> #293236).
+ * Veined Dark Pietra Grey architectural marble texture for hearth wall & cantilevered bench.
  */
-function createNordicDaylightTexture(): THREE.CanvasTexture {
+function createPietraMarbleTexture(): THREE.CanvasTexture {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  const g = ctx.createLinearGradient(0, 0, size, size);
+  g.addColorStop(0, '#222427');
+  g.addColorStop(0.5, '#1b1d20');
+  g.addColorStop(1, '#25272a');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+
+  let seed = 8821;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+
+  // Delicate natural mineral calcite veins
+  for (let v = 0; v < 18; v++) {
+    ctx.strokeStyle =
+      v % 3 === 0 ? 'rgba(182, 176, 166, 0.16)' : 'rgba(130, 128, 124, 0.09)';
+    ctx.lineWidth = v % 4 === 0 ? 1.4 : 0.8;
+    ctx.beginPath();
+    let x = rand() * size;
+    let y = 0;
+    ctx.moveTo(x, y);
+    for (let s = 1; s <= 8; s++) {
+      x += (rand() - 0.46) * 58;
+      y = (s / 8) * size;
+      ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1.5, 1.5);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/**
+ * Late-afternoon architectural landscape outside West floor-to-ceiling glazing.
+ */
+function createArchitecturalDaylightTexture(): THREE.CanvasTexture {
   const w = 1024;
   const h = 512;
   const canvas = document.createElement('canvas');
@@ -242,30 +424,79 @@ function createNordicDaylightTexture(): THREE.CanvasTexture {
   canvas.height = h;
   const ctx = canvas.getContext('2d')!;
 
-  const sky = ctx.createLinearGradient(0, 0, 0, h * 0.74);
-  sky.addColorStop(0.0, '#5a6d73');
-  sky.addColorStop(0.45, '#84999b');
-  sky.addColorStop(0.82, '#c5c8c4');
-  sky.addColorStop(1.0, '#dcdad3');
+  const sky = ctx.createLinearGradient(0, 0, 0, h * 0.72);
+  sky.addColorStop(0.0, '#7c8c96');
+  sky.addColorStop(0.42, '#a9b5bc');
+  sky.addColorStop(0.78, '#d4d2cb');
+  sky.addColorStop(1.0, '#e6e0d5');
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, w, h);
 
-  // Soft distant coastal fjord / hillside silhouette
-  ctx.fillStyle = '#384347';
+  // Soft distant hillside & evergreen silhouette
+  ctx.fillStyle = '#333b3b';
   ctx.beginPath();
-  ctx.moveTo(0, h * 0.70);
-  ctx.bezierCurveTo(w * 0.28, h * 0.65, w * 0.62, h * 0.71, w, h * 0.66);
+  ctx.moveTo(0, h * 0.68);
+  ctx.bezierCurveTo(w * 0.28, h * 0.62, w * 0.64, h * 0.69, w, h * 0.63);
   ctx.lineTo(w, h);
   ctx.lineTo(0, h);
   ctx.closePath();
   ctx.fill();
 
-  // Exterior honed slate terrace parapet
-  const terrace = ctx.createLinearGradient(0, h * 0.76, 0, h);
-  terrace.addColorStop(0, '#293236');
-  terrace.addColorStop(1, '#151b1e');
+  // Closer architectural garden wall / honed stone terrace parapet
+  const terrace = ctx.createLinearGradient(0, h * 0.75, 0, h);
+  terrace.addColorStop(0, '#2a2d2f');
+  terrace.addColorStop(1, '#16181a');
   ctx.fillStyle = terrace;
-  ctx.fillRect(0, h * 0.76, w, h * 0.24);
+  ctx.fillRect(0, h * 0.75, w, h * 0.25);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * Subtle smoked architectural glass display surface (avoids an unplugged dead-black rectangle).
+ */
+function createAmbientGlassArtTexture(): THREE.CanvasTexture {
+  const w = 1024;
+  const h = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+
+  // Sugimoto-inspired serene architectural twilight seascape / tonal mineral study
+  const sky = ctx.createLinearGradient(0, 0, 0, h * 0.56);
+  sky.addColorStop(0.0, '#1e2022');
+  sky.addColorStop(0.55, '#34322e');
+  sky.addColorStop(0.88, '#5a5248');
+  sky.addColorStop(1.0, '#726659');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, w, h * 0.56);
+
+  const sea = ctx.createLinearGradient(0, h * 0.56, 0, h);
+  sea.addColorStop(0.0, '#3e3933');
+  sea.addColorStop(0.28, '#232221');
+  sea.addColorStop(0.75, '#151617');
+  sea.addColorStop(1.0, '#0e0f11');
+  ctx.fillStyle = sea;
+  ctx.fillRect(0, h * 0.56, w, h * 0.44);
+
+  // Subtle horizontal tonal ripples across the lower water/mineral plane
+  for (let i = 0; i < 48; i++) {
+    const ry = h * 0.565 + (i / 48) * (h * 0.40);
+    const alpha = Math.max(0.01, 0.08 * (1 - i / 48));
+    ctx.fillStyle = `rgba(186, 174, 158, ${alpha})`;
+    ctx.fillRect(w * (0.08 + (i % 5) * 0.03), ry, w * (0.84 - (i % 5) * 0.06), 1.2);
+  }
+
+  // Soft museum glass diagonal window reflection
+  const sheen = ctx.createLinearGradient(0, 0, w * 0.6, h);
+  sheen.addColorStop(0.0, 'rgba(230, 234, 238, 0.075)');
+  sheen.addColorStop(0.38, 'rgba(230, 234, 238, 0.018)');
+  sheen.addColorStop(0.7, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = sheen;
+  ctx.fillRect(0, 0, w, h);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -287,10 +518,10 @@ function createContactShadowTexture(): THREE.CanvasTexture {
     size * 0.5,
     size * 0.5
   );
-  g.addColorStop(0.0, 'rgba(12, 16, 18, 0.72)');
-  g.addColorStop(0.45, 'rgba(12, 16, 18, 0.38)');
-  g.addColorStop(0.78, 'rgba(12, 16, 18, 0.10)');
-  g.addColorStop(1.0, 'rgba(12, 16, 18, 0.0)');
+  g.addColorStop(0.0, 'rgba(8, 9, 10, 0.78)');
+  g.addColorStop(0.45, 'rgba(8, 9, 10, 0.42)');
+  g.addColorStop(0.78, 'rgba(8, 9, 10, 0.12)');
+  g.addColorStop(1.0, 'rgba(8, 9, 10, 0.0)');
 
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, size, size);
@@ -305,12 +536,11 @@ export function useRoomTextures(): RoomTextureSet {
     stoneColor: '/textures/stone/color.webp',
     stoneNormal: '/textures/stone/normal.webp',
     fabricColor: '/textures/fabric/color.webp',
-    fabricNormal: '/textures/fabric/roughness.webp',
     fabricTrueNormal: '/textures/fabric/normal.webp',
   });
 
   const textures = useMemo<RoomTextureSet>(() => {
-    const ash = createSmokedAshPlankTextures();
+    const oak = createSmokedOakPlankTextures();
     return {
       walnutColor: configureTiledMap(raw.walnutColor, 2.2, 2.2, true),
       walnutNormal: configureTiledMap(raw.walnutNormal, 2.2, 2.2, false),
@@ -318,10 +548,24 @@ export function useRoomTextures(): RoomTextureSet {
       stoneNormal: configureTiledMap(raw.stoneNormal, 2.2, 2.2, false),
       fabricColor: configureTiledMap(raw.fabricColor, 6.0, 6.0, true),
       fabricNormal: configureTiledMap(raw.fabricTrueNormal, 6.0, 6.0, false),
-      ashPlankColor: ash.color,
-      ashPlankBump: ash.bump,
-      rugWeaveColor: createWarmStoneRugTexture(),
-      daylightBackdrop: createNordicDaylightTexture(),
+      oakPlankColor: oak.color,
+      oakPlankBump: oak.bump,
+      oakPlankRoughness: oak.roughness,
+      travertineColor: createRomanTravertineTexture(),
+      pietraMarbleColor: createPietraMarbleTexture(),
+      northLimewashColor: createLimewashPlasterTexture(
+        '#2b2c2d',
+        [68, 69, 70],
+        [24, 25, 26]
+      ),
+      eastSandstoneColor: createLimewashPlasterTexture(
+        '#564f46',
+        [114, 106, 95],
+        [52, 47, 42]
+      ),
+      rugWeaveColor: createWovenWoolRugTexture(),
+      daylightBackdrop: createArchitecturalDaylightTexture(),
+      ambientGlassArt: createAmbientGlassArtTexture(),
       contactShadowDisc: createContactShadowTexture(),
       anodizedMicroNormal: createAnodizedMicroNormal(),
       brushedAlloyNormal: createBrushedAlloyNormal(),

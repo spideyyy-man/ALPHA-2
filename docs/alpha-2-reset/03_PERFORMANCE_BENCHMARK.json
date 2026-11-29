@@ -1,29 +1,29 @@
 {
-  "timestamp": "2026-11-27T21:36:51.091Z",
+  "timestamp": "2026-11-29T19:12:21.374Z",
   "url": "http://127.0.0.1:5178",
-  "initialFirstPaintMs": 1181,
-  "roomAssetsReadyMs": 4954,
+  "initialFirstPaintMs": 4368,
+  "roomAssetsReadyMs": 8823,
   "gpuInfo": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x00009A49) Direct3D11 vs_5_0 ps_5_0, D3D11)",
   "transferKB": {
-    "initialEntryJsKB": 81,
-    "totalJsIncludingLazy3DKB": 370,
+    "initialEntryJsKB": 110,
+    "totalJsIncludingLazy3DKB": 401,
     "glbModelsKB": 1780
   },
-  "sampleFrames": 43,
-  "fps": 7.7,
-  "p50FrameMs": 161.3,
-  "p95FrameMs": 230.9,
-  "longTaskCount": 65,
-  "maxLongTaskMs": 853,
+  "sampleFrames": 17,
+  "fps": 11.3,
+  "p50FrameMs": 33.6,
+  "p95FrameMs": 217.3,
+  "longTaskCount": 37,
+  "maxLongTaskMs": 2629,
   "renderInfo": {
-    "calls": 106,
-    "triangles": 53302,
-    "geometries": 462,
-    "textures": 23,
-    "programs": 14
+    "calls": 107,
+    "triangles": 53314,
+    "geometries": 373,
+    "textures": 28,
+    "programs": 16
   },
   "memory": {
-    "usedJSHeapMB": 64.8,
-    "totalJSHeapMB": 98.9
+    "usedJSHeapMB": 78.5,
+    "totalJSHeapMB": 99.8
   }
 }

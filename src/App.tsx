@@ -39,7 +39,6 @@ export function App() {
   const commerce = useCommerce();
 
   const [isFallback2D, setIsFallback2D] = useState<boolean>(() => !detectWebGLAvailable());
-  // Adaptive rendering quality operates silently in the background (Part 10 & Part 14)
   const [qualityTier] = useState(() => detectInitialQualityTier());
   const [specsProduct, setSpecsProduct] = useState<CatalogProduct | null>(null);
   const [previewDest, setPreviewDest] = useState<FutureDestinationId | null>(null);
@@ -89,8 +88,7 @@ export function App() {
   const quality = QUALITY_PRESETS[qualityTier];
 
   return (
-    <div className="relative min-h-screen bg-[#111619] text-[#F0EEE8]">
-      {/* Minimal Brand Navigation (Hidden during Stage 00 & 01 initial arrival) */}
+    <div className="relative min-h-screen bg-[#0D0F11] text-[#F5F1E9]">
       <HeaderBar
         timeline={timeline}
         bagCount={commerce.totalCount}
@@ -109,7 +107,7 @@ export function App() {
         />
       ) : (
         <>
-          <Suspense fallback={<div className="fixed inset-0 bg-[#111619]" aria-hidden="true" />}>
+          <Suspense fallback={<div className="fixed inset-0 bg-[#0D0F11]" aria-hidden="true" />}>
             <ListeningRoomCanvas
               quality={quality}
               selectedFinishes={selectedFinishes}
@@ -117,13 +115,9 @@ export function App() {
             />
           </Suspense>
 
-          {/* Stage 00 & Stage 01: Atmospheric Arrival & Centered Integrated Typography */}
           <OpeningSequence timeline={timeline} />
-
-          {/* Part 4: Subtle Editorial Scroll Invitation */}
           <ScrollInvitationOverlay timeline={timeline} />
 
-          {/* Parts 6, 7 & 8: Left Sculptural 3D Stage + Right Center-Origin Editorial Surface */}
           <ProductFocusEditorial
             timeline={timeline}
             selectedFinishes={selectedFinishes}
@@ -132,13 +126,11 @@ export function App() {
             onOpenSpecs={(prod) => setSpecsProduct(prod)}
           />
 
-          {/* Part 11: Coherent Architectural Brand Finale */}
           <HomepageClosing
             timeline={timeline}
             onOpenDestination={(dest) => setPreviewDest(dest)}
           />
 
-          {/* Continuous Scroll Journey Runway */}
           <main
             data-testid="scroll-runway"
             aria-label="ALPHA Continuous Listening Room Journey"

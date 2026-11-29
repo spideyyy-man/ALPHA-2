@@ -47,20 +47,20 @@ export function ResidenceBagDrawer({
     >
       <div
         onClick={onClose}
-        className="absolute inset-0 bg-[#111619]/75 backdrop-blur-xs"
+        className="absolute inset-0 bg-[#0D0F11]/78 backdrop-blur-xs"
       />
 
-      <div className="alpha-editorial-surface relative z-10 flex h-full w-full max-w-md flex-col justify-between border-l border-[#F0EEE8]/10 p-8 md:p-10">
+      <div className="alpha-editorial-plane relative z-10 flex h-full w-full max-w-md flex-col justify-between border-l border-[#C7BCA9]/18 p-8 md:p-10">
         <div>
-          <div className="flex items-center justify-between border-b border-[#F0EEE8]/10 pb-5">
-            <h2 className="font-editorial text-2xl text-[#F0EEE8]">Selected Instruments</h2>
+          <div className="flex items-center justify-between border-b border-[#F5F1E9]/10 pb-5">
+            <h2 className="font-editorial text-3xl text-[#F5F1E9]">Selected Instruments</h2>
 
             <button
               type="button"
               data-testid="close-bag-btn"
               onClick={onClose}
               aria-label="Close selection"
-              className="p-1.5 text-[#D9D7D0] hover:text-[#F0EEE8]"
+              className="p-1.5 text-[#DDD6CA] hover:text-[#F5F1E9]"
             >
               <X className="h-4 w-4 stroke-[1.5]" />
             </button>
@@ -69,15 +69,15 @@ export function ResidenceBagDrawer({
           {receipt ? (
             <div
               data-testid="order-receipt"
-              className="mt-10 border-t border-b border-[#F0EEE8]/12 py-8"
+              className="mt-10 border-t border-b border-[#F5F1E9]/12 py-8"
             >
-              <p className="font-spec text-[12px] text-[#84999B]">
+              <p className="font-spec text-[12px] text-[#C7BCA9]">
                 RESERVATION CONFIRMED · {receipt.orderCode}
               </p>
-              <h3 className="font-editorial mt-2 text-3xl text-[#F0EEE8]">
+              <h3 className="font-editorial mt-2 text-3xl text-[#F5F1E9]">
                 Thank you for commissioning ALPHA.
               </h3>
-              <p className="mt-3 text-[14px] leading-relaxed text-[#D9D7D0]/85">
+              <p className="mt-3 text-[15px] leading-relaxed text-[#DDD6CA]">
                 Your residence reservation ({receipt.itemCount}{' '}
                 {receipt.itemCount === 1 ? 'instrument' : 'instruments'} · $
                 {receipt.subtotal.toLocaleString()}) was recorded at {receipt.createdAt}.
@@ -88,23 +88,23 @@ export function ResidenceBagDrawer({
                   onClearReceipt();
                   onClose();
                 }}
-                className="mt-6 bg-[#F0EEE8] px-5 py-2.5 text-[13px] font-medium text-[#111619]"
+                className="mt-6 bg-[#F5F1E9] px-6 py-2.5 text-[14px] font-medium text-[#0D0F11]"
               >
                 Return to room
               </button>
             </div>
           ) : items.length === 0 ? (
             <div className="mt-16">
-              <p className="font-editorial text-2xl text-[#D9D7D0]">
+              <p className="font-editorial text-2xl text-[#DDD6CA]">
                 No instruments selected yet.
               </p>
-              <p className="mt-2 text-[14px] text-[#77736B]">
+              <p className="mt-2 text-[15px] text-[#9E968B]">
                 Scroll through the listening room to inspect each ALPHA instrument in its
                 architectural setting.
               </p>
             </div>
           ) : (
-            <ul className="mt-6 max-h-[58vh] divide-y divide-[#F0EEE8]/10 overflow-y-auto pr-1">
+            <ul className="mt-6 max-h-[58vh] divide-y divide-[#F5F1E9]/10 overflow-y-auto pr-1">
               {items.map((line) => {
                 const product = PRODUCT_MAP[line.productId];
                 if (!product) return null;
@@ -117,15 +117,15 @@ export function ResidenceBagDrawer({
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <p className="text-[15px] font-medium text-[#F0EEE8]">
+                        <p className="text-[16px] font-medium text-[#F5F1E9]">
                           {product.name}
                         </p>
-                        <p className="mt-1 text-[13px] text-[#84999B]">
+                        <p className="mt-1 text-[13.5px] text-[#C7BCA9]">
                           {swatch?.name ?? line.finish}
                         </p>
                       </div>
 
-                      <span className="font-spec text-[14px] text-[#F0EEE8]">
+                      <span className="font-sans-brand text-[16px] font-medium text-[#F5F1E9]">
                         ${(product.price * line.quantity).toLocaleString()}
                       </span>
                     </div>
@@ -136,18 +136,18 @@ export function ResidenceBagDrawer({
                           type="button"
                           onClick={() => onUpdateQuantity(line.key, -1)}
                           aria-label="Decrease quantity"
-                          className="p-1 text-[#D9D7D0] hover:text-[#F0EEE8]"
+                          className="p-1 text-[#DDD6CA] hover:text-[#F5F1E9]"
                         >
                           <Minus className="h-3.5 w-3.5" />
                         </button>
-                        <span className="font-spec w-5 text-center text-[13px] text-[#F0EEE8]">
+                        <span className="font-spec w-5 text-center text-[13px] text-[#F5F1E9]">
                           {line.quantity}
                         </span>
                         <button
                           type="button"
                           onClick={() => onUpdateQuantity(line.key, 1)}
                           aria-label="Increase quantity"
-                          className="p-1 text-[#D9D7D0] hover:text-[#F0EEE8]"
+                          className="p-1 text-[#DDD6CA] hover:text-[#F5F1E9]"
                         >
                           <Plus className="h-3.5 w-3.5" />
                         </button>
@@ -156,7 +156,7 @@ export function ResidenceBagDrawer({
                       <button
                         type="button"
                         onClick={() => onRemoveItem(line.key)}
-                        className="text-[12px] text-[#77736B] hover:text-[#F0EEE8]"
+                        className="text-[12.5px] text-[#9E968B] hover:text-[#F5F1E9]"
                       >
                         Remove
                       </button>
@@ -169,12 +169,12 @@ export function ResidenceBagDrawer({
         </div>
 
         {items.length > 0 && !receipt && (
-          <div className="border-t border-[#F0EEE8]/12 pt-5">
+          <div className="border-t border-[#F5F1E9]/12 pt-5">
             <div className="flex items-baseline justify-between">
-              <span className="text-[13px] text-[#77736B]">Total</span>
+              <span className="text-[14px] text-[#9E968B]">Total</span>
               <span
                 data-testid="bag-subtotal"
-                className="font-spec text-2xl text-[#F0EEE8]"
+                className="font-sans-brand text-2xl font-medium text-[#F5F1E9]"
               >
                 ${subtotal.toLocaleString()}
               </span>
@@ -184,7 +184,7 @@ export function ResidenceBagDrawer({
               type="button"
               data-testid="checkout-submit-btn"
               onClick={onSubmitDemoOrder}
-              className="mt-5 w-full bg-[#F0EEE8] py-3 text-[13px] font-medium text-[#111619] transition-colors hover:bg-[#D9D7D0]"
+              className="mt-5 w-full bg-[#F5F1E9] py-3 text-[14px] font-medium text-[#0D0F11] transition-colors hover:bg-[#DDD6CA]"
             >
               Confirm reservation
             </button>

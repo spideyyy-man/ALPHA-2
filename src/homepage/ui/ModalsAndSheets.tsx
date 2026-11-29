@@ -38,18 +38,18 @@ export function ProductSpecsModal({
       data-testid="product-specs-modal"
       role="dialog"
       aria-modal="true"
-      aria-label={`${product.name} Technical Sheet`}
+      aria-label={`${product.name} Specifications`}
       className="fixed inset-0 z-50 flex items-center justify-center p-5 md:p-10"
     >
-      <div onClick={onClose} className="absolute inset-0 bg-[#111619]/78 backdrop-blur-xs" />
+      <div onClick={onClose} className="absolute inset-0 bg-[#0D0F11]/80 backdrop-blur-xs" />
 
-      <div className="alpha-editorial-surface relative z-10 max-h-[86vh] w-full max-w-2xl overflow-y-auto border border-[#F0EEE8]/10 p-7 md:p-11">
-        <div className="flex items-start justify-between gap-4 border-b border-[#F0EEE8]/10 pb-5">
+      <div className="alpha-editorial-plane relative z-10 max-h-[86vh] w-full max-w-2xl overflow-y-auto border-l border-[#C7BCA9]/25 p-8 md:p-12">
+        <div className="flex items-start justify-between gap-4 border-b border-[#F5F1E9]/10 pb-5">
           <div>
-            <p className="text-[13px] text-[#84999B]">
+            <p className="text-[13px] font-medium tracking-[0.08em] uppercase text-[#C7BCA9]">
               {product.categoryLabel} · <span className="font-spec text-[12px]">{product.sku}</span>
             </p>
-            <h2 className="font-editorial mt-1 text-3xl text-[#F0EEE8] md:text-4xl">
+            <h2 className="font-editorial mt-2 text-3xl text-[#F5F1E9] md:text-5xl">
               {product.name}
             </h2>
           </div>
@@ -59,13 +59,13 @@ export function ProductSpecsModal({
             data-testid="close-specs-btn"
             onClick={onClose}
             aria-label="Close specifications"
-            className="p-1.5 text-[#D9D7D0] hover:text-[#F0EEE8]"
+            className="p-1.5 text-[#DDD6CA] hover:text-[#F5F1E9]"
           >
             <X className="h-4 w-4 stroke-[1.5]" />
           </button>
         </div>
 
-        <dl className="mt-6 divide-y divide-[#F0EEE8]/10 border-b border-[#F0EEE8]/10 text-[14px]">
+        <dl className="mt-6 divide-y divide-[#F5F1E9]/10 border-b border-[#F5F1E9]/10 text-[15px]">
           {[
             ['Amplification', product.powerOutput],
             ['Frequency response', product.frequencyResponse],
@@ -77,26 +77,28 @@ export function ProductSpecsModal({
             ['Selected finish', swatch.name],
           ].map(([label, val]) => (
             <div key={label} className="flex flex-col justify-between gap-1 py-3 sm:flex-row sm:items-baseline">
-              <dt className="text-[#77736B]">{label}</dt>
-              <dd className="font-spec text-[13px] text-[#F0EEE8]">{val}</dd>
+              <dt className="text-[#9E968B]">{label}</dt>
+              <dd className="font-spec text-[13.5px] text-[#F5F1E9]">{val}</dd>
             </div>
           ))}
         </dl>
 
         <div className="mt-6">
-          <p className="text-[13px] text-[#77736B]">Engineering notes</p>
-          <ul className="mt-3 space-y-2 text-[14px] text-[#D9D7D0]">
+          <p className="text-[13px] uppercase tracking-[0.06em] text-[#9E968B]">
+            Acoustic & Industrial Notes
+          </p>
+          <ul className="mt-3 space-y-2.5 text-[15px] text-[#DDD6CA]">
             {product.features.map((feat) => (
               <li key={feat} className="flex items-baseline gap-3">
-                <span className="h-1 w-1 shrink-0 rounded-full bg-[#84999B]" />
+                <span className="h-1 w-1 shrink-0 rounded-full bg-[#C7BCA9]" />
                 <span>{feat}</span>
               </li>
             ))}
           </ul>
         </div>
 
-        <div className="mt-8 flex items-center justify-between gap-4 border-t border-[#F0EEE8]/10 pt-6">
-          <span className="font-spec text-xl text-[#F0EEE8]">
+        <div className="mt-8 flex items-center justify-between gap-4 border-t border-[#F5F1E9]/10 pt-6">
+          <span className="font-sans-brand text-2xl font-medium text-[#F5F1E9]">
             ${product.price.toLocaleString()}
           </span>
 
@@ -106,7 +108,7 @@ export function ProductSpecsModal({
               onAddToBag(product.id, selectedFinish);
               onClose();
             }}
-            className="bg-[#F0EEE8] px-6 py-2.5 text-[13px] font-medium text-[#111619] transition-colors hover:bg-[#D9D7D0]"
+            className="bg-[#F5F1E9] px-6 py-3 text-[14px] font-medium text-[#0D0F11] transition-colors hover:bg-[#DDD6CA]"
           >
             Reserve instrument
           </button>
@@ -177,29 +179,31 @@ export function DestinationPreviewModal({
       aria-label={info.title}
       className="fixed inset-0 z-50 flex items-center justify-center p-5"
     >
-      <div onClick={onClose} className="absolute inset-0 bg-[#111619]/78 backdrop-blur-xs" />
+      <div onClick={onClose} className="absolute inset-0 bg-[#0D0F11]/80 backdrop-blur-xs" />
 
-      <div className="alpha-editorial-surface relative z-10 w-full max-w-lg border border-[#F0EEE8]/10 p-8 md:p-10">
+      <div className="alpha-editorial-plane relative z-10 w-full max-w-lg border-l border-[#C7BCA9]/25 p-8 md:p-11">
         <div className="flex items-center justify-between">
-          <span className="text-[13px] text-[#84999B]">{info.eyebrow}</span>
+          <span className="text-[13px] font-medium tracking-[0.08em] uppercase text-[#C7BCA9]">
+            {info.eyebrow}
+          </span>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="p-1 text-[#D9D7D0] hover:text-[#F0EEE8]"
+            className="p-1 text-[#DDD6CA] hover:text-[#F5F1E9]"
           >
             <X className="h-4 w-4 stroke-[1.5]" />
           </button>
         </div>
 
-        <h2 className="font-editorial mt-3 text-3xl text-[#F0EEE8] md:text-4xl">{info.title}</h2>
-        <p className="mt-3 text-[15px] leading-[1.65] text-[#D9D7D0]/90">{info.summary}</p>
+        <h2 className="font-editorial mt-3 text-3xl text-[#F5F1E9] md:text-4xl">{info.title}</h2>
+        <p className="mt-3 text-[16px] leading-[1.65] text-[#DDD6CA]">{info.summary}</p>
 
-        <div className="mt-8 flex items-center justify-end gap-6 text-[13px]">
+        <div className="mt-8 flex items-center justify-end gap-6 text-[14px]">
           <button
             type="button"
             onClick={onClose}
-            className="text-[#77736B] hover:text-[#F0EEE8]"
+            className="text-[#9E968B] hover:text-[#F5F1E9]"
           >
             Close
           </button>
@@ -209,7 +213,7 @@ export function DestinationPreviewModal({
               onClose();
               scrollToStop(0);
             }}
-            className="bg-[#F0EEE8] px-5 py-2.5 font-medium text-[#111619] hover:bg-[#D9D7D0]"
+            className="bg-[#F5F1E9] px-6 py-2.5 font-medium text-[#0D0F11] hover:bg-[#DDD6CA]"
           >
             {info.actionLabel}
           </button>

@@ -1,11 +1,11 @@
 r"""
-ALPHA 2.0 — Independent Residential Listening Room 3D Asset Pipeline (Blender 5.3)
+ALPHA 2.0 — V2 Luxury Residential Listening Room 3D Asset Pipeline (Blender 5.3)
 Generates 6 high-craft, UV-mapped, beveled GLB assets in Y-up glTF meters:
-  1. residential_sofa.glb         — Low-slung 3-seat architectural bouclé sofa with sculpted cushions & pillows
-  2. residential_console.glb      — 2.70m fluted smoked-walnut & honed bluestone media console
-  3. residential_coffee_table.glb — Travertine drum + cantilevered smoked-oak coffee table + art monographs
-  4. residential_side_table.glb   — Turned smoked-walnut & satin-bronze sofa-side pedestal table
-  5. residential_floor_lamp.glb   — Minimalist blackened-brass arc floor lamp with warm diffuser shade
+  1. residential_sofa.glb         — Low-slung 3-seat cashmere-oatmeal bouclé sofa with espresso-cognac pillows
+  2. residential_console.glb      — 2.70m fluted oiled dark American walnut & honed travertine media console
+  3. residential_coffee_table.glb — Veined Roman travertine plinth + smoked-walnut blade + art monographs & bowl
+  4. residential_side_table.glb   — Turned dark American walnut & honed Pietra stone pedestal table
+  5. residential_floor_lamp.glb   — Minimalist brushed champagne-bronze & Pietra stone reading floor lamp
   6. iso_dock_residential.glb     — Authentic ALPHA Magnetic Iso-Dock & Strap with naturally resting table strap
 """
 
@@ -13,7 +13,6 @@ import bpy
 import bmesh
 import math
 import os
-import sys
 
 OUT_DIR = r"D:\spideyy\Software Development\ALPHA-2\public\models\room"
 os.makedirs(OUT_DIR, exist_ok=True)
@@ -48,7 +47,7 @@ def set_smooth(obj):
 
 
 def fast_box_uv(obj, scale_uv=1.5):
-    """Fast O(V) triplanar box UV projection in world-meter proportions (0ms vs slow smart_project)."""
+    """Fast O(V) triplanar box UV projection in world-meter proportions."""
     mesh = obj.data
     if not mesh.uv_layers:
         mesh.uv_layers.new(name="UVMap")
@@ -80,9 +79,8 @@ def beveled_box(name, size, location=(0, 0, 0), rotation=(0, 0, 0), bevel=0.03, 
     bpy.ops.object.modifier_apply(modifier="Bevel")
 
     if crown > 0:
-        # Subtle upholstery cushion crown on top/sides for organic textile realism
         mesh = obj.data
-        sx, sy, sz = size[0] * 0.5, size[1] * 0.5, size[2] * 0.5
+        sx, sy = size[0] * 0.5, size[1] * 0.5
         for v in mesh.vertices:
             nx = max(0.0, 1.0 - (v.co.x / max(0.01, sx)) ** 2)
             ny = max(0.0, 1.0 - (v.co.y / max(0.01, sy)) ** 2)
@@ -148,7 +146,6 @@ def export_glb(filename):
     for obj in mesh_objs:
         fast_box_uv(obj)
 
-    # Join sub-meshes into a single multi-material architectural asset to minimize WebGL draw calls
     if len(mesh_objs) > 1:
         bpy.ops.object.select_all(action='DESELECT')
         for obj in mesh_objs:
@@ -173,30 +170,24 @@ def export_glb(filename):
 
 
 # ==============================================================================
-# 1. RESIDENTIAL SOFA — Low-Slung 3-Seat Architectural Bouclé Sectional
-#    Note: Blender Z-up, -Y forward -> glTF Y-up, +Z forward
+# 1. RESIDENTIAL SOFA — Cashmere-Oatmeal Bouclé Sectional + Espresso Pillows
 # ==============================================================================
 def build_sofa():
     clear_scene()
-    m_oak = make_mat("room_ash_dark", (0.04, 0.048, 0.054), metallic=0.05, roughness=0.64)
-    m_boucle = make_mat("room_fabric_stone", (0.24, 0.232, 0.215), metallic=0.0, roughness=0.94)
-    m_pillow = make_mat("room_fabric_porcelain", (0.30, 0.29, 0.27), metallic=0.0, roughness=0.92)
-    m_accent = make_mat("room_fabric_slate", (0.08, 0.10, 0.112), metallic=0.0, roughness=0.94)
+    m_walnut = make_mat("room_walnut_dark", (0.065, 0.036, 0.022), metallic=0.02, roughness=0.48, coat=0.06)
+    m_boucle = make_mat("room_fabric_oatmeal", (0.195, 0.170, 0.144), metallic=0.0, roughness=0.93)
+    m_pillow = make_mat("room_fabric_sand", (0.235, 0.205, 0.174), metallic=0.0, roughness=0.91)
+    m_espresso = make_mat("room_fabric_espresso", (0.065, 0.036, 0.024), metallic=0.0, roughness=0.92)
 
-    # Recessed dark oak shadow plinth (2.54m W x 0.94m D x 0.06m H)
-    beveled_box("sofa_plinth", (2.54, 0.94, 0.06), location=(0, 0, 0.03), bevel=0.008, segments=2, mat=m_oak)
-
-    # Lower upholstered platform deck
+    beveled_box("sofa_plinth", (2.54, 0.94, 0.06), location=(0, 0, 0.03), bevel=0.008, segments=2, mat=m_walnut)
     beveled_box("sofa_deck", (2.68, 1.02, 0.18), location=(0, 0, 0.15), bevel=0.045, segments=4, mat=m_boucle)
 
-    # Wide architectural low armrests (left & right) + continuous back frame
     for sx in [-1.20, 1.20]:
         beveled_box(
             f"sofa_arm_{sx}", (0.28, 1.02, 0.48), location=(sx, 0, 0.36), bevel=0.065, segments=5, crown=0.012, mat=m_boucle
         )
     beveled_box("sofa_back_shell", (2.68, 0.24, 0.56), location=(0, 0.39, 0.40), bevel=0.065, segments=5, mat=m_boucle)
 
-    # 3 Plush crowned seat cushions
     for i, cx in enumerate([-0.71, 0.0, 0.71]):
         beveled_box(
             f"seat_cushion_{i}",
@@ -207,7 +198,6 @@ def build_sofa():
             crown=0.026,
             mat=m_boucle,
         )
-        # 3 Relaxed reclined back cushions
         beveled_box(
             f"back_cushion_{i}",
             (0.68, 0.18, 0.40),
@@ -219,7 +209,6 @@ def build_sofa():
             mat=m_pillow,
         )
 
-    # 2 Tailored lumbar throw pillows at corners
     beveled_box(
         "throw_pillow_left",
         (0.42, 0.14, 0.28),
@@ -228,7 +217,7 @@ def build_sofa():
         bevel=0.05,
         segments=4,
         crown=0.018,
-        mat=m_accent,
+        mat=m_espresso,
     )
     beveled_box(
         "throw_pillow_right",
@@ -238,32 +227,29 @@ def build_sofa():
         bevel=0.05,
         segments=4,
         crown=0.018,
-        mat=m_accent,
+        mat=m_espresso,
     )
 
     export_glb("residential_sofa.glb")
 
 
 # ==============================================================================
-# 2. RESIDENTIAL MEDIA CONSOLE — 2.70m Smoked Walnut & Honed Bluestone Credenza
+# 2. RESIDENTIAL MEDIA CONSOLE — 2.70m Oiled Dark Walnut & Roman Travertine
 # ==============================================================================
 def build_console():
     clear_scene()
-    m_walnut = make_mat("room_ash_stained", (0.048, 0.054, 0.058), metallic=0.02, roughness=0.60, coat=0.03)
-    m_stone = make_mat("room_stone_limestone", (0.21, 0.204, 0.190), metallic=0.02, roughness=0.78)
-    m_bronze = make_mat("room_alloy_trim", (0.28, 0.31, 0.33), metallic=0.84, roughness=0.35)
-    m_steel = make_mat("room_steel_slate", (0.035, 0.042, 0.048), metallic=0.78, roughness=0.40)
+    m_walnut = make_mat("room_walnut_dark", (0.092, 0.052, 0.032), metallic=0.02, roughness=0.48, coat=0.08)
+    m_stone = make_mat("room_stone_travertine", (0.44, 0.385, 0.315), metallic=0.02, roughness=0.70)
+    m_bronze = make_mat("room_bronze_brushed", (0.38, 0.31, 0.23), metallic=0.86, roughness=0.33)
+    m_steel = make_mat("room_steel_charcoal", (0.028, 0.030, 0.033), metallic=0.78, roughness=0.38)
 
-    # Slender architectural steel base frame & 6 legs (0.0..0.14m)
     for lx in [-1.22, 0.0, 1.22]:
         for ly in [-0.19, 0.19]:
             cylinder_part(f"console_leg_{lx}_{ly}", 0.016, 0.145, vertices=20, location=(lx, ly, 0.072), bevel=0.003, mat=m_steel)
     beveled_box("console_stretcher", (2.48, 0.03, 0.025), location=(0, 0, 0.08), bevel=0.004, segments=2, mat=m_steel)
 
-    # Main smoked walnut credenza carcass (2.68m W x 0.50m D x 0.35m H -> z=0.14..0.49)
     beveled_box("console_carcass", (2.68, 0.50, 0.35), location=(0, 0, 0.315), bevel=0.014, segments=3, mat=m_walnut)
 
-    # 38 Milled vertical fluted walnut slats across front face (-Y)
     for i in range(38):
         sx = -1.295 + i * 0.07
         beveled_box(
@@ -275,7 +261,6 @@ def build_console():
             mat=m_walnut,
         )
 
-    # Recessed satin-bronze shadow reveal collar + Honed Belgian bluestone top slab (top at z = 0.54m)
     beveled_box("console_bronze_reveal", (2.62, 0.46, 0.016), location=(0, 0, 0.498), bevel=0.003, segments=2, mat=m_bronze)
     beveled_box("console_stone_top", (2.72, 0.52, 0.034), location=(0, 0, 0.523), bevel=0.008, segments=3, mat=m_stone)
 
@@ -283,24 +268,21 @@ def build_console():
 
 
 # ==============================================================================
-# 3. RESIDENTIAL COFFEE TABLE — Travertine Plinth + Smoked-Oak Slab + Monographs
+# 3. RESIDENTIAL COFFEE TABLE — Roman Travertine Slab + Walnut Blade + Monographs
 # ==============================================================================
 def build_coffee_table():
     clear_scene()
-    m_travertine = make_mat("room_stone_limestone", (0.23, 0.222, 0.206), metallic=0.02, roughness=0.79)
-    m_oak = make_mat("room_ash_stained", (0.05, 0.056, 0.062), metallic=0.02, roughness=0.60)
-    m_linen = make_mat("book_porcelain", (0.44, 0.43, 0.40), metallic=0.0, roughness=0.90)
-    m_charcoal = make_mat("book_slate", (0.06, 0.075, 0.085), metallic=0.04, roughness=0.80)
-    m_ceramic = make_mat("decor_mineral", (0.12, 0.145, 0.158), metallic=0.04, roughness=0.66)
+    m_travertine = make_mat("room_stone_travertine", (0.46, 0.405, 0.335), metallic=0.02, roughness=0.70)
+    m_walnut = make_mat("room_walnut_dark", (0.088, 0.049, 0.030), metallic=0.02, roughness=0.48, coat=0.06)
+    m_linen = make_mat("book_linen", (0.54, 0.49, 0.42), metallic=0.0, roughness=0.88)
+    m_charcoal = make_mat("book_charcoal", (0.045, 0.048, 0.052), metallic=0.04, roughness=0.76)
+    m_ceramic = make_mat("decor_ceramic_earth", (0.16, 0.105, 0.078), metallic=0.04, roughness=0.58)
 
-    # Heavy off-center travertine drum + secondary oak blade support
     cylinder_part("ct_stone_drum", 0.25, 0.30, vertices=48, location=(-0.34, 0.02, 0.15), bevel=0.012, mat=m_travertine)
-    beveled_box("ct_oak_blade", (0.07, 0.54, 0.30), location=(0.42, -0.02, 0.15), bevel=0.01, segments=2, mat=m_oak)
+    beveled_box("ct_walnut_blade", (0.07, 0.54, 0.30), location=(0.42, -0.02, 0.15), bevel=0.01, segments=2, mat=m_walnut)
 
-    # Thick chamfered smoked-oak & stone tabletop slab (1.42m W x 0.84m D, top at z = 0.35m)
     beveled_box("ct_top_slab", (1.42, 0.84, 0.05), location=(0, 0, 0.325), bevel=0.014, segments=3, mat=m_travertine)
 
-    # Curated architectural monograph books & minimalist ceramic bowl on right side (leaving left side clear for Nomad Pro!)
     beveled_box("monograph_bottom", (0.31, 0.24, 0.032), location=(0.38, 0.12, 0.366), rotation=(0, 0, 0.06), bevel=0.004, segments=2, mat=m_charcoal)
     beveled_box("monograph_top", (0.27, 0.21, 0.026), location=(0.37, 0.12, 0.395), rotation=(0, 0, -0.08), bevel=0.004, segments=2, mat=m_linen)
     lathe_part(
@@ -315,13 +297,13 @@ def build_coffee_table():
 
 
 # ==============================================================================
-# 4. RESIDENTIAL SIDE TABLE — Turned Smoked-Walnut & Bronze End Table (top z=0.52m)
+# 4. RESIDENTIAL SIDE TABLE — Turned Dark Walnut & Pietra Stone End Table
 # ==============================================================================
 def build_side_table():
     clear_scene()
-    m_walnut = make_mat("room_ash_stained", (0.055, 0.062, 0.068), metallic=0.02, roughness=0.58)
-    m_stone = make_mat("room_stone_slate", (0.065, 0.078, 0.088), metallic=0.04, roughness=0.74)
-    m_bronze = make_mat("room_alloy_trim", (0.30, 0.33, 0.35), metallic=0.84, roughness=0.34)
+    m_walnut = make_mat("room_walnut_dark", (0.092, 0.052, 0.032), metallic=0.02, roughness=0.47, coat=0.08)
+    m_stone = make_mat("room_stone_pietra", (0.050, 0.053, 0.058), metallic=0.04, roughness=0.68)
+    m_bronze = make_mat("room_bronze_brushed", (0.38, 0.31, 0.23), metallic=0.86, roughness=0.33)
 
     cylinder_part("st_base", 0.21, 0.045, vertices=48, location=(0, 0, 0.0225), bevel=0.008, mat=m_stone)
     lathe_part(
@@ -338,23 +320,23 @@ def build_side_table():
 
 
 # ==============================================================================
-# 5. RESIDENTIAL FLOOR LAMP — Minimalist Blackened-Brass & Stone Reading Lamp
+# 5. RESIDENTIAL FLOOR LAMP — Brushed Champagne-Bronze & Pietra Stone Reading Lamp
 # ==============================================================================
 def build_floor_lamp():
     clear_scene()
-    m_stone = make_mat("room_stone_slate", (0.13, 0.15, 0.165), metallic=0.04, roughness=0.74)
-    m_brass = make_mat("room_anodized_slate", (0.14, 0.165, 0.18), metallic=0.82, roughness=0.36)
-    m_gold_inner = make_mat(
+    m_stone = make_mat("room_stone_pietra", (0.055, 0.058, 0.062), metallic=0.04, roughness=0.68)
+    m_bronze = make_mat("room_bronze_brushed", (0.32, 0.26, 0.19), metallic=0.84, roughness=0.34)
+    m_diffuser = make_mat(
         "lamp_diffuser",
-        (0.94, 0.92, 0.88),
-        metallic=0.05,
-        roughness=0.42,
-        emission=(0.95, 0.91, 0.84),
-        emission_strength=1.2,
+        (0.96, 0.91, 0.82),
+        metallic=0.02,
+        roughness=0.40,
+        emission=(0.98, 0.89, 0.74),
+        emission_strength=1.6,
     )
 
     cylinder_part("lamp_base", 0.17, 0.14, vertices=44, location=(0, 0, 0.07), bevel=0.01, mat=m_stone)
-    cylinder_part("lamp_stem", 0.011, 1.82, vertices=20, location=(0, 0, 1.04), bevel=0.002, mat=m_brass)
+    cylinder_part("lamp_stem", 0.011, 1.82, vertices=20, location=(0, 0, 1.04), bevel=0.002, mat=m_bronze)
     beveled_box(
         "lamp_arm",
         (0.46, 0.016, 0.016),
@@ -362,17 +344,16 @@ def build_floor_lamp():
         rotation=(0, math.radians(-8), 0),
         bevel=0.004,
         segments=2,
-        mat=m_brass,
+        mat=m_bronze,
     )
-    # Minimalist spun-bronze conical dome shade + warm recessed diffuser disc
     lathe_part(
         "lamp_shade",
         [(0.03, 0.09), (0.14, 0.03), (0.175, 0.0), (0.168, 0.0), (0.132, 0.026), (0.025, 0.084)],
         segments=44,
         location=(-0.41, 0, 1.84),
-        mat=m_brass,
+        mat=m_bronze,
     )
-    cylinder_part("lamp_glow_disc", 0.11, 0.008, vertices=32, location=(-0.41, 0, 1.865), bevel=0.001, mat=m_gold_inner)
+    cylinder_part("lamp_glow_disc", 0.11, 0.008, vertices=32, location=(-0.41, 0, 1.865), bevel=0.001, mat=m_diffuser)
 
     export_glb("residential_floor_lamp.glb")
 
@@ -383,12 +364,11 @@ def build_floor_lamp():
 def build_iso_dock_residential():
     clear_scene()
     m_chassis = make_mat("dock_chassis", (0.56, 0.585, 0.605), metallic=0.88, roughness=0.31, coat=0.05)
-    m_pad = make_mat("dock_pad", (0.045, 0.05, 0.056), metallic=0.04, roughness=0.88)
+    m_pad = make_mat("dock_pad", (0.045, 0.048, 0.052), metallic=0.04, roughness=0.88)
     m_ring = make_mat("dock_alloy_ring", (0.42, 0.45, 0.475), metallic=0.86, roughness=0.34)
     m_pins = make_mat("dock_gold_pin", (0.76, 0.65, 0.42), metallic=0.92, roughness=0.28)
-    m_strap = make_mat("dock_strap", (0.16, 0.19, 0.205), metallic=0.04, roughness=0.88)
+    m_strap = make_mat("dock_strap", (0.14, 0.135, 0.128), metallic=0.02, roughness=0.90)
 
-    # Identical verified CNC aluminum charging puck & 3 gold-plated pogo pins
     cylinder_part("dock_base_pad", 0.66, 0.05, vertices=48, location=(0, 0, 0.025), bevel=0.01, mat=m_pad)
     lathe_part(
         "dock_body",
@@ -407,7 +387,6 @@ def build_iso_dock_residential():
     for px in [-0.11, 0.0, 0.11]:
         cylinder_part(f"dock_pin_{px}", 0.022, 0.035, vertices=16, location=(px, 0, 0.312), bevel=0.005, mat=m_pins)
 
-    # Braided carry strap resting flat and coiled naturally around the rear/side of the puck
     bpy.ops.mesh.primitive_torus_add(
         major_radius=0.52,
         minor_radius=0.034,
@@ -435,4 +414,4 @@ if __name__ == "__main__":
     build_side_table()
     build_floor_lamp()
     build_iso_dock_residential()
-    print("ALL 6 RESIDENTIAL ROOM ASSETS GENERATED SUCCESSFULLY.")
+    print("ALL 6 LUXURY RESIDENTIAL ROOM ASSETS GENERATED SUCCESSFULLY.")

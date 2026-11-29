@@ -43,11 +43,13 @@ export interface ProductLightingRig {
   rimIntensity: number;
 }
 
+export type StageSide = 'left' | 'right';
+
 export interface RoomProductPlacement {
   stopIndex: number;
   productId: string;
   modelUrl: string;
-  /** Physical resting position [x, y, z] in room meters */
+  /** Physical installed resting position [x, y, z] in room meters */
   position: [number, number, number];
   /** Natural room resting Euler rotation [x, y, z] in radians */
   rotation: [number, number, number];
@@ -57,77 +59,97 @@ export interface RoomProductPlacement {
   centerHeightOffset: number;
   /** Contact shadow footprint [width, depth] in meters */
   shadowFootprint: [number, number];
-  /** Parallel installation start offset [dx, dy, dz] from resting position (wide visible trajectory) */
+  /** Parallel room-assembly start offset [dx, dy, dz] from resting position */
   assemblyOffset: [number, number, number];
-  /** Subtle starting rotation offset during installation trajectory */
+  /** Starting Y rotation offset during room-assembly trajectory */
   assemblyRotY: number;
   /** Normalized [start, end] window within parallel room assembly (0..1) */
   assemblyWindow: [number, number];
-  /** Distinct spatial transition waypoint [x, y, z] en route from previous view */
+  /** Distinct spatial camera transition waypoint [x, y, z] en route from previous stop */
   transitionViaPos: [number, number, number];
   transitionViaLookAt: [number, number, number];
-  /** Close inspection camera position [x, y, z] */
+  /** Camera position [x, y, z] framing the product's architectural zone */
   focusCameraPos: [number, number, number];
-  /** Product anchor lookAt [x, y, z] */
+  /** Camera lookAt [x, y, z] framing the product's architectural zone */
   focusLookAt: [number, number, number];
   /** Camera vertical FOV in degrees during inspection */
   focusFov: number;
-  /** Desktop camera-right framing offset so product occupies 52-58% Left composition */
-  desktopRightShift: number;
-  /** Curated sculptural three-quarter final yaw offset (radians) after 360° reveal */
+  /** Alternating foreground product hero position ('left' | 'right') */
+  heroSide: StageSide;
+  /** Intentional editorial entrance origin ('left' | 'right') — matches product side */
+  editorialEnterFrom: StageSide;
+  /** Intentional editorial resting side ('right' | 'left') — balances opposite product */
+  editorialRestSide: StageSide;
+  /** Distance (meters) in front of focusCameraPos when departed to foreground hero stage */
+  stageDistance: number;
+  /** Normalized horizontal screen placement (-1..+1 NDC-like fraction of half-frustum width) */
+  stageHorizontalOffset: number;
+  /** Subtle vertical framing offset (fraction of half-frustum height) on hero stage */
+  stageVerticalOffset: number;
+  /** Optional subtle forward base pitch (radians) on foreground stage (e.g. flat tabletop dock) */
+  stageBasePitch: number;
+  /** Time-driven departure & rotation duration in seconds (bespoke per product mass/character) */
+  departDuration: number;
+  /** Physical upward arc lift (meters) during departure from installed surface */
+  departArcLift: number;
+  /** Curated sculptural three-quarter final yaw offset (radians) relative to camera sightline */
   sculpturalRestYaw: number;
-  /** Spin direction (+1 or -1) */
+  /** Automated 360-degree spin direction (+1 or -1) */
   rotationDirection: 1 | -1;
-  /** Subtle X-axis depth reveal amplitude (radians) during middle 60% inspection */
+  /** Secondary X-axis pitch variation amplitude (radians) during middle inspection */
   maxPitchX: number;
-  /** Subtle sculptural Z-axis inclination amplitude (radians) during middle 60% inspection */
+  /** Subtle sculptural Z-axis inclination amplitude (radians) during middle inspection */
   maxSlantZ: number;
-  /** Short purposeful detail zoom depth (fraction of camera distance, e.g. 0.16) */
+  /** Short automated detail zoom depth (fraction of stage distance, e.g. 0.18) */
   inspectionZoomDepth: number;
-  /** Editorial surface variant ('mineral-dark' | 'mineral-light') */
-  editorialTone: 'mineral-dark' | 'mineral-light';
+  /** Subtle vertical focus shift (meters) during automated detail zoom */
+  inspectionZoomFocusY: number;
+  /** Interaction cue copy */
+  interactionHint: 'DRAG TO EXPLORE' | 'ROTATE TO DISCOVER';
+  /** Editorial surface tone */
+  editorialTone: 'obsidian' | 'warm-obsidian';
   /** Dedicated product-photography softbox key + grazing rim light rig */
   lightingRig: ProductLightingRig;
 }
 
 /**
- * Physically credible industrial material finishes.
- * Machined trims default to raw satin stainless/titanium (#7d878d) — zero universal copper/gold.
+ * Calibrated industrial material finishes.
+ * Machined trims default to raw satin titanium/stainless — never universal gold/copper.
  */
 export const FINISH_SWATCHES: Record<FinishId, FinishSwatch> = {
   carbon: {
     id: 'carbon',
     name: 'Anodized Slate',
-    chassisHex: '#1d2327',
-    baffleHex: '#13171a',
-    trimHex: '#7d878d',
-    roughness: 0.36,
-    metalness: 0.84,
+    chassisHex: '#282f34',
+    baffleHex: '#15191c',
+    trimHex: '#9ba4aa',
+    roughness: 0.33,
+    metalness: 0.86,
   },
   titanium: {
     id: 'titanium',
     name: 'Raw Titanium',
-    chassisHex: '#9aa1a5',
+    chassisHex: '#9ea5a9',
     baffleHex: '#23292d',
-    trimHex: '#c0c5c8',
-    roughness: 0.30,
-    metalness: 0.89,
+    trimHex: '#c5cacd',
+    roughness: 0.29,
+    metalness: 0.90,
   },
   olive: {
     id: 'olive',
     name: 'Field Olive',
-    chassisHex: '#344037',
+    chassisHex: '#3a473d',
     baffleHex: '#171c18',
-    trimHex: '#838b8e',
-    roughness: 0.38,
-    metalness: 0.76,
+    trimHex: '#969ea2',
+    roughness: 0.36,
+    metalness: 0.78,
   },
   vermilion: {
     id: 'vermilion',
     name: 'Signal Vermilion',
     chassisHex: '#9c321c',
     baffleHex: '#1b1413',
-    trimHex: '#82898d',
+    trimHex: '#949b9f',
     roughness: 0.34,
     metalness: 0.78,
   },
@@ -157,8 +179,8 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
       'Extruded from a single block of aluminum with opposing force-cancelling bass radiators. Monolith 01 calibrates itself to room boundaries automatically, filling residential architecture without cabinet resonance.',
     essentialSpecs: [
       { label: 'Amplification', value: '320W Bi-Amplified Class-D' },
-      { label: 'Response', value: '36 Hz – 24,000 Hz' },
-      { label: 'Autonomy', value: '18h Cordless / AC Mains' },
+      { label: 'Frequency range', value: '36 Hz – 24,000 Hz' },
+      { label: 'Operation', value: '18h Cordless / AC Mains' },
     ],
     dimensions: '290 × 185 × 140 mm',
     weight: '4.6 kg',
@@ -189,7 +211,7 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
       'Designed to sit effortlessly along low architectural credenzas. Eleven angled transducers—including dual upward-firing height domes—project a three-dimensional soundstage with crystal-clear vocal focus.',
     essentialSpecs: [
       { label: 'Architecture', value: '7.1.2 Dolby Atmos · 11 Drivers' },
-      { label: 'Output', value: '550W Total Amplification' },
+      { label: 'Amplification', value: '550W Total Output' },
       { label: 'Interface', value: 'HDMI eARC · Wi-Fi 6 · AirPlay 2' },
     ],
     dimensions: '1120 × 68 × 105 mm',
@@ -220,9 +242,9 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
     description:
       'Grounded on four machined isolation cones, dual opposing 10-inch long-throw drivers cancel internal cabinet motion—delivering visceral low-frequency foundation with zero floor rattle.',
     essentialSpecs: [
-      { label: 'Extension', value: '22 Hz – 160 Hz Variable' },
-      { label: 'Power', value: '450W Continuous Class-D' },
-      { label: 'Mass', value: '13.2 kg · 330 × 330 × 345 mm' },
+      { label: 'Low-end extension', value: '22 Hz – 160 Hz Variable' },
+      { label: 'Amplification', value: '450W Continuous Class-D' },
+      { label: 'Dimensions & mass', value: '330 × 330 × 345 mm · 13.2 kg' },
     ],
     dimensions: '330 × 330 × 345 mm',
     weight: '13.2 kg',
@@ -252,9 +274,9 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
     description:
       'An anodized aluminum capsule sealed against rain, dust, and open air. Nomad Pro moves effortlessly from the living table to an exterior terrace with 24 hours of continuous playback.',
     essentialSpecs: [
-      { label: 'Protection', value: 'IP67 Submersible Enclosure' },
-      { label: 'Battery', value: '24 Hours + USB-C Power Out' },
-      { label: 'Output', value: '80W Continuous · 48 Hz – 20 kHz' },
+      { label: 'Enclosure', value: 'IP67 Submersible Aluminum' },
+      { label: 'Autonomy', value: '24 Hours + USB-C Power Out' },
+      { label: 'Acoustic output', value: '80W Class-D · 48 Hz – 20 kHz' },
     ],
     dimensions: '215 × 88 × 88 mm',
     weight: '1.15 kg',
@@ -284,9 +306,9 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
     description:
       'Turned from solid aluminum above a high-density Sorbothane base pad that isolates low-frequency vibration from timber tables, paired with gold-plated magnetic pogo pins and a woven carry strap.',
     essentialSpecs: [
-      { label: 'Delivery', value: '45W USB-C PD Magnetic Pogo' },
-      { label: 'Decoupling', value: 'Sorbothane Acoustic Base' },
-      { label: 'Dimensions', value: '160 × 160 × 18 mm · 0.62 kg' },
+      { label: 'Power delivery', value: '45W USB-C PD Magnetic Pogo' },
+      { label: 'Isolation', value: 'Sorbothane Acoustic Base' },
+      { label: 'Form & mass', value: '160 × 160 × 18 mm · 0.62 kg' },
     ],
     dimensions: '160 × 160 × 18 mm',
     weight: '0.62 kg',
@@ -298,7 +320,7 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
     features: [
       'Decouples speaker bass resonance from stone and timber surfaces',
       'Instant magnetic snap-on charging without cable wear',
-      'Compatible with Monolith 01, Nomad Pro, and Pulse Go',
+      'Compatible with Monolith 01 and Nomad Pro',
     ],
     compatibleIds: ['alpha-monolith-01', 'alpha-nomad-pro'],
     inListeningRoom: true,
@@ -310,6 +332,7 @@ export const PRODUCT_MAP: Record<string, CatalogProduct> = Object.fromEntries(
 );
 
 export const ROOM_PRODUCT_PLACEMENTS: RoomProductPlacement[] = [
+  // 01. MONOLITH 01 — Product Final: LEFT | Description Entrance: FROM LEFT -> Final: RIGHT
   {
     stopIndex: 0,
     productId: 'alpha-monolith-01',
@@ -319,31 +342,42 @@ export const ROOM_PRODUCT_PLACEMENTS: RoomProductPlacement[] = [
     scale: 0.26,
     centerHeightOffset: 0.29,
     shadowFootprint: [0.56, 0.38],
-    assemblyOffset: [-1.15, 1.35, 0.85],
-    assemblyRotY: -0.35,
-    assemblyWindow: [0.18, 0.72],
-    // Sweeps diagonally past the warm-stone lounge chair toward the slate hearth
-    transitionViaPos: [-0.42, 1.24, 1.48],
-    transitionViaLookAt: [-1.65, 0.78, -1.75],
-    focusCameraPos: [-1.54, 0.87, -0.64],
-    focusLookAt: [-2.28, 0.82, -2.08],
+    assemblyOffset: [-1.45, 1.55, 1.05],
+    assemblyRotY: -0.38,
+    assemblyWindow: [0.30, 0.78],
+    transitionViaPos: [-0.36, 1.26, 1.52],
+    transitionViaLookAt: [-1.62, 0.78, -1.72],
+    focusCameraPos: [-1.42, 0.90, -0.28],
+    focusLookAt: [-2.12, 0.82, -2.02],
     focusFov: 31,
-    desktopRightShift: 0.35,
-    sculpturalRestYaw: -0.18, // Heroic three-quarter angle catching West daylight on side radiator & chamfer
+    heroSide: 'left',
+    editorialEnterFrom: 'left',
+    editorialRestSide: 'right',
+    stageDistance: 1.54,
+    stageHorizontalOffset: -0.45,
+    stageVerticalOffset: -0.02,
+    stageBasePitch: 0.0,
+    departDuration: 2.35,
+    departArcLift: 0.08,
+    sculpturalRestYaw: -0.42,
     rotationDirection: 1,
-    maxPitchX: 0.095,
+    maxPitchX: 0.115,
     maxSlantZ: 0.042,
-    inspectionZoomDepth: 0.16,
-    editorialTone: 'mineral-dark',
+    inspectionZoomDepth: 0.18,
+    inspectionZoomFocusY: 0.05,
+    interactionHint: 'DRAG TO EXPLORE',
+    editorialTone: 'obsidian',
     lightingRig: {
-      keyOffset: [0.85, 1.25, 1.10],
-      keyColor: '#F4F1EA',
-      keyIntensity: 3.6,
-      rimOffset: [-0.95, 0.65, -0.35],
-      rimColor: '#B8CCD2',
-      rimIntensity: 2.4,
+      keyOffset: [0.88, 1.22, 1.12],
+      keyColor: '#F7F2E8',
+      keyIntensity: 3.9,
+      rimOffset: [-0.95, 0.68, -0.32],
+      rimColor: '#C8D6DE',
+      rimIntensity: 2.7,
     },
   },
+
+  // 02. ARC CINEMA BAR — Product Final: RIGHT | Description Entrance: FROM RIGHT -> Final: LEFT
   {
     stopIndex: 1,
     productId: 'alpha-arc-atmos',
@@ -353,31 +387,42 @@ export const ROOM_PRODUCT_PLACEMENTS: RoomProductPlacement[] = [
     scale: 0.38,
     centerHeightOffset: 0.09,
     shadowFootprint: [1.34, 0.30],
-    assemblyOffset: [0.0, 1.15, 1.25],
-    assemblyRotY: 0.12,
-    assemblyWindow: [0.24, 0.78],
-    // Lateral tracking glide across the North architectural wall seam
-    transitionViaPos: [-0.78, 0.94, -0.58],
-    transitionViaLookAt: [-0.65, 0.68, -2.38],
-    focusCameraPos: [0.34, 0.82, -0.42],
-    focusLookAt: [0.0, 0.63, -2.58],
+    assemblyOffset: [0.0, 1.35, 1.45],
+    assemblyRotY: 0.14,
+    assemblyWindow: [0.35, 0.82],
+    transitionViaPos: [-0.74, 0.96, -0.18],
+    transitionViaLookAt: [-0.72, 0.70, -2.32],
+    focusCameraPos: [-0.18, 0.86, -0.18],
+    focusLookAt: [0.04, 0.66, -2.48],
     focusFov: 32,
-    desktopRightShift: 0.54,
-    sculpturalRestYaw: -0.26, // -15° subtle architectural perspective preserving horizontal span
+    heroSide: 'right',
+    editorialEnterFrom: 'right',
+    editorialRestSide: 'left',
+    stageDistance: 2.38,
+    stageHorizontalOffset: 0.36,
+    stageVerticalOffset: 0.02,
+    stageBasePitch: 0.06,
+    departDuration: 2.25,
+    departArcLift: 0.05,
+    sculpturalRestYaw: -0.42,
     rotationDirection: -1,
-    maxPitchX: 0.05,
-    maxSlantZ: 0.020,
-    inspectionZoomDepth: 0.14,
-    editorialTone: 'mineral-dark',
+    maxPitchX: 0.135,
+    maxSlantZ: 0.024,
+    inspectionZoomDepth: 0.17,
+    inspectionZoomFocusY: 0.01,
+    interactionHint: 'ROTATE TO DISCOVER',
+    editorialTone: 'warm-obsidian',
     lightingRig: {
-      keyOffset: [-0.55, 1.35, 1.15],
-      keyColor: '#F2EFE8',
-      keyIntensity: 3.4,
-      rimOffset: [0.85, 0.95, -0.25],
-      rimColor: '#C8D6DA',
-      rimIntensity: 2.1,
+      keyOffset: [-0.68, 1.28, 1.18],
+      keyColor: '#F6F0E4',
+      keyIntensity: 3.8,
+      rimOffset: [0.92, 0.88, -0.25],
+      rimColor: '#CEDAE0',
+      rimIntensity: 2.5,
     },
   },
+
+  // 03. TERRA SUB — Product Final: LEFT | Description Entrance: FROM LEFT -> Final: RIGHT
   {
     stopIndex: 2,
     productId: 'alpha-terra-sub',
@@ -387,65 +432,87 @@ export const ROOM_PRODUCT_PLACEMENTS: RoomProductPlacement[] = [
     scale: 0.27,
     centerHeightOffset: 0.21,
     shadowFootprint: [0.54, 0.54],
-    assemblyOffset: [1.25, 0.92, 0.78],
-    assemblyRotY: 0.28,
-    assemblyWindow: [0.28, 0.82],
-    // Descending crane-down past the right corner of the limestone console down to floor height
-    transitionViaPos: [1.12, 0.72, -0.78],
-    transitionViaLookAt: [1.22, 0.38, -2.48],
-    focusCameraPos: [1.44, 0.45, -1.10],
-    focusLookAt: [1.78, 0.22, -2.42],
+    assemblyOffset: [1.45, 1.15, 0.95],
+    assemblyRotY: 0.30,
+    assemblyWindow: [0.40, 0.85],
+    transitionViaPos: [0.96, 0.78, -0.45],
+    transitionViaLookAt: [1.18, 0.40, -2.42],
+    focusCameraPos: [1.28, 0.56, -0.72],
+    focusLookAt: [1.68, 0.26, -2.36],
     focusFov: 30,
-    desktopRightShift: 0.30,
-    sculpturalRestYaw: 0.34, // +26° grounded three-quarter stance relative to camera sightline
+    heroSide: 'left',
+    editorialEnterFrom: 'left',
+    editorialRestSide: 'right',
+    stageDistance: 1.44,
+    stageHorizontalOffset: -0.45,
+    stageVerticalOffset: -0.02,
+    stageBasePitch: 0.04,
+    departDuration: 2.65,
+    departArcLift: 0.04,
+    sculpturalRestYaw: 0.48,
     rotationDirection: 1,
-    maxPitchX: 0.055,
-    maxSlantZ: 0.016,
-    inspectionZoomDepth: 0.14,
-    editorialTone: 'mineral-dark',
+    maxPitchX: 0.085,
+    maxSlantZ: 0.022,
+    inspectionZoomDepth: 0.17,
+    inspectionZoomFocusY: -0.02,
+    interactionHint: 'DRAG TO EXPLORE',
+    editorialTone: 'obsidian',
     lightingRig: {
-      keyOffset: [-0.75, 0.95, 1.05],
-      keyColor: '#EFECE4',
-      keyIntensity: 3.5,
-      rimOffset: [0.72, 0.65, -0.45],
-      rimColor: '#AFC2C7',
-      rimIntensity: 2.2,
+      keyOffset: [-0.78, 0.96, 1.08],
+      keyColor: '#F5EFE4',
+      keyIntensity: 3.8,
+      rimOffset: [0.78, 0.68, -0.42],
+      rimColor: '#B8CBD2',
+      rimIntensity: 3.1,
     },
   },
+
+  // 04. NOMAD PRO — Product Final: RIGHT | Description Entrance: FROM RIGHT -> Final: LEFT
   {
     stopIndex: 3,
     productId: 'alpha-nomad-pro',
     modelUrl: '/models/nomad_pro.glb',
-    position: [-0.38, 0.35, -0.22],
+    position: [-0.38, 0.428, -0.22],
     rotation: [0, 0.28, 0],
     scale: 0.21,
     centerHeightOffset: 0.095,
     shadowFootprint: [0.42, 0.22],
-    assemblyOffset: [-0.95, 1.18, 0.95],
-    assemblyRotY: -0.42,
-    assemblyWindow: [0.32, 0.86],
-    // Sweeping pivot across the central wool rug with foreground coffee-table depth
-    transitionViaPos: [0.84, 0.88, 0.52],
-    transitionViaLookAt: [0.18, 0.38, -0.85],
-    focusCameraPos: [-0.02, 0.70, 0.74],
-    focusLookAt: [-0.38, 0.43, -0.22],
+    assemblyOffset: [-1.15, 1.35, 1.15],
+    assemblyRotY: -0.45,
+    assemblyWindow: [0.44, 0.88],
+    transitionViaPos: [0.82, 0.92, 0.62],
+    transitionViaLookAt: [0.16, 0.42, -0.78],
+    focusCameraPos: [-0.08, 0.86, 0.94],
+    focusLookAt: [-0.34, 0.48, -0.18],
     focusFov: 29,
-    desktopRightShift: 0.25,
-    sculpturalRestYaw: -0.36, // Dynamic three-quarter capsule angle showing both drivers, handle & end radiator
+    heroSide: 'right',
+    editorialEnterFrom: 'right',
+    editorialRestSide: 'left',
+    stageDistance: 1.18,
+    stageHorizontalOffset: 0.41,
+    stageVerticalOffset: 0.10,
+    stageBasePitch: 0.04,
+    departDuration: 1.92,
+    departArcLift: 0.10,
+    sculpturalRestYaw: -0.44,
     rotationDirection: -1,
-    maxPitchX: 0.115,
-    maxSlantZ: 0.045,
-    inspectionZoomDepth: 0.17,
-    editorialTone: 'mineral-light',
+    maxPitchX: 0.145,
+    maxSlantZ: 0.048,
+    inspectionZoomDepth: 0.18,
+    inspectionZoomFocusY: 0.02,
+    interactionHint: 'ROTATE TO DISCOVER',
+    editorialTone: 'warm-obsidian',
     lightingRig: {
-      keyOffset: [0.55, 0.95, 0.72],
-      keyColor: '#F5F3EC',
-      keyIntensity: 3.3,
-      rimOffset: [-0.68, 0.52, -0.38],
-      rimColor: '#BDD0D4',
-      rimIntensity: 2.3,
+      keyOffset: [-0.58, 0.92, 0.76],
+      keyColor: '#F7F3EA',
+      keyIntensity: 3.7,
+      rimOffset: [0.68, 0.54, -0.36],
+      rimColor: '#C4D4DA',
+      rimIntensity: 2.6,
     },
   },
+
+  // 05. MAGNETIC ISO-DOCK & STRAP — Product Final: LEFT | Description Entrance: FROM LEFT -> Final: RIGHT
   {
     stopIndex: 4,
     productId: 'alpha-iso-dock',
@@ -455,29 +522,38 @@ export const ROOM_PRODUCT_PLACEMENTS: RoomProductPlacement[] = [
     scale: 0.19,
     centerHeightOffset: 0.035,
     shadowFootprint: [0.32, 0.32],
-    assemblyOffset: [0.92, 1.05, 0.82],
-    assemblyRotY: 0.5,
-    assemblyWindow: [0.36, 0.90],
-    // Rising diagonal pass over the bouclé seating corner into steep grazing-light macro
-    transitionViaPos: [0.76, 0.92, 1.32],
-    transitionViaLookAt: [0.88, 0.52, 0.35],
-    focusCameraPos: [1.44, 0.84, 1.42],
-    focusLookAt: [1.78, 0.55, 0.72],
-    focusFov: 27.5,
-    desktopRightShift: 0.18,
-    sculpturalRestYaw: 0.54, // +31° tactile lathe-reflection angle revealing pins & coiled strap
+    assemblyOffset: [1.10, 1.25, 0.95],
+    assemblyRotY: 0.52,
+    assemblyWindow: [0.48, 0.92],
+    transitionViaPos: [0.78, 0.96, 1.38],
+    transitionViaLookAt: [0.92, 0.54, 0.38],
+    focusCameraPos: [1.38, 0.88, 1.56],
+    focusLookAt: [1.74, 0.56, 0.72],
+    focusFov: 28,
+    heroSide: 'left',
+    editorialEnterFrom: 'left',
+    editorialRestSide: 'right',
+    stageDistance: 0.86,
+    stageHorizontalOffset: -0.42,
+    stageVerticalOffset: 0.08,
+    stageBasePitch: 0.28,
+    departDuration: 2.40,
+    departArcLift: 0.06,
+    sculpturalRestYaw: 0.48,
     rotationDirection: 1,
-    maxPitchX: 0.145,
-    maxSlantZ: 0.032,
+    maxPitchX: 0.095,
+    maxSlantZ: 0.018,
     inspectionZoomDepth: 0.20,
-    editorialTone: 'mineral-dark',
+    inspectionZoomFocusY: 0.01,
+    interactionHint: 'DRAG TO EXPLORE',
+    editorialTone: 'obsidian',
     lightingRig: {
       keyOffset: [-0.52, 0.78, 0.58],
-      keyColor: '#F6F4EE',
-      keyIntensity: 3.4,
-      rimOffset: [0.58, 0.36, -0.48],
-      rimColor: '#C4D5D8',
-      rimIntensity: 2.6,
+      keyColor: '#F8F4EC',
+      keyIntensity: 3.7,
+      rimOffset: [0.58, 0.38, -0.46],
+      rimColor: '#CAD8DC',
+      rimIntensity: 2.9,
     },
   },
 ];

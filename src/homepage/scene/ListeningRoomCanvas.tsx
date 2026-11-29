@@ -59,6 +59,9 @@ function ListeningRoomWorld({
   selectedFinishes: Record<string, FinishId>;
 }) {
   const textures = useRoomTextures();
+  const hideProductsForRoomAudit =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('roomOnly') === '1';
 
   useEffect(() => {
     notifyRoomSceneMounted();
@@ -66,8 +69,8 @@ function ListeningRoomWorld({
 
   return (
     <>
-      <color attach="background" args={['#111619']} />
-      <fog attach="fog" args={['#111619', 7.6, 16.8]} />
+      <color attach="background" args={['#0D0F11']} />
+      <fog attach="fog" args={['#0D0F11', 8.8, 19.5]} />
 
       <RendererDiagnosticsProbe />
       <RoomCameraDirector />
@@ -75,14 +78,15 @@ function ListeningRoomWorld({
       <ListeningRoomArchitecture textures={textures} quality={quality} />
       <ListeningRoomFurniture textures={textures} />
 
-      {ROOM_PRODUCT_PLACEMENTS.map((placement) => (
-        <InstalledProductActor
-          key={placement.productId}
-          placement={placement}
-          selectedFinish={selectedFinishes[placement.productId]}
-          textures={textures}
-        />
-      ))}
+      {!hideProductsForRoomAudit &&
+        ROOM_PRODUCT_PLACEMENTS.map((placement) => (
+          <InstalledProductActor
+            key={placement.productId}
+            placement={placement}
+            selectedFinish={selectedFinishes[placement.productId]}
+            textures={textures}
+          />
+        ))}
     </>
   );
 }
@@ -99,7 +103,7 @@ export function ListeningRoomCanvas({
           dpr={quality.dpr}
           shadows={quality.shadows}
           camera={{
-            position: [0.92, 1.58, 3.88],
+            position: [0.88, 1.56, 3.86],
             fov: 37,
             near: 0.04,
             far: 28,
@@ -108,7 +112,7 @@ export function ListeningRoomCanvas({
             antialias: quality.antialias,
             powerPreference: 'high-performance',
             toneMapping: THREE.ACESFilmicToneMapping,
-            toneMappingExposure: 1.04,
+            toneMappingExposure: 1.08,
           }}
           onCreated={({ gl }) => {
             gl.domElement.addEventListener(

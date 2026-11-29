@@ -23,82 +23,101 @@ export function ListeningRoomArchitecture({
   const slatInstancedRef = useRef<THREE.InstancedMesh>(null);
   const coveMatRef = useRef<THREE.MeshStandardMaterial>(null);
 
+  const slatDummy = useMemo(() => new THREE.Object3D(), []);
+
   const materials = useMemo(() => {
-    const ashFloor = new THREE.MeshStandardMaterial({
-      map: textures.ashPlankColor,
-      bumpMap: textures.ashPlankBump,
-      bumpScale: 0.01,
-      roughness: 0.74,
-      metalness: 0.03,
-      envMapIntensity: 0.45,
+    // 1. Satin-oiled Smoked European Oak wide-plank timber floor
+    const oakFloor = new THREE.MeshStandardMaterial({
+      map: textures.oakPlankColor,
+      bumpMap: textures.oakPlankBump,
+      bumpScale: 0.012,
+      roughnessMap: textures.oakPlankRoughness,
+      roughness: 0.52,
+      metalness: 0.04,
+      envMapIntensity: 0.65,
     });
 
-    // Warm architectural mineral plaster walls (unmultiplied by dark stone albedo so daylight gradient reads richly)
-    const mineralPlaster = new THREE.MeshStandardMaterial({
-      color: '#343b3e',
+    // 2. Hand-troweled charcoal Venetian limewash feature wall
+    const northLimewash = new THREE.MeshStandardMaterial({
+      map: textures.northLimewashColor,
       normalMap: textures.stoneNormal,
-      normalScale: new THREE.Vector2(0.22, 0.22),
-      roughness: 0.87,
+      normalScale: new THREE.Vector2(0.18, 0.18),
+      roughness: 0.84,
+      metalness: 0.02,
+      envMapIntensity: 0.48,
+    });
+
+    // 3. Warm architectural sandstone-mineral plaster for East & South perimeter walls
+    const warmSandstonePlaster = new THREE.MeshStandardMaterial({
+      map: textures.eastSandstoneColor,
+      normalMap: textures.stoneNormal,
+      normalScale: new THREE.Vector2(0.16, 0.16),
+      roughness: 0.86,
       metalness: 0.02,
       envMapIntensity: 0.45,
     });
 
-    // Deep honed architectural slate hearth & window sill (#293236)
-    const honedSlate = new THREE.MeshStandardMaterial({
-      color: '#1f262a',
+    // 4. Veined Pietra Charcoal architectural marble hearth & window sill
+    const pietraStone = new THREE.MeshStandardMaterial({
+      map: textures.pietraMarbleColor,
       normalMap: textures.stoneNormal,
-      normalScale: new THREE.Vector2(0.30, 0.30),
-      roughness: 0.70,
+      normalScale: new THREE.Vector2(0.28, 0.28),
+      roughness: 0.56,
       metalness: 0.06,
-      envMapIntensity: 0.58,
+      envMapIntensity: 0.68,
     });
 
-    // Stained charcoal-ash vertical acoustic battens
-    const stainedAshSlat = new THREE.MeshStandardMaterial({
-      color: '#2c3032',
+    // 5.Honest Oiled Dark American Walnut vertical acoustic battens (contrasting dark felt)
+    const oiledWalnutSlat = new THREE.MeshStandardMaterial({
+      color: '#6b4934',
       map: textures.walnutColor,
       normalMap: textures.walnutNormal,
-      normalScale: new THREE.Vector2(0.28, 0.28),
-      roughness: 0.60,
-      metalness: 0.04,
-      envMapIntensity: 0.50,
+      normalScale: new THREE.Vector2(0.32, 0.32),
+      roughness: 0.48,
+      metalness: 0.03,
+      envMapIntensity: 0.62,
     });
 
     const acousticFelt = new THREE.MeshStandardMaterial({
-      color: '#111619',
+      color: '#111214',
       roughness: 0.96,
       metalness: 0.0,
     });
 
-    const anodizedMullion = new THREE.MeshStandardMaterial({
-      color: '#1a2124',
+    // 6. Blackened architectural steel window mullions & shadow baseboards
+    const blackenedSteel = new THREE.MeshStandardMaterial({
+      color: '#17191b',
       normalMap: textures.anodizedMicroNormal,
-      normalScale: new THREE.Vector2(0.06, 0.06),
-      roughness: 0.38,
+      normalScale: new THREE.Vector2(0.05, 0.05),
+      roughness: 0.36,
       metalness: 0.82,
-      envMapIntensity: 0.75,
+      envMapIntensity: 0.78,
     });
 
-    const brushedAlloyTrim = new THREE.MeshStandardMaterial({
-      color: '#768085',
+    // 7. Brushed warm champagne-bronze architectural reveal seam
+    const brushedChampagneTrim = new THREE.MeshStandardMaterial({
+      color: '#9c8b75',
       normalMap: textures.brushedAlloyNormal,
-      normalScale: new THREE.Vector2(0.09, 0.09),
-      roughness: 0.34,
+      normalScale: new THREE.Vector2(0.08, 0.08),
+      roughness: 0.32,
       metalness: 0.86,
-      envMapIntensity: 0.85,
+      envMapIntensity: 0.90,
     });
 
-    const recessedDisplayMatte = new THREE.MeshStandardMaterial({
-      color: '#14191c',
-      roughness: 0.46,
-      metalness: 0.14,
-      envMapIntensity: 0.35,
+    // 8. Museum anti-reflective smoked architectural glass artwork (zero harsh specular hotspots)
+    const smokedGlassPanel = new THREE.MeshStandardMaterial({
+      map: textures.ambientGlassArt,
+      roughness: 0.52,
+      metalness: 0.06,
+      envMapIntensity: 0.38,
     });
 
+    // 9. Warm matte architectural ceiling plaster
     const ceilingPlaster = new THREE.MeshStandardMaterial({
-      color: '#3c4040',
-      roughness: 0.90,
+      color: '#48433d',
+      roughness: 0.88,
       metalness: 0.01,
+      envMapIntensity: 0.35,
     });
 
     const daylightBackdropMat = new THREE.MeshBasicMaterial({
@@ -107,35 +126,37 @@ export function ListeningRoomArchitecture({
     });
 
     const windowGlass = new THREE.MeshStandardMaterial({
-      color: '#9db0b5',
+      color: '#cad4d8',
       transparent: true,
-      opacity: 0.09,
-      roughness: 0.12,
-      metalness: 0.25,
+      opacity: 0.07,
+      roughness: 0.08,
+      metalness: 0.30,
+      envMapIntensity: 0.90,
     });
 
-    const linenRelief = new THREE.MeshStandardMaterial({
-      color: '#8c8a83',
-      map: textures.fabricColor,
-      normalMap: textures.fabricNormal,
-      normalScale: new THREE.Vector2(0.35, 0.35),
-      roughness: 0.92,
-      metalness: 0.0,
+    const travertineRelief = new THREE.MeshStandardMaterial({
+      map: textures.travertineColor,
+      normalMap: textures.stoneNormal,
+      normalScale: new THREE.Vector2(0.26, 0.26),
+      roughness: 0.74,
+      metalness: 0.02,
+      envMapIntensity: 0.45,
     });
 
     return {
-      ashFloor,
-      mineralPlaster,
-      honedSlate,
-      stainedAshSlat,
+      oakFloor,
+      northLimewash,
+      warmSandstonePlaster,
+      pietraStone,
+      oiledWalnutSlat,
       acousticFelt,
-      anodizedMullion,
-      brushedAlloyTrim,
-      recessedDisplayMatte,
+      blackenedSteel,
+      brushedChampagneTrim,
+      smokedGlassPanel,
       ceilingPlaster,
       daylightBackdropMat,
       windowGlass,
-      linenRelief,
+      travertineRelief,
     };
   }, [textures]);
 
@@ -145,100 +166,120 @@ export function ListeningRoomArchitecture({
     };
   }, [materials]);
 
-  useEffect(() => {
-    const mesh = slatInstancedRef.current;
-    if (!mesh) return;
-    const count = quality.slatCount;
-    const startX = 1.48;
-    const endX = 3.68;
-    const step = (endX - startX) / Math.max(1, count - 1);
-    const dummy = new THREE.Object3D();
-
-    for (let i = 0; i < count; i++) {
-      dummy.position.set(startX + i * step, 1.625, -3.055);
-      dummy.scale.set(1, 1, 1);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(i, dummy.matrix);
-    }
-    mesh.instanceMatrix.needsUpdate = true;
-  }, [quality.slatCount]);
-
-  // Part 3: Unmistakable, physically grounded parallel architectural construction from an incomplete #111619 void
+  // Gate 3: Genuine incomplete architectural void at p = 0 -> unmistakable structured construction to p = 1
   useFrame(() => {
     const p = liveTimeline.assemblyProgress;
 
-    const tFloor = evalStageProgress(p, 0.0, 0.34);
-    const tNorth = evalStageProgress(p, 0.04, 0.42);
-    const tHearth = evalStageProgress(p, 0.10, 0.46);
-    const tWindow = evalStageProgress(p, 0.12, 0.48);
-    const tEast = evalStageProgress(p, 0.14, 0.50);
-    const tCeiling = evalStageProgress(p, 0.16, 0.52);
-    const tCoveGlow = evalStageProgress(p, 0.70, 0.98);
+    const tFloor = evalStageProgress(p, 0.00, 0.36);
+    const tNorth = evalStageProgress(p, 0.10, 0.48);
+    const tHearth = evalStageProgress(p, 0.18, 0.56);
+    const tWindow = evalStageProgress(p, 0.22, 0.60);
+    const tEast = evalStageProgress(p, 0.26, 0.64);
+    const tCeiling = evalStageProgress(p, 0.30, 0.68);
+    const tCoveGlow = evalStageProgress(p, 0.68, 0.98);
 
     if (floorGroupRef.current) {
-      floorGroupRef.current.position.y = (1 - tFloor) * -0.85;
-      const s = 0.82 + 0.18 * tFloor;
-      floorGroupRef.current.scale.set(s, 1, s);
+      floorGroupRef.current.visible = p > 0.002;
+      floorGroupRef.current.position.y = (1 - tFloor) * -1.35;
+      floorGroupRef.current.position.z = (1 - tFloor) * 1.10;
+      const sx = 0.55 + 0.45 * tFloor;
+      floorGroupRef.current.scale.set(sx, 1, sx);
     }
+
     if (northWallRef.current) {
-      northWallRef.current.position.z = (1 - tNorth) * -2.25;
-      northWallRef.current.position.y = (1 - tNorth) * 0.45;
+      northWallRef.current.visible = p > 0.05;
+      northWallRef.current.position.z = (1 - tNorth) * -3.40;
+      northWallRef.current.position.y = (1 - tNorth) * 0.95;
+      northWallRef.current.scale.set(1, Math.max(0.05, tNorth), 1);
     }
+
     if (hearthGroupRef.current) {
-      hearthGroupRef.current.position.x = (1 - tHearth) * -1.45;
-      hearthGroupRef.current.position.y = (1 - tHearth) * -0.42;
+      hearthGroupRef.current.visible = p > 0.11;
+      hearthGroupRef.current.position.x = (1 - tHearth) * -2.20;
+      hearthGroupRef.current.position.y = (1 - tHearth) * -0.90;
     }
+
     if (westWindowRef.current) {
-      westWindowRef.current.position.x = (1 - tWindow) * -1.85;
-      westWindowRef.current.position.y = (1 - tWindow) * 0.55;
+      westWindowRef.current.visible = p > 0.14;
+      westWindowRef.current.position.x = (1 - tWindow) * -2.60;
+      westWindowRef.current.position.y = (1 - tWindow) * 0.85;
     }
+
     if (eastWallRef.current) {
-      eastWallRef.current.position.x = (1 - tEast) * 1.95;
+      eastWallRef.current.visible = p > 0.19;
+      eastWallRef.current.position.x = (1 - tEast) * 2.50;
     }
+
     if (ceilingGroupRef.current) {
-      ceilingGroupRef.current.position.y = (1 - tCeiling) * 1.65;
+      ceilingGroupRef.current.visible = p > 0.23;
+      ceilingGroupRef.current.position.y = (1 - tCeiling) * 2.10;
     }
+
+    // Ripple 32 oiled walnut acoustic battens cleanly into place across p in [0.16 .. 0.56]
+    const mesh = slatInstancedRef.current;
+    if (mesh) {
+      const count = quality.slatCount;
+      const startX = 1.48;
+      const endX = 3.68;
+      const step = (endX - startX) / Math.max(1, count - 1);
+
+      for (let i = 0; i < count; i++) {
+        const staggerStart = 0.16 + (i / Math.max(1, count - 1)) * 0.18;
+        const ts = p >= 0.999 ? 1 : evalStageProgress(p, staggerStart, staggerStart + 0.22);
+        const inv = 1 - ts;
+        slatDummy.position.set(
+          startX + i * step,
+          1.625 + inv * 1.45,
+          -3.052 - inv * 0.45
+        );
+        slatDummy.scale.set(1, Math.max(0.001, ts), 1);
+        slatDummy.updateMatrix();
+        mesh.setMatrixAt(i, slatDummy.matrix);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+
     if (coveMatRef.current) {
-      coveMatRef.current.emissiveIntensity = 0.04 + tCoveGlow * 0.65;
+      coveMatRef.current.emissiveIntensity = 0.05 + tCoveGlow * 1.15;
     }
   });
 
   return (
     <group name="listening-room-architecture">
-      {/* 1. SMOKED-ASH WIDE-PLANK TIMBER FLOOR */}
+      {/* 1. SMOKED EUROPEAN OAK WIDE-PLANK TIMBER FLOOR */}
       <group ref={floorGroupRef}>
         <mesh
           rotation={[-Math.PI / 2, 0, 0]}
           position={[0, 0, 0.4]}
           receiveShadow
-          material={materials.ashFloor}
+          material={materials.oakFloor}
         >
-          <planeGeometry args={[8.0, 8.2]} />
+          <planeGeometry args={[8.2, 8.4]} />
         </mesh>
       </group>
 
-      {/* 2. NORTH MINERAL LIMESTONE MEDIA & ACOUSTIC BATTEN WALL */}
+      {/* 2. NORTH VENETIAN LIMEWASH WALL & OILED WALNUT ACOUSTIC BATTENS */}
       <group ref={northWallRef}>
-        <mesh position={[0, 1.625, -3.14]} receiveShadow material={materials.mineralPlaster}>
+        <mesh position={[0, 1.625, -3.14]} receiveShadow material={materials.northLimewash}>
           <boxGeometry args={[8.0, 3.3, 0.12]} />
         </mesh>
 
-        {/* Recessed shadow baseboard */}
-        <mesh position={[0, 0.03, -3.07]} material={materials.anodizedMullion}>
+        {/* Recessed blackened steel shadow baseboard */}
+        <mesh position={[0, 0.03, -3.07]} material={materials.blackenedSteel}>
           <boxGeometry args={[7.8, 0.06, 0.03]} />
         </mesh>
 
-        {/* Recessed architectural screen frame above credenza */}
-        <mesh position={[0.0, 1.66, -3.065]} material={materials.anodizedMullion}>
-          <boxGeometry args={[2.34, 1.32, 0.035]} />
+        {/* Razor-thin blackened-steel architectural shadow frame + moody Sugimoto horizon study */}
+        <mesh position={[0.0, 1.66, -3.066]} material={materials.blackenedSteel}>
+          <boxGeometry args={[2.32, 1.30, 0.030]} />
         </mesh>
-        <mesh position={[0.0, 1.66, -3.042]} material={materials.recessedDisplayMatte}>
+        <mesh position={[0.0, 1.66, -3.048]} material={materials.smokedGlassPanel}>
           <planeGeometry args={[2.28, 1.26]} />
         </mesh>
 
-        {/* East acoustic felt + stained charcoal-ash vertical battens */}
+        {/* East acoustic charcoal felt + Oiled American Walnut vertical battens */}
         <mesh position={[2.58, 1.625, -3.072]} material={materials.acousticFelt}>
-          <boxGeometry args={[2.32, 3.25, 0.02]} />
+          <boxGeometry args={[2.34, 3.25, 0.02]} />
         </mesh>
         <instancedMesh
           ref={slatInstancedRef}
@@ -246,43 +287,51 @@ export function ListeningRoomArchitecture({
           frustumCulled={false}
           castShadow
           receiveShadow
-          material={materials.stainedAshSlat}
+          material={materials.oiledWalnutSlat}
         >
-          <boxGeometry args={[0.042, 3.18, 0.048]} />
+          <boxGeometry args={[0.044, 3.18, 0.052]} />
         </instancedMesh>
       </group>
 
-      {/* 2B. HONED ARCHITECTURAL SLATE HEARTH WALL & PLINTH (Monolith 01 Zone, top y = 0.52m) */}
+      {/* 2B. PIETRA CHARCOAL STONE HEARTH WALL & PLINTH (Monolith 01 Zone, top exact y = 0.52m) */}
       <group ref={hearthGroupRef}>
         <mesh
           position={[-2.42, 1.625, -3.04]}
           receiveShadow
           castShadow
-          material={materials.honedSlate}
+          material={materials.pietraStone}
         >
           <boxGeometry args={[1.68, 3.25, 0.09]} />
         </mesh>
 
-        {/* Precision satin stainless architectural reveal seam */}
-        <mesh position={[-1.57, 1.625, -3.035]} material={materials.brushedAlloyTrim}>
-          <boxGeometry args={[0.014, 3.25, 0.095]} />
+        {/* Brushed warm champagne-bronze vertical architectural reveal seam */}
+        <mesh position={[-1.57, 1.625, -3.034]} material={materials.brushedChampagneTrim}>
+          <boxGeometry args={[0.014, 3.25, 0.096]} />
         </mesh>
 
-        {/* Recessed stainless shadow collar + Honed Slate Hearth Bench (top exact y = 0.52m) */}
-        <mesh position={[-2.32, 0.02, -2.12]} material={materials.brushedAlloyTrim}>
-          <boxGeometry args={[1.18, 0.04, 0.78]} />
-        </mesh>
+        {/* Architectural Cantilevered Pietra Marble Bench over Recessed Dark Walnut Base (top exact y = 0.52m) */}
         <mesh
-          position={[-2.32, 0.28, -2.12]}
+          position={[-2.32, 0.205, -2.18]}
           castShadow
           receiveShadow
-          material={materials.honedSlate}
+          material={materials.oiledWalnutSlat}
         >
-          <boxGeometry args={[1.26, 0.48, 0.86]} />
+          <boxGeometry args={[1.04, 0.41, 0.66]} />
+        </mesh>
+        <mesh position={[-2.32, 0.415, -2.15]} material={materials.blackenedSteel}>
+          <boxGeometry args={[1.18, 0.014, 0.74]} />
+        </mesh>
+        <mesh
+          position={[-2.32, 0.47, -2.12]}
+          castShadow
+          receiveShadow
+          material={materials.pietraStone}
+        >
+          <boxGeometry args={[1.44, 0.10, 0.86]} />
         </mesh>
       </group>
 
-      {/* 3. WEST FLOOR-TO-CEILING NORDIC DAYLIGHT GLAZING */}
+      {/* 3. WEST FLOOR-TO-CEILING ARCHITECTURAL DAYLIGHT GLAZING */}
       <group ref={westWindowRef}>
         <mesh
           position={[-4.75, 1.68, -0.35]}
@@ -295,21 +344,21 @@ export function ListeningRoomArchitecture({
         <mesh
           position={[-4.35, -0.01, -0.35]}
           rotation={[-Math.PI / 2, 0, 0]}
-          material={materials.honedSlate}
+          material={materials.pietraStone}
         >
           <planeGeometry args={[1.2, 6.8]} />
         </mesh>
 
-        <mesh position={[-3.85, 1.625, -2.78]} receiveShadow material={materials.mineralPlaster}>
+        <mesh position={[-3.85, 1.625, -2.78]} receiveShadow material={materials.northLimewash}>
           <boxGeometry args={[0.18, 3.3, 0.88]} />
         </mesh>
-        <mesh position={[-3.85, 1.625, 2.95]} receiveShadow material={materials.mineralPlaster}>
+        <mesh position={[-3.85, 1.625, 2.95]} receiveShadow material={materials.northLimewash}>
           <boxGeometry args={[0.18, 3.3, 2.6]} />
         </mesh>
-        <mesh position={[-3.82, 0.07, -0.35]} receiveShadow material={materials.honedSlate}>
+        <mesh position={[-3.82, 0.07, -0.35]} receiveShadow material={materials.pietraStone}>
           <boxGeometry args={[0.24, 0.14, 4.05]} />
         </mesh>
-        <mesh position={[-3.82, 3.12, -0.35]} receiveShadow material={materials.mineralPlaster}>
+        <mesh position={[-3.82, 3.12, -0.35]} receiveShadow material={materials.warmSandstonePlaster}>
           <boxGeometry args={[0.24, 0.26, 4.05]} />
         </mesh>
 
@@ -318,12 +367,12 @@ export function ListeningRoomArchitecture({
             key={mz}
             position={[-3.8, 1.56, mz]}
             castShadow
-            material={materials.anodizedMullion}
+            material={materials.blackenedSteel}
           >
             <boxGeometry args={[0.055, 2.86, 0.042]} />
           </mesh>
         ))}
-        <mesh position={[-3.8, 2.38, -0.35]} castShadow material={materials.anodizedMullion}>
+        <mesh position={[-3.8, 2.38, -0.35]} castShadow material={materials.blackenedSteel}>
           <boxGeometry args={[0.05, 0.038, 4.02]} />
         </mesh>
 
@@ -336,30 +385,30 @@ export function ListeningRoomArchitecture({
         </mesh>
       </group>
 
-      {/* 4. EAST GALLERY WALL & ARCHITECTURAL LINEN BAS-RELIEF */}
+      {/* 4. EAST WARM SANDSTONE GALLERY WALL & ROMAN TRAVERTINE BAS-RELIEF */}
       <group ref={eastWallRef}>
-        <mesh position={[3.85, 1.625, 0.45]} receiveShadow material={materials.mineralPlaster}>
+        <mesh position={[3.85, 1.625, 0.45]} receiveShadow material={materials.warmSandstonePlaster}>
           <boxGeometry args={[0.16, 3.3, 7.6]} />
         </mesh>
 
         <group position={[3.75, 1.58, -0.35]}>
-          <mesh material={materials.anodizedMullion}>
+          <mesh material={materials.blackenedSteel}>
             <boxGeometry args={[0.04, 1.68, 1.24]} />
           </mesh>
-          <mesh position={[-0.016, 0, 0]} material={materials.linenRelief}>
+          <mesh position={[-0.016, 0, 0]} material={materials.travertineRelief}>
             <boxGeometry args={[0.025, 1.60, 1.16]} />
           </mesh>
-          <mesh position={[-0.028, 0.12, -0.14]} material={materials.honedSlate}>
+          <mesh position={[-0.028, 0.12, -0.14]} material={materials.pietraStone}>
             <boxGeometry args={[0.02, 0.86, 0.52]} />
           </mesh>
         </group>
 
-        <mesh position={[0, 1.625, 4.35]} material={materials.mineralPlaster}>
+        <mesh position={[0, 1.625, 4.35]} material={materials.warmSandstonePlaster}>
           <boxGeometry args={[8.0, 3.3, 0.16]} />
         </mesh>
       </group>
 
-      {/* 5. COFFERED ARCHITECTURAL CEILING */}
+      {/* 5. COFFERED ARCHITECTURAL CEILING & WARM 3000K PERIMETER COVE */}
       <group ref={ceilingGroupRef}>
         <mesh position={[0, 3.28, 0.4]} material={materials.ceilingPlaster}>
           <boxGeometry args={[8.0, 0.12, 8.0]} />
@@ -369,14 +418,15 @@ export function ListeningRoomArchitecture({
           <boxGeometry args={[6.5, 0.08, 6.2]} />
         </mesh>
 
-        <mesh position={[0, 3.19, -2.96]}>
-          <boxGeometry args={[6.6, 0.02, 0.035]} />
+        {/* Warm architectural grazing cove slot illuminating North limewash & walnut slats */}
+        <mesh position={[0, 3.185, -2.96]}>
+          <boxGeometry args={[6.8, 0.022, 0.04]} />
           <meshStandardMaterial
             ref={coveMatRef}
-            color="#F0EEE8"
-            emissive="#E8E4DA"
-            emissiveIntensity={0.68}
-            roughness={0.35}
+            color="#F8ECDA"
+            emissive="#F6DFBE"
+            emissiveIntensity={1.2}
+            roughness={0.30}
           />
         </mesh>
       </group>

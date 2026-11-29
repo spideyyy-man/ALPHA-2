@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { ThreeEvent, useFrame } from '@react-three/fiber';
+import { ThreeEvent, useFrame, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import {
   FinishId,
@@ -13,6 +13,7 @@ import {
   evalSculpturalChoreography,
   evalStageProgress,
   liveTimeline,
+  productMotions,
   scrollToStop,
 } from '../timeline/assemblyController';
 
@@ -28,90 +29,101 @@ export function InstalledProductActor({
   textures,
 }: InstalledProductActorProps) {
   const gltf = useGLTF(placement.modelUrl);
+  const { camera, size } = useThree();
+
   const outerGroupRef = useRef<THREE.Group>(null);
   const sculptGroupRef = useRef<THREE.Group>(null);
   const shadowRef = useRef<THREE.Mesh>(null);
   const [hovered, setHovered] = useState(false);
 
-  // Calibrate physically believable PBR materials per verified sub-mesh role
-  const { clonedScene, chassisMat, baffleMat, trimMat } = useMemo(() => {
+  // Reusable zero-allocation vectors for 60-120fps foreground departure & pivot math
+  const camForward = useMemo(() => new THREE.Vector3(), []);
+  const camRight = useMemo(() => new THREE.Vector3(), []);
+  const camUp = useMemo(() => new THREE.Vector3(), []);
+  const worldUp = useMemo(() => new THREE.Vector3(0, 1, 0), []);
+  const homePosVec = useMemo(() => new THREE.Vector3(...placement.position), [placement.position]);
+  const stagePosVec = useMemo(() => new THREE.Vector3(), []);
+  const livePosVec = useMemo(() => new THREE.Vector3(), []);
+
+  // Calibrate physically believable PBR materials & compute exact 3D Box3 geometric center pivot
+  const { clonedScene, localCenter, chassisMat, baffleMat, trimMat } = useMemo(() => {
     const isLathedAccessory = placement.productId === 'alpha-iso-dock';
 
     // 1. Bead-blasted / brushed anodized aluminum enclosure
     const chassis = new THREE.MeshStandardMaterial({
-      color: '#1d2327',
+      color: '#282f34',
       normalMap: isLathedAccessory
         ? textures.brushedAlloyNormal
         : textures.anodizedMicroNormal,
       normalScale: new THREE.Vector2(isLathedAccessory ? 0.10 : 0.08, isLathedAccessory ? 0.10 : 0.08),
-      roughness: 0.35,
-      metalness: 0.85,
-      envMapIntensity: 0.92,
+      roughness: 0.33,
+      metalness: 0.86,
+      envMapIntensity: 1.12,
     });
 
-    // 2. Matte bead-blasted dark polymer / anodized acoustic front baffle
+    // 2. Matte bead-blasted acoustic front baffle
     const baffle = new THREE.MeshStandardMaterial({
-      color: '#13171a',
+      color: '#15191c',
       normalMap: textures.anodizedMicroNormal,
       normalScale: new THREE.Vector2(0.05, 0.05),
-      roughness: 0.66,
-      metalness: 0.18,
-      envMapIntensity: 0.42,
+      roughness: 0.64,
+      metalness: 0.20,
+      envMapIntensity: 0.48,
     });
 
     // 3. CNC-machined satin stainless / titanium trim rings, waveguides, phase plugs & feet
     const trim = new THREE.MeshStandardMaterial({
-      color: '#7d878d',
+      color: '#9ba4aa',
       normalMap: textures.brushedAlloyNormal,
       normalScale: new THREE.Vector2(0.10, 0.10),
-      roughness: 0.33,
-      metalness: 0.88,
-      envMapIntensity: 0.96,
+      roughness: 0.30,
+      metalness: 0.90,
+      envMapIntensity: 1.20,
     });
 
     // 4. Pressed carbon-mineral transducer cone membrane
     const coneMat = new THREE.MeshStandardMaterial({
-      color: '#1d2226',
+      color: '#202529',
       normalMap: textures.driverConeNormal,
-      normalScale: new THREE.Vector2(0.15, 0.15),
-      roughness: 0.54,
-      metalness: 0.24,
-      envMapIntensity: 0.48,
+      normalScale: new THREE.Vector2(0.16, 0.16),
+      roughness: 0.50,
+      metalness: 0.26,
+      envMapIntensity: 0.58,
     });
 
     // 5. Matte butyl rubber / Sorbothane surround & bumpers
     const rubberMat = new THREE.MeshStandardMaterial({
-      color: '#111417',
-      roughness: 0.87,
-      metalness: 0.03,
-      envMapIntensity: 0.25,
+      color: '#121518',
+      roughness: 0.86,
+      metalness: 0.04,
+      envMapIntensity: 0.28,
     });
 
     // 6. Kvadrat-grade woven acoustic textile fascia & strap
     const fabricMat = new THREE.MeshStandardMaterial({
-      color: isLathedAccessory ? '#262e32' : '#191f22',
+      color: isLathedAccessory ? '#2c2926' : '#1b1f22',
       normalMap: textures.fabricNormal,
-      normalScale: new THREE.Vector2(0.45, 0.45),
-      roughness: 0.91,
+      normalScale: new THREE.Vector2(0.48, 0.48),
+      roughness: 0.90,
       metalness: 0.0,
-      envMapIntensity: 0.28,
+      envMapIntensity: 0.32,
     });
 
-    // 7. Genuine muted gold-plated electrical contacts (ONLY pogo pins & rear binding posts)
+    // 7. Genuine muted gold-plated electrical contacts (strictly pogo pins & rear binding posts)
     const electricalGoldMat = new THREE.MeshStandardMaterial({
-      color: '#baa170',
+      color: '#bfa472',
       normalMap: textures.brushedAlloyNormal,
       normalScale: new THREE.Vector2(0.07, 0.07),
-      roughness: 0.30,
-      metalness: 0.91,
-      envMapIntensity: 0.95,
+      roughness: 0.28,
+      metalness: 0.92,
+      envMapIntensity: 1.05,
     });
 
-    // 8. Restrained porcelain status micro-indicator (zero neon glow)
+    // 8. Restrained warm-ivory status micro-indicator (zero neon glow)
     const statusIndicatorMat = new THREE.MeshStandardMaterial({
-      color: '#DCDAD3',
-      emissive: '#CFD6D8',
-      emissiveIntensity: 0.12,
+      color: '#EAE4DA',
+      emissive: '#E4DDD0',
+      emissiveIntensity: 0.14,
       roughness: 0.40,
       metalness: 0.0,
     });
@@ -160,8 +172,14 @@ export function InstalledProductActor({
       return chassis;
     });
 
+    // Exact 3D geometric bounding-box center so 360° sculptural rotation never wobbles off-axis
+    const bbox = new THREE.Box3().setFromObject(merged);
+    const ctr = new THREE.Vector3();
+    bbox.getCenter(ctr);
+
     return {
       clonedScene: merged,
+      localCenter: [ctr.x, ctr.y, ctr.z] as [number, number, number],
       chassisMat: chassis,
       baffleMat: baffle,
       trimMat: trim,
@@ -190,72 +208,159 @@ export function InstalledProductActor({
     };
   }, [hovered]);
 
-  // Pivot-centered rotation wrapper so X/Y/Z sculptural rotation pivots cleanly around the product's visual center!
-  const centerY = placement.centerHeightOffset / placement.scale;
-
   useFrame((_, delta) => {
     const p = liveTimeline.assemblyProgress;
     const [wStart, wEnd] = placement.assemblyWindow;
-    const t = evalStageProgress(p, wStart, wEnd);
-    const inv = 1 - t;
+    const tAsm = evalStageProgress(p, wStart, wEnd);
+    const invAsm = 1 - tAsm;
 
-    if (outerGroupRef.current) {
-      outerGroupRef.current.visible = p >= wStart - 0.02;
-      // Deliberate physical arc + subtle contact compression settle on arrival
-      const arcLift = Math.sin(t * Math.PI) * 0.14 * inv;
-      const contactSettle = t > 0.85 ? -Math.sin(((t - 0.85) / 0.15) * Math.PI) * 0.005 : 0;
+    const motion = productMotions[placement.stopIndex];
+    const d = p >= 1 ? motion.departProgress : 0;
+    const spin = p >= 1 ? motion.spinProgress : 0;
+    const detailZoom = p >= 1 ? motion.detailZoomPulse : 0;
 
-      outerGroupRef.current.position.set(
-        placement.position[0] + placement.assemblyOffset[0] * inv,
-        placement.position[1] + placement.assemblyOffset[1] * inv + arcLift + contactSettle,
-        placement.position[2] + placement.assemblyOffset[2] * inv
-      );
-      outerGroupRef.current.scale.setScalar(placement.scale * (0.92 + 0.08 * t));
-    }
+    const isFocusedActor = liveTimeline.visibleEditorialStopIndex === placement.stopIndex;
+    const manualDamp = delta > 0.18 ? 1.0 : 1 - Math.exp(-delta * 10.5);
 
-    if (shadowRef.current) {
-      const mat = shadowRef.current.material as THREE.MeshBasicMaterial;
-      mat.opacity = t * 0.66;
-      shadowRef.current.scale.setScalar(0.55 + 0.45 * t);
-    }
-
-    // Sculptural 20%/60%/20% 360-degree rotation + subtle X depth + subtle Z slant + manual drag override
-    // Driven directly by smoothedScroll's chapterLocalU so 3D pose & camera are 100% frame-accurate!
-    if (sculptGroupRef.current) {
-      const manualDamp = 1 - Math.exp(-delta * 10.5);
+    if (isFocusedActor) {
       liveTimeline.manualYawOffset = THREE.MathUtils.lerp(
         liveTimeline.manualYawOffset,
         liveTimeline.targetManualYawOffset,
         manualDamp
       );
+      liveTimeline.manualPitchOffset = THREE.MathUtils.lerp(
+        liveTimeline.manualPitchOffset,
+        liveTimeline.targetManualPitchOffset,
+        manualDamp
+      );
+      liveTimeline.manualZoomFactor = THREE.MathUtils.lerp(
+        liveTimeline.manualZoomFactor,
+        liveTimeline.targetManualZoomFactor,
+        manualDamp
+      );
+    }
 
-      let desiredYaw = placement.rotation[1] + placement.assemblyRotY * inv;
+    if (outerGroupRef.current) {
+      outerGroupRef.current.visible = p >= wStart - 0.015;
+
+      if (p < 1) {
+        // Gate 3: Parallel room-and-product installation trajectory into exact resting coordinates
+        const arcLift = Math.sin(tAsm * Math.PI) * 0.15 * invAsm;
+        const contactSettle =
+          tAsm > 0.85 ? -Math.sin(((tAsm - 0.85) / 0.15) * Math.PI) * 0.006 : 0;
+
+        outerGroupRef.current.position.set(
+          placement.position[0] + placement.assemblyOffset[0] * invAsm,
+          placement.position[1] + placement.assemblyOffset[1] * invAsm + arcLift + contactSettle,
+          placement.position[2] + placement.assemblyOffset[2] * invAsm
+        );
+        outerGroupRef.current.scale.setScalar(placement.scale * (0.90 + 0.10 * tAsm));
+      } else if (d > 0.0005) {
+        // Gates 4 & 5: Time-Driven Physical Departure from Room Position -> Foreground Hero Stage!
+        const persp = camera as THREE.PerspectiveCamera;
+        persp.getWorldDirection(camForward).normalize();
+        camRight.crossVectors(camForward, worldUp).normalize();
+        camUp.crossVectors(camRight, camForward).normalize();
+
+        const aspect = size.width / Math.max(1, size.height);
+        const isPortrait = aspect < 1.05;
+
+        const zoomFactor =
+          (isFocusedActor ? liveTimeline.manualZoomFactor : 1) *
+          (1 - detailZoom * placement.inspectionZoomDepth) *
+          (isPortrait ? 1.54 : 1.0);
+
+        const effectiveDist = Math.max(0.46, placement.stageDistance * zoomFactor);
+        const halfH = effectiveDist * Math.tan(THREE.MathUtils.degToRad(persp.fov * 0.5));
+        const halfW = halfH * aspect;
+
+        const horizShift = isPortrait ? 0 : placement.stageHorizontalOffset * halfW;
+        // Note: outerGroupRef origin is base Y, while visual center is at +localCenter[1]*scale
+        const centerWorldH = localCenter[1] * placement.scale;
+        const vertShift =
+          (isPortrait ? 0.44 * halfH : placement.stageVerticalOffset * halfH) -
+          centerWorldH -
+          detailZoom * placement.inspectionZoomFocusY;
+
+        stagePosVec
+          .copy(persp.position)
+          .addScaledVector(camForward, effectiveDist)
+          .addScaledVector(camRight, horizShift)
+          .addScaledVector(camUp, vertShift);
+
+        // Smooth physical departure curve + subtle lift arc off the plinth/table
+        const arc = Math.sin(d * Math.PI) * placement.departArcLift;
+        livePosVec.lerpVectors(homePosVec, stagePosVec, d);
+        livePosVec.y += arc;
+
+        outerGroupRef.current.position.copy(livePosVec);
+        outerGroupRef.current.scale.setScalar(placement.scale);
+
+        if (isFocusedActor || liveTimeline.activeStopIndex === placement.stopIndex) {
+          liveTimeline.activeDepartProgress = d;
+          liveTimeline.activeDetailZoomPulse = detailZoom;
+          liveTimeline.activeProductWorldPos = [livePosVec.x, livePosVec.y, livePosVec.z];
+        }
+      } else {
+        outerGroupRef.current.position.set(
+          placement.position[0],
+          placement.position[1],
+          placement.position[2]
+        );
+        outerGroupRef.current.scale.setScalar(placement.scale);
+
+        if (liveTimeline.activeStopIndex === placement.stopIndex) {
+          liveTimeline.activeDepartProgress = 0;
+          liveTimeline.activeDetailZoomPulse = 0;
+          liveTimeline.activeProductWorldPos = [...placement.position];
+        }
+      }
+    }
+
+    // Contact shadow softens & expands naturally as the product lifts off its surface into foreground
+    if (shadowRef.current) {
+      shadowRef.current.visible = p >= wStart;
+      const mat = shadowRef.current.material as THREE.MeshBasicMaterial;
+      mat.opacity = tAsm * 0.66 * (1 - d * 0.82);
+      shadowRef.current.scale.setScalar((0.55 + 0.45 * tAsm) * (1 + d * 0.38));
+    }
+
+    // Independent Time-Driven 360° Sculptural Rotation around True 3D Geometric Center!
+    if (sculptGroupRef.current) {
+      const homeYaw = placement.rotation[1];
+      let desiredYaw = homeYaw + placement.assemblyRotY * invAsm;
       let desiredPitchX = placement.rotation[0];
       let desiredSlantZ = placement.rotation[2];
 
-      if (p >= 1 && liveTimeline.activeStopIndex === placement.stopIndex) {
-        const localU = liveTimeline.chapterLocalU;
-        const choreoR = Math.max(0, Math.min(1, (localU - 0.16) / 0.56));
-        const exitFade = 1 - Math.max(0, Math.min(1, (localU - 0.88) / 0.12));
-
-        const pose = evalSculpturalChoreography(
-          choreoR,
-          placement.rotationDirection,
-          placement.sculpturalRestYaw,
-          placement.maxPitchX,
-          placement.maxSlantZ,
-          placement.inspectionZoomDepth
+      if (p >= 1 && (spin > 0.0005 || d > 0.0005)) {
+        const refPos = outerGroupRef.current ? outerGroupRef.current.position : homePosVec;
+        const facingCamYaw = Math.atan2(
+          camera.position.x - refPos.x,
+          camera.position.z - refPos.z
+        );
+        const shortestFaceDelta = Math.atan2(
+          Math.sin(facingCamYaw - homeYaw),
+          Math.cos(facingCamYaw - homeYaw)
         );
 
-        desiredYaw =
-          placement.rotation[1] +
-          pose.yaw * exitFade +
-          liveTimeline.manualYawOffset;
+        const pose = evalSculpturalChoreography(
+          spin,
+          placement.rotationDirection,
+          shortestFaceDelta + placement.sculpturalRestYaw,
+          placement.maxPitchX,
+          placement.maxSlantZ
+        );
+
+        const userYaw = isFocusedActor ? liveTimeline.manualYawOffset : 0;
+        const userPitch = isFocusedActor ? liveTimeline.manualPitchOffset * 0.55 : 0;
+
+        desiredYaw = homeYaw + pose.yaw + userYaw * d;
         desiredPitchX =
           placement.rotation[0] +
-          pose.pitchX * exitFade +
-          liveTimeline.manualPitchOffset * 0.45;
-        desiredSlantZ = placement.rotation[2] + pose.slantZ * exitFade;
+          placement.stageBasePitch * d +
+          pose.pitchX +
+          userPitch * d;
+        desiredSlantZ = placement.rotation[2] + pose.slantZ;
       }
 
       sculptGroupRef.current.rotation.set(desiredPitchX, desiredYaw, desiredSlantZ);
@@ -303,13 +408,13 @@ export function InstalledProductActor({
         }}
         onPointerOut={() => setHovered(false)}
       >
-        {/* Pivot at visual center height so subtle X/Z sculptural inclination never lifts base unnaturally */}
-        <group position={[0, centerY, 0]}>
+        {/* True 3D geometric Box3 center pivot so X/Y/Z sculptural rotation has zero orbital wobble */}
+        <group position={localCenter}>
           <group
             ref={sculptGroupRef}
             rotation={[placement.rotation[0], placement.rotation[1], placement.rotation[2]]}
           >
-            <group position={[0, -centerY, 0]}>
+            <group position={[-localCenter[0], -localCenter[1], -localCenter[2]]}>
               <primitive object={clonedScene} />
             </group>
           </group>
