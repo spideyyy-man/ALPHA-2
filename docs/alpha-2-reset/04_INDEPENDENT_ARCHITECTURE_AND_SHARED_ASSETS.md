@@ -58,4 +58,4 @@ Generated reproducibly via `scripts/blender/generate_residential_room_assets.py`
 ### 3.3 Shared CC0 PBR Textures, HDRI & Self-Hosted Fonts
 - `public/hdri/studio_small_09_1k.hdr` (`1.54 MB`, CC0 Poly Haven)
 - `public/textures/{walnut,stone,fabric}/{color,normal,roughness}.webp` (1K WebP CC0 PBR sets)
-- Self-hosted `@fontsource` packages: `Instrument Serif`, `Space Grotesk`, `Plus Jakarta Sans`, `IBM Plex Mono`
+- Self-hosted typography: `Instrument Serif` (`@fontsource/instrument-serif`), `General Sans` (`public/fonts/general-sans/*.woff2`), and `IBM Plex Mono` (`@fontsource/ibm-plex-mono`)

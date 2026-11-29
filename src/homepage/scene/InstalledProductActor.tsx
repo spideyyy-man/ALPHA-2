@@ -10,6 +10,7 @@ import {
 import { mergeSceneByMaterial } from '../../rendering/mergeModelByMaterial';
 import { RoomTextureSet } from '../../rendering/roomTextures';
 import {
+  evalSculpturalChoreography,
   evalStageProgress,
   liveTimeline,
   scrollToStop,
@@ -28,135 +29,158 @@ export function InstalledProductActor({
 }: InstalledProductActorProps) {
   const gltf = useGLTF(placement.modelUrl);
   const outerGroupRef = useRef<THREE.Group>(null);
-  const spinGroupRef = useRef<THREE.Group>(null);
+  const sculptGroupRef = useRef<THREE.Group>(null);
   const shadowRef = useRef<THREE.Mesh>(null);
   const [hovered, setHovered] = useState(false);
 
-  // Merge static GLB sub-meshes into 3 shared material buckets (chassis, accent, acoustic dark)
-  // reducing 140+ speaker sub-mesh draw calls down to ~15 total across all 5 room systems!
-  const { clonedScene, chassisMaterials, accentMaterials } = useMemo(() => {
-    const chassisMat = new THREE.MeshStandardMaterial({
-      color: '#27292e',
+  // Calibrate physically believable PBR materials per verified sub-mesh role
+  const { clonedScene, chassisMat, baffleMat, trimMat } = useMemo(() => {
+    const isLathedAccessory = placement.productId === 'alpha-iso-dock';
+
+    // 1. Bead-blasted / brushed anodized aluminum enclosure
+    const chassis = new THREE.MeshStandardMaterial({
+      color: '#1d2327',
+      normalMap: isLathedAccessory
+        ? textures.brushedAlloyNormal
+        : textures.anodizedMicroNormal,
+      normalScale: new THREE.Vector2(isLathedAccessory ? 0.10 : 0.08, isLathedAccessory ? 0.10 : 0.08),
+      roughness: 0.35,
+      metalness: 0.85,
+      envMapIntensity: 0.92,
+    });
+
+    // 2. Matte bead-blasted dark polymer / anodized acoustic front baffle
+    const baffle = new THREE.MeshStandardMaterial({
+      color: '#13171a',
+      normalMap: textures.anodizedMicroNormal,
+      normalScale: new THREE.Vector2(0.05, 0.05),
+      roughness: 0.66,
+      metalness: 0.18,
+      envMapIntensity: 0.42,
+    });
+
+    // 3. CNC-machined satin stainless / titanium trim rings, waveguides, phase plugs & feet
+    const trim = new THREE.MeshStandardMaterial({
+      color: '#7d878d',
+      normalMap: textures.brushedAlloyNormal,
+      normalScale: new THREE.Vector2(0.10, 0.10),
+      roughness: 0.33,
+      metalness: 0.88,
+      envMapIntensity: 0.96,
+    });
+
+    // 4. Pressed carbon-mineral transducer cone membrane
+    const coneMat = new THREE.MeshStandardMaterial({
+      color: '#1d2226',
+      normalMap: textures.driverConeNormal,
+      normalScale: new THREE.Vector2(0.15, 0.15),
+      roughness: 0.54,
+      metalness: 0.24,
+      envMapIntensity: 0.48,
+    });
+
+    // 5. Matte butyl rubber / Sorbothane surround & bumpers
+    const rubberMat = new THREE.MeshStandardMaterial({
+      color: '#111417',
+      roughness: 0.87,
+      metalness: 0.03,
+      envMapIntensity: 0.25,
+    });
+
+    // 6. Kvadrat-grade woven acoustic textile fascia & strap
+    const fabricMat = new THREE.MeshStandardMaterial({
+      color: isLathedAccessory ? '#262e32' : '#191f22',
+      normalMap: textures.fabricNormal,
+      normalScale: new THREE.Vector2(0.45, 0.45),
+      roughness: 0.91,
+      metalness: 0.0,
+      envMapIntensity: 0.28,
+    });
+
+    // 7. Genuine muted gold-plated electrical contacts (ONLY pogo pins & rear binding posts)
+    const electricalGoldMat = new THREE.MeshStandardMaterial({
+      color: '#baa170',
+      normalMap: textures.brushedAlloyNormal,
+      normalScale: new THREE.Vector2(0.07, 0.07),
       roughness: 0.30,
-      metalness: 0.84,
-      envMapIntensity: 1.0,
+      metalness: 0.91,
+      envMapIntensity: 0.95,
     });
 
-    const accentMat = new THREE.MeshStandardMaterial({
-      color: '#c88b4b',
-      roughness: 0.24,
-      metalness: 0.92,
-      envMapIntensity: 1.05,
+    // 8. Restrained porcelain status micro-indicator (zero neon glow)
+    const statusIndicatorMat = new THREE.MeshStandardMaterial({
+      color: '#DCDAD3',
+      emissive: '#CFD6D8',
+      emissiveIntensity: 0.12,
+      roughness: 0.40,
+      metalness: 0.0,
     });
-
-    const darkMatsByKey = new Map<string, THREE.MeshStandardMaterial>();
 
     const merged = mergeSceneByMaterial(gltf.scene, (mesh) => {
       const srcMat = (Array.isArray(mesh.material)
         ? mesh.material[0]
         : mesh.material) as THREE.MeshStandardMaterial;
-      const tag = `${srcMat?.name ?? ''} ${mesh.name}`.toLowerCase();
+      const matName = (srcMat?.name ?? '').toLowerCase();
+      const meshName = (mesh.name ?? '').toLowerCase();
+      const tag = `${matName} ${meshName}`;
 
-      const isAcousticSoft =
-        tag.includes('cone') ||
-        tag.includes('surround') ||
-        tag.includes('rubber') ||
-        tag.includes('pad') ||
-        tag.includes('strap') ||
-        tag.includes('baffle') ||
-        tag.includes('grille') ||
-        tag.includes('weave') ||
-        tag.includes('fabric') ||
-        tag.includes('port') ||
-        tag.includes('bumper');
-
-      const isHardwareAccent =
+      if (tag.includes('led') || tag.includes('status_slit')) {
+        return statusIndicatorMat;
+      }
+      if (tag.includes('dock_gold_pin') || tag.includes('dock_pin') || tag.includes('binding_post')) {
+        return electricalGoldMat;
+      }
+      if (tag.includes('fabric') || tag.includes('fascia') || tag.includes('atmos_0') || tag.includes('atmos_-') || tag.includes('strap')) {
+        if (tag.includes('clasp') || tag.includes('ring')) return trim;
+        return fabricMat;
+      }
+      if (tag.includes('surround') || tag.includes('rubber') || tag.includes('bumper') || tag.includes('pad') || tag.includes('btn') || tag.includes('lug')) {
+        return rubberMat;
+      }
+      if (tag.includes('cone') || tag.includes('waveguide') || tag.includes('dustcap')) {
+        return coneMat;
+      }
+      if (tag.includes('baffle') || tag.includes('port') || tag.includes('io_plate') || tag.includes('basket')) {
+        return baffle;
+      }
+      if (
         tag.includes('brass') ||
         tag.includes('copper') ||
-        tag.includes('gold') ||
-        tag.includes('pin') ||
+        tag.includes('trim') ||
         tag.includes('plug') ||
+        tag.includes('dome') ||
+        tag.includes('rib') ||
         tag.includes('ring') ||
-        tag.includes('clasp') ||
-        tag.includes('slit') ||
         tag.includes('foot') ||
-        tag.includes('cone_foot');
-
-      if (isAcousticSoft) {
-        const hex = srcMat?.color ? srcMat.color.getHexString() : '1b1c1f';
-        const hasWeave =
-          tag.includes('weave') || tag.includes('grille') || tag.includes('strap');
-        const key = `${hex}_${hasWeave ? 'w' : 's'}`;
-        let dm = darkMatsByKey.get(key);
-        if (!dm) {
-          dm = srcMat.clone();
-          if (dm.emissiveIntensity && dm.emissiveIntensity > 0.14) {
-            dm.emissiveIntensity = 0.08;
-          }
-          if (hasWeave) {
-            dm.normalMap = textures.fabricNormal;
-            dm.normalScale = new THREE.Vector2(0.35, 0.35);
-          }
-          dm.roughness = Math.max(0.68, dm.roughness);
-          dm.envMapIntensity = 0.45;
-          darkMatsByKey.set(key, dm);
-        }
-        return dm;
-      }
-
-      if (isHardwareAccent) {
-        return accentMat;
-      }
-
-      if (
-        tag.includes('chassis') ||
-        tag.includes('body') ||
-        tag.includes('frame') ||
-        tag.includes('enclosure') ||
-        tag.includes('shell') ||
-        tag.includes('housing') ||
-        tag.includes('top') ||
-        tag.includes('cap') ||
-        (srcMat?.metalness ?? 0) >= 0.5
+        tag.includes('handle')
       ) {
-        return chassisMat;
+        return trim;
       }
 
-      const fallbackKey = srcMat?.uuid ?? 'default';
-      let fm = darkMatsByKey.get(fallbackKey);
-      if (!fm) {
-        fm = srcMat.clone();
-        if (fm.emissiveIntensity && fm.emissiveIntensity > 0.14) {
-          fm.emissiveIntensity = 0.08;
-        }
-        darkMatsByKey.set(fallbackKey, fm);
-      }
-      return fm;
+      return chassis;
     });
 
     return {
       clonedScene: merged,
-      chassisMaterials: [chassisMat],
-      accentMaterials: [accentMat],
+      chassisMat: chassis,
+      baffleMat: baffle,
+      trimMat: trim,
     };
-  }, [gltf.scene, textures.fabricNormal]);
+  }, [gltf.scene, placement.productId, textures]);
 
-  // Apply verified finish palette immediately whenever selectedFinish changes
   useEffect(() => {
     const swatch = FINISH_SWATCHES[selectedFinish] ?? FINISH_SWATCHES.carbon;
-    chassisMaterials.forEach((mat) => {
-      mat.color.set(swatch.chassisHex);
-      mat.roughness = swatch.roughness;
-      mat.metalness = swatch.metalness;
-      mat.needsUpdate = true;
-    });
-    accentMaterials.forEach((mat) => {
-      mat.color.set(swatch.accentHex);
-      mat.roughness = 0.24;
-      mat.metalness = 0.92;
-      mat.needsUpdate = true;
-    });
-  }, [selectedFinish, chassisMaterials, accentMaterials]);
+    chassisMat.color.set(swatch.chassisHex);
+    chassisMat.roughness = swatch.roughness;
+    chassisMat.metalness = swatch.metalness;
+    chassisMat.needsUpdate = true;
+
+    baffleMat.color.set(swatch.baffleHex);
+    baffleMat.needsUpdate = true;
+
+    trimMat.color.set(swatch.trimHex);
+    trimMat.needsUpdate = true;
+  }, [selectedFinish, chassisMat, baffleMat, trimMat]);
 
   useEffect(() => {
     if (!hovered) return;
@@ -166,7 +190,9 @@ export function InstalledProductActor({
     };
   }, [hovered]);
 
-  // Stage C (0.46 -> 0.89): Individual curated installation trajectory + Phase 8 360° turntable rotation
+  // Pivot-centered rotation wrapper so X/Y/Z sculptural rotation pivots cleanly around the product's visual center!
+  const centerY = placement.centerHeightOffset / placement.scale;
+
   useFrame((_, delta) => {
     const p = liveTimeline.assemblyProgress;
     const [wStart, wEnd] = placement.assemblyWindow;
@@ -174,37 +200,65 @@ export function InstalledProductActor({
     const inv = 1 - t;
 
     if (outerGroupRef.current) {
-      // Smooth curved arc glide into final residential resting coordinates
-      const arcLift = Math.sin(t * Math.PI) * 0.08 * inv;
+      outerGroupRef.current.visible = p >= wStart - 0.02;
+      // Deliberate physical arc + subtle contact compression settle on arrival
+      const arcLift = Math.sin(t * Math.PI) * 0.14 * inv;
+      const contactSettle = t > 0.85 ? -Math.sin(((t - 0.85) / 0.15) * Math.PI) * 0.005 : 0;
+
       outerGroupRef.current.position.set(
         placement.position[0] + placement.assemblyOffset[0] * inv,
-        placement.position[1] + placement.assemblyOffset[1] * inv + arcLift,
+        placement.position[1] + placement.assemblyOffset[1] * inv + arcLift + contactSettle,
         placement.position[2] + placement.assemblyOffset[2] * inv
       );
-
-      // Subtle visibility scale-in at trajectory start so objects don't sit frozen mid-air before Stage C
-      const visibilityScale = p < wStart - 0.05 ? 0.0001 : 0.86 + 0.14 * t;
-      outerGroupRef.current.scale.setScalar(placement.scale * visibilityScale);
+      outerGroupRef.current.scale.setScalar(placement.scale * (0.92 + 0.08 * t));
     }
 
-    // Contact shadow grounds progressively as product approaches surface
     if (shadowRef.current) {
       const mat = shadowRef.current.material as THREE.MeshBasicMaterial;
-      mat.opacity = t * 0.68;
-      shadowRef.current.scale.setScalar(0.65 + 0.35 * t);
+      mat.opacity = t * 0.66;
+      shadowRef.current.scale.setScalar(0.55 + 0.45 * t);
     }
 
-    // Smoothly damp 360° inspection rotation only when this product is the active focused stop
-    if (spinGroupRef.current) {
-      const isFocused = liveTimeline.activeStopIndex === placement.stopIndex;
-      const desiredYaw =
-        placement.rotation[1] + (isFocused ? liveTimeline.targetYawOffset : 0);
-      const damp = 1 - Math.exp(-delta * 10);
-      spinGroupRef.current.rotation.y = THREE.MathUtils.lerp(
-        spinGroupRef.current.rotation.y,
-        desiredYaw,
-        damp
+    // Sculptural 20%/60%/20% 360-degree rotation + subtle X depth + subtle Z slant + manual drag override
+    // Driven directly by smoothedScroll's chapterLocalU so 3D pose & camera are 100% frame-accurate!
+    if (sculptGroupRef.current) {
+      const manualDamp = 1 - Math.exp(-delta * 10.5);
+      liveTimeline.manualYawOffset = THREE.MathUtils.lerp(
+        liveTimeline.manualYawOffset,
+        liveTimeline.targetManualYawOffset,
+        manualDamp
       );
+
+      let desiredYaw = placement.rotation[1] + placement.assemblyRotY * inv;
+      let desiredPitchX = placement.rotation[0];
+      let desiredSlantZ = placement.rotation[2];
+
+      if (p >= 1 && liveTimeline.activeStopIndex === placement.stopIndex) {
+        const localU = liveTimeline.chapterLocalU;
+        const choreoR = Math.max(0, Math.min(1, (localU - 0.16) / 0.56));
+        const exitFade = 1 - Math.max(0, Math.min(1, (localU - 0.88) / 0.12));
+
+        const pose = evalSculpturalChoreography(
+          choreoR,
+          placement.rotationDirection,
+          placement.sculpturalRestYaw,
+          placement.maxPitchX,
+          placement.maxSlantZ,
+          placement.inspectionZoomDepth
+        );
+
+        desiredYaw =
+          placement.rotation[1] +
+          pose.yaw * exitFade +
+          liveTimeline.manualYawOffset;
+        desiredPitchX =
+          placement.rotation[0] +
+          pose.pitchX * exitFade +
+          liveTimeline.manualPitchOffset * 0.45;
+        desiredSlantZ = placement.rotation[2] + pose.slantZ * exitFade;
+      }
+
+      sculptGroupRef.current.rotation.set(desiredPitchX, desiredYaw, desiredSlantZ);
     }
   });
 
@@ -218,7 +272,6 @@ export function InstalledProductActor({
 
   return (
     <group name={`installed-product-${placement.productId}`}>
-      {/* Grounded surface contact shadow at exact resting surface height */}
       <mesh
         ref={shadowRef}
         position={[
@@ -232,14 +285,13 @@ export function InstalledProductActor({
         <meshBasicMaterial
           map={textures.contactShadowDisc}
           transparent
-          opacity={0.68}
+          opacity={0.66}
           depthWrite={false}
           polygonOffset
           polygonOffsetFactor={-2}
         />
       </mesh>
 
-      {/* Moving product actor */}
       <group
         ref={outerGroupRef}
         position={placement.position}
@@ -251,11 +303,16 @@ export function InstalledProductActor({
         }}
         onPointerOut={() => setHovered(false)}
       >
-        <group
-          ref={spinGroupRef}
-          rotation={[placement.rotation[0], placement.rotation[1], placement.rotation[2]]}
-        >
-          <primitive object={clonedScene} />
+        {/* Pivot at visual center height so subtle X/Z sculptural inclination never lifts base unnaturally */}
+        <group position={[0, centerY, 0]}>
+          <group
+            ref={sculptGroupRef}
+            rotation={[placement.rotation[0], placement.rotation[1], placement.rotation[2]]}
+          >
+            <group position={[0, -centerY, 0]}>
+              <primitive object={clonedScene} />
+            </group>
+          </group>
         </group>
       </group>
     </group>

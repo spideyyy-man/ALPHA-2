@@ -1,119 +1,167 @@
 import { useSyncExternalStore } from 'react';
 import { installationSound } from '../../audio/installationSound';
+import { ROOM_PRODUCT_PLACEMENTS } from '../../catalog/products';
 
-export type ExperiencePhase = 'opening' | 'assembling' | 'ready';
-export type InspectionAnglePreset = 'room' | 'front' | 'craft' | 'rear';
+export type ExperiencePhase = 'arrival' | 'opening' | 'assembling' | 'ready';
 
-export interface StopWindow {
+export interface ChapterWindow {
   stopIndex: number;
   productId: string;
-  enter: number;
-  dwellStart: number;
+  start: number;
+  approachEnd: number;
+  choreoEnd: number;
   dwellEnd: number;
-  exit: number;
+  end: number;
 }
 
 export const CAMPAIGN_LINE = 'HEAR THE UNSEEN.';
+export const SECONDARY_OPENING_LINE = 'A ROOM. A SOUND. A NEW PERSPECTIVE.';
 
 /**
- * Scroll journey windows along normalized [0..1] homepage scroll.
- * Designed so each of the 5 room products gets a generous, calm dwell plateau
- * where the camera holds steady on the Left and the editorial sheet is crisp on the Right.
+ * Five continuous scroll chapters across normalized homepage scroll [0..1]:
+ * - [0.000 .. 0.055]: Completed architectural room hold + subtle "Scroll to explore"
+ * - [0.055 .. 0.930]: Five continuous product journeys (0.175 normalized span each)
+ * - [0.930 .. 1.000]: Wide architectural return & brand finale
  */
-export const STOP_WINDOWS: StopWindow[] = [
-  {
-    stopIndex: 0,
-    productId: 'alpha-monolith-01',
-    enter: 0.07,
-    dwellStart: 0.11,
-    dwellEnd: 0.23,
-    exit: 0.26,
-  },
-  {
-    stopIndex: 1,
-    productId: 'alpha-arc-atmos',
-    enter: 0.25,
-    dwellStart: 0.29,
-    dwellEnd: 0.41,
-    exit: 0.44,
-  },
-  {
-    stopIndex: 2,
-    productId: 'alpha-terra-sub',
-    enter: 0.43,
-    dwellStart: 0.47,
-    dwellEnd: 0.59,
-    exit: 0.62,
-  },
-  {
-    stopIndex: 3,
-    productId: 'alpha-nomad-pro',
-    enter: 0.61,
-    dwellStart: 0.65,
-    dwellEnd: 0.76,
-    exit: 0.79,
-  },
-  {
-    stopIndex: 4,
-    productId: 'alpha-iso-dock',
-    enter: 0.78,
-    dwellStart: 0.81,
-    dwellEnd: 0.90,
-    exit: 0.93,
-  },
-];
+export const CHAPTER_WINDOWS: ChapterWindow[] = ROOM_PRODUCT_PLACEMENTS.map((p, idx) => {
+  const span = 0.175;
+  const start = 0.055 + idx * span;
+  return {
+    stopIndex: idx,
+    productId: p.productId,
+    start,
+    approachEnd: start + span * 0.24,
+    choreoEnd: start + span * 0.70,
+    dwellEnd: start + span * 0.88,
+    end: start + span,
+  };
+});
+
+export interface ProductSculpturalPose {
+  yaw: number;
+  pitchX: number;
+  slantZ: number;
+  zoomPulse: number;
+}
+
+/**
+ * Non-linear 20% / 60% / 20% sculptural 360-degree rotation & short inspection zoom curve:
+ * - First 20% (r in 0.00..0.20): Confident, relatively quick reveal (covers 38% of total angle).
+ * - Middle 60% (r in 0.20..0.80): Slower, deliberate inspection (38% -> 86%) with subtle X-axis
+ *   depth variation, small Z-axis sculptural inclination, and a brief purposeful detail zoom.
+ * - Final 20% (r in 0.80..1.00): Controlled quintic deceleration into the curated three-quarter view.
+ */
+export function evalSculpturalChoreography(
+  rRaw: number,
+  direction: 1 | -1,
+  sculpturalRestYaw: number,
+  maxPitchX: number,
+  maxSlantZ: number,
+  inspectionZoomDepth: number
+): ProductSculpturalPose {
+  const r = Math.max(0, Math.min(1, rRaw));
+  const totalYaw = direction * Math.PI * 2 + sculpturalRestYaw;
+
+  let progressYaw = 0;
+  if (r <= 0.20) {
+    // Smooth cubic accelerate-into-cruise reaching 0.38 at r = 0.20 (slope matching = 0.80)
+    const u = r / 0.20;
+    // Hermite p(0)=0, p(1)=0.38, m0=0.0, m1=0.16 (so dr slope = 0.16 / 0.20 = 0.80!)
+    const u2 = u * u;
+    const u3 = u2 * u;
+    progressYaw = (2 * u3 - 3 * u2 + 1) * 0 + (u3 - 2 * u2 + u) * 0 + (-2 * u3 + 3 * u2) * 0.38 + (u3 - u2) * 0.16;
+  } else if (r <= 0.80) {
+    // Steady slow luxury inspection across middle 60% (slope = 0.48 / 0.60 = 0.80)
+    const u = (r - 0.20) / 0.60;
+    progressYaw = 0.38 + u * 0.48;
+  } else {
+    // Controlled deceleration from 0.86 -> 1.00 across final 20% (matching entry slope 0.80 -> exit slope 0)
+    const u = (r - 0.80) / 0.20;
+    const u2 = u * u;
+    const u3 = u2 * u;
+    const h00 = 2 * u3 - 3 * u2 + 1;
+    const h10 = u3 - 2 * u2 + u;
+    const h01 = -2 * u3 + 3 * u2;
+    progressYaw = h00 * 0.86 + h10 * 0.16 + h01 * 1.0;
+  }
+
+  // Subtle X-axis depth reveal & small sculptural Z-axis slant peaking smoothly in middle 60%
+  let bellXZ = 0;
+  if (r > 0.08 && r < 0.92) {
+    const w = (r - 0.08) / 0.84;
+    const s = Math.sin(Math.PI * w);
+    bellXZ = s * s;
+  }
+
+  // Short purposeful inspection zoom (active briefly inside r in [0.34 .. 0.68], much shorter than camera journey)
+  let zoomPulse = 0;
+  if (r > 0.34 && r < 0.68) {
+    const zw = (r - 0.34) / 0.34;
+    const zs = Math.sin(Math.PI * zw);
+    zoomPulse = zs * zs * inspectionZoomDepth;
+  }
+
+  return {
+    yaw: progressYaw * totalYaw,
+    pitchX: bellXZ * maxPitchX,
+    slantZ: bellXZ * maxSlantZ * direction,
+    zoomPulse,
+  };
+}
 
 export interface TimelineSnapshot {
   phase: ExperiencePhase;
   typedCount: number;
-  openingFade: number;
+  showSecondaryLine: boolean;
+  openingRetract: number;
   assemblyProgress: number;
   scrollProgress: number;
   activeStopIndex: number;
+  chapterLocalU: number;
+  infoGatherProgress: number;
+  infoExitProgress: number;
   isClosingSection: boolean;
-  isInspecting: boolean;
-  activeAnglePreset: InspectionAnglePreset;
-  yawOffset: number;
-  pitchOffset: number;
-  zoomFactor: number;
+  hasInteractedWithProduct: boolean;
+  isManualInspect: boolean;
 }
 
-/**
- * High-frequency mutable state read directly inside R3F useFrame() at 60fps
- * without triggering React component re-renders on every animation frame.
- */
 export const liveTimeline = {
-  phase: 'opening' as ExperiencePhase,
+  phase: 'arrival' as ExperiencePhase,
   typedCount: 0,
-  openingFade: 1,
+  showSecondaryLine: false,
+  openingRetract: 0,
   assemblyProgress: 0,
   scrollProgress: 0,
   smoothedScroll: 0,
   activeStopIndex: -1,
+  chapterLocalU: 0,
+  infoGatherProgress: 0,
+  infoExitProgress: 0,
   isClosingSection: false,
-  isInspecting: false,
-  activeAnglePreset: 'room' as InspectionAnglePreset,
-  yawOffset: 0,
-  targetYawOffset: 0,
-  pitchOffset: 0,
-  targetPitchOffset: 0,
-  zoomFactor: 1,
-  targetZoomFactor: 1,
+  hasInteractedWithProduct: false,
+  isManualInspect: false,
+  manualYawOffset: 0,
+  targetManualYawOffset: 0,
+  manualPitchOffset: 0,
+  targetManualPitchOffset: 0,
+  manualZoomFactor: 1,
+  targetManualZoomFactor: 1,
 };
 
 let snapshot: TimelineSnapshot = {
-  phase: 'opening',
+  phase: 'arrival',
   typedCount: 0,
-  openingFade: 1,
+  showSecondaryLine: false,
+  openingRetract: 0,
   assemblyProgress: 0,
   scrollProgress: 0,
   activeStopIndex: -1,
+  chapterLocalU: 0,
+  infoGatherProgress: 0,
+  infoExitProgress: 0,
   isClosingSection: false,
-  isInspecting: false,
-  activeAnglePreset: 'room',
-  yawOffset: 0,
-  pitchOffset: 0,
-  zoomFactor: 1,
+  hasInteractedWithProduct: false,
+  isManualInspect: false,
 };
 
 const listeners = new Set<() => void>();
@@ -134,17 +182,22 @@ function notifySnapshot(): void {
   snapshot = {
     phase: liveTimeline.phase,
     typedCount: liveTimeline.typedCount,
-    openingFade: Number(liveTimeline.openingFade.toFixed(2)),
+    showSecondaryLine: liveTimeline.showSecondaryLine,
+    openingRetract: Number(liveTimeline.openingRetract.toFixed(2)),
     assemblyProgress: Number(liveTimeline.assemblyProgress.toFixed(2)),
     scrollProgress: Number(liveTimeline.scrollProgress.toFixed(3)),
     activeStopIndex: liveTimeline.activeStopIndex,
+    chapterLocalU: Number(liveTimeline.chapterLocalU.toFixed(3)),
+    infoGatherProgress: Number(liveTimeline.infoGatherProgress.toFixed(2)),
+    infoExitProgress: Number(liveTimeline.infoExitProgress.toFixed(2)),
     isClosingSection: liveTimeline.isClosingSection,
-    isInspecting: liveTimeline.isInspecting,
-    activeAnglePreset: liveTimeline.activeAnglePreset,
-    yawOffset: Number(liveTimeline.targetYawOffset.toFixed(2)),
-    pitchOffset: Number(liveTimeline.targetPitchOffset.toFixed(2)),
-    zoomFactor: Number(liveTimeline.targetZoomFactor.toFixed(2)),
+    hasInteractedWithProduct: liveTimeline.hasInteractedWithProduct,
+    isManualInspect: liveTimeline.isManualInspect,
   };
+  if (typeof window !== 'undefined') {
+    (window as unknown as { __ALPHA2_ASSEMBLY_PROGRESS__?: number }).__ALPHA2_ASSEMBLY_PROGRESS__ =
+      liveTimeline.assemblyProgress;
+  }
   listeners.forEach((fn) => fn());
 }
 
@@ -155,28 +208,24 @@ function fireSoundOnce(id: string, fn: () => void): void {
 }
 
 function evaluateAssemblySoundCues(p: number): void {
-  // Stage A: Architectural shell locks
-  if (p >= 0.04) fireSoundOnce('arch-floor', () => installationSound.triggerArchitecturalLock(0.0, 68));
-  if (p >= 0.16) fireSoundOnce('arch-walls', () => installationSound.triggerArchitecturalLock(-0.35, 78));
-  if (p >= 0.28) fireSoundOnce('arch-window', () => installationSound.triggerArchitecturalLock(-0.65, 92));
+  if (p >= 0.03) fireSoundOnce('arch-floor', () => installationSound.triggerArchitecturalLock(0.0, 68));
+  if (p >= 0.14) fireSoundOnce('arch-walls', () => installationSound.triggerArchitecturalLock(-0.35, 78));
+  if (p >= 0.25) fireSoundOnce('arch-window', () => installationSound.triggerArchitecturalLock(-0.65, 92));
 
-  // Stage B: Furniture installation
-  if (p >= 0.26) fireSoundOnce('furn-console', () => installationSound.triggerFurnitureSettle(1.25, 0.05));
-  if (p >= 0.36) fireSoundOnce('furn-sofa', () => installationSound.triggerFurnitureSettle(1.35, 0.15));
-  if (p >= 0.45) fireSoundOnce('furn-tables', () => installationSound.triggerFurnitureSettle(0.95, -0.2));
+  if (p >= 0.24) fireSoundOnce('furn-console', () => installationSound.triggerFurnitureSettle(1.25, 0.05));
+  if (p >= 0.34) fireSoundOnce('furn-sofa', () => installationSound.triggerFurnitureSettle(1.35, 0.15));
+  if (p >= 0.44) fireSoundOnce('furn-tables', () => installationSound.triggerFurnitureSettle(0.95, -0.2));
 
-  // Stage C: 5 ALPHA products glide & land
-  if (p >= 0.47) fireSoundOnce('glide-monolith', () => installationSound.triggerProductGlide(-0.55, 340));
-  if (p >= 0.56) fireSoundOnce('glide-arc', () => installationSound.triggerProductGlide(0.0, 410));
-  if (p >= 0.65) fireSoundOnce('glide-nomad', () => installationSound.triggerProductGlide(-0.15, 470));
+  if (p >= 0.46) fireSoundOnce('glide-monolith', () => installationSound.triggerProductGlide(-0.55, 340));
+  if (p >= 0.55) fireSoundOnce('glide-arc', () => installationSound.triggerProductGlide(0.0, 410));
+  if (p >= 0.64) fireSoundOnce('glide-nomad', () => installationSound.triggerProductGlide(-0.15, 470));
 
-  if (p >= 0.77) fireSoundOnce('land-monolith', () => installationSound.triggerProductLand(4.6, -0.55));
-  if (p >= 0.81) fireSoundOnce('land-arc', () => installationSound.triggerProductLand(5.4, 0.0));
-  if (p >= 0.84) fireSoundOnce('land-sub', () => installationSound.triggerProductLand(13.2, 0.48));
-  if (p >= 0.86) fireSoundOnce('land-nomad', () => installationSound.triggerProductLand(1.15, -0.12));
-  if (p >= 0.88) fireSoundOnce('land-dock', () => installationSound.triggerProductLand(0.62, 0.45));
+  if (p >= 0.78) fireSoundOnce('land-monolith', () => installationSound.triggerProductLand(4.6, -0.55));
+  if (p >= 0.82) fireSoundOnce('land-arc', () => installationSound.triggerProductLand(5.4, 0.0));
+  if (p >= 0.85) fireSoundOnce('land-sub', () => installationSound.triggerProductLand(13.2, 0.48));
+  if (p >= 0.87) fireSoundOnce('land-nomad', () => installationSound.triggerProductLand(1.15, -0.12));
+  if (p >= 0.89) fireSoundOnce('land-dock', () => installationSound.triggerProductLand(0.62, 0.45));
 
-  // Stage D: Warm room activation
   if (p >= 0.94) fireSoundOnce('room-activate', () => installationSound.triggerRoomActivation());
 }
 
@@ -187,72 +236,101 @@ export function startIntroAndAssembly(skipImmediately = false): void {
   }
   firedSoundCues.clear();
 
+  if (typeof window !== 'undefined') {
+    const freezeParam = new URLSearchParams(window.location.search).get('freezeAssembly');
+    if (freezeParam !== null) {
+      const frozen = Math.max(0, Math.min(1, Number(freezeParam)));
+      liveTimeline.phase = 'assembling';
+      liveTimeline.typedCount = CAMPAIGN_LINE.length;
+      liveTimeline.showSecondaryLine = false;
+      liveTimeline.openingRetract = 1;
+      liveTimeline.assemblyProgress = frozen;
+      notifySnapshot();
+      return;
+    }
+  }
+
   if (skipImmediately) {
     liveTimeline.phase = 'ready';
     liveTimeline.typedCount = CAMPAIGN_LINE.length;
-    liveTimeline.openingFade = 0;
+    liveTimeline.showSecondaryLine = false;
+    liveTimeline.openingRetract = 1;
     liveTimeline.assemblyProgress = 1;
     notifySnapshot();
     return;
   }
 
-  liveTimeline.phase = 'opening';
+  // Stage 00: Almost-black architectural arrival (no navbar, no cards)
+  liveTimeline.phase = 'arrival';
   liveTimeline.typedCount = 0;
-  liveTimeline.openingFade = 1;
+  liveTimeline.showSecondaryLine = false;
+  liveTimeline.openingRetract = 0;
   liveTimeline.assemblyProgress = 0;
   sequenceStartMs = performance.now();
   assemblyAnchorMs = null;
   notifySnapshot();
 
-  // Timeline choreography:
-  // 1. Character-by-character "HEAR THE UNSEEN." begins immediately (~1.45s).
-  // 2. Once typing finishes AND the 3D Listening Room assets have mounted inside Suspense,
-  //    the architectural threshold parts smoothly into the 5.4s 4-stage parallel assembly!
-  const TYPE_START_MS = 160;
-  const MS_PER_CHAR = 76;
-  const MIN_TYPING_DONE_MS = TYPE_START_MS + CAMPAIGN_LINE.length * MS_PER_CHAR + 420;
-  const FADE_DURATION_MS = 900;
-  const ASSEMBLY_DURATION_MS = 5400;
+  // Stage 00 -> Stage 01 -> Part 3 Visible Parallel Room Assembly:
+  // 0.00s - 0.45s: Stage 00 quiet dark architectural threshold
+  // 0.45s - 1.85s: Stage 01 character-by-character "HEAR THE UNSEEN."
+  // 1.95s - 2.95s: Emotional hold + subtle "A ROOM. A SOUND. A NEW PERSPECTIVE."
+  // 2.95s - 3.60s: Masked typographic retraction -> UNOBSTRUCTED 3D VIEWPORT!
+  // 3.10s - 8.60s: Full 5.5s visible parallel architecture + furniture + ALPHA product assembly!
+  const TYPE_START_MS = 450;
+  const MS_PER_CHAR = 82;
+  const SECONDARY_LINE_MS = TYPE_START_MS + CAMPAIGN_LINE.length * MS_PER_CHAR + 220;
+  const READY_FOR_ASSEMBLY_MS = SECONDARY_LINE_MS + 900;
+  const RETRACT_DURATION_MS = 680;
+  const ASSEMBLY_DURATION_MS = 5500;
 
-  let lastNotifiedChar = -1;
-  let lastNotifiedTenth = -1;
+  let lastChar = -1;
+  let lastBucket = -1;
+  let lastSec = false;
 
   const tick = (now: number) => {
     const elapsed = now - sequenceStartMs;
 
-    // 1. Character-by-character campaign line
+    if (elapsed >= TYPE_START_MS && liveTimeline.phase === 'arrival') {
+      liveTimeline.phase = 'opening';
+    }
+
     const rawChars = Math.floor(Math.max(0, elapsed - TYPE_START_MS) / MS_PER_CHAR);
     const nextChars = Math.min(CAMPAIGN_LINE.length, rawChars);
     if (nextChars !== liveTimeline.typedCount) {
       liveTimeline.typedCount = nextChars;
       if (nextChars > 0 && nextChars <= CAMPAIGN_LINE.length) {
-        installationSound.triggerUiTick(520 + nextChars * 12);
+        installationSound.triggerUiTick(480 + nextChars * 10);
       }
     }
 
-    // 2. Begin veil fade & 4-stage parallel assembly only after typing completes AND 3D room is mounted (with 6s safety cap)
-    const canBeginAssembly =
-      elapsed >= MIN_TYPING_DONE_MS && (roomSceneMounted || elapsed >= 6500);
+    if (elapsed >= SECONDARY_LINE_MS && !liveTimeline.showSecondaryLine) {
+      liveTimeline.showSecondaryLine = true;
+    }
 
-    if (canBeginAssembly && assemblyAnchorMs === null) {
+    const canStartAssembly =
+      elapsed >= READY_FOR_ASSEMBLY_MS && (roomSceneMounted || elapsed >= 6800);
+
+    if (canStartAssembly && assemblyAnchorMs === null) {
       assemblyAnchorMs = now;
     }
 
     if (assemblyAnchorMs !== null) {
       const asmElapsed = now - assemblyAnchorMs;
-      const f = Math.min(1, asmElapsed / FADE_DURATION_MS);
-      liveTimeline.openingFade = 1 - f * f * (3 - 2 * f);
-      if (liveTimeline.phase === 'opening' && f > 0.12) {
+      const retractRaw = Math.min(1, asmElapsed / RETRACT_DURATION_MS);
+      liveTimeline.openingRetract = retractRaw * retractRaw * (3 - 2 * retractRaw);
+
+      if (retractRaw > 0.15 && liveTimeline.phase !== 'assembling') {
         liveTimeline.phase = 'assembling';
       }
 
-      const rawP = Math.min(1, asmElapsed / ASSEMBLY_DURATION_MS);
+      // Begin visible room + furniture + product assembly as text retracts so visitor sees 100% of construction!
+      const rawP = Math.min(1, Math.max(0, (asmElapsed - 120) / ASSEMBLY_DURATION_MS));
       liveTimeline.assemblyProgress = rawP;
       evaluateAssemblySoundCues(rawP);
 
       if (rawP >= 1) {
         liveTimeline.assemblyProgress = 1;
-        liveTimeline.openingFade = 0;
+        liveTimeline.openingRetract = 1;
         liveTimeline.phase = 'ready';
         notifySnapshot();
         rafId = null;
@@ -260,10 +338,15 @@ export function startIntroAndAssembly(skipImmediately = false): void {
       }
     }
 
-    const tenth = Math.floor(liveTimeline.assemblyProgress * 20);
-    if (liveTimeline.typedCount !== lastNotifiedChar || tenth !== lastNotifiedTenth) {
-      lastNotifiedChar = liveTimeline.typedCount;
-      lastNotifiedTenth = tenth;
+    const bucket = Math.floor(liveTimeline.assemblyProgress * 25 + liveTimeline.openingRetract * 10);
+    if (
+      liveTimeline.typedCount !== lastChar ||
+      bucket !== lastBucket ||
+      liveTimeline.showSecondaryLine !== lastSec
+    ) {
+      lastChar = liveTimeline.typedCount;
+      lastBucket = bucket;
+      lastSec = liveTimeline.showSecondaryLine;
       notifySnapshot();
     }
 
@@ -277,96 +360,124 @@ export function skipIntroAndCompleteRoom(): void {
   startIntroAndAssembly(true);
 }
 
-export function computeActiveStopFromScroll(s: number): number {
-  for (const w of STOP_WINDOWS) {
-    if (s >= w.enter && s <= w.exit) {
-      return w.stopIndex;
+function clamp01(v: number): number {
+  return Math.max(0, Math.min(1, v));
+}
+
+export function updateChapterMetricsFromScroll(sRaw: number): void {
+  const s = clamp01(sRaw);
+  const prevStop = liveTimeline.activeStopIndex;
+
+  let activeIdx = -1;
+  let localU = 0;
+  let gather = 0;
+  let exit = 0;
+
+  for (const ch of CHAPTER_WINDOWS) {
+    if (s >= ch.start && s < ch.end) {
+      activeIdx = ch.stopIndex;
+      localU = (s - ch.start) / (ch.end - ch.start);
+      // Editorial composition gathers from center once camera approaches product (localU 0.18..0.44)
+      gather = clamp01((localU - 0.18) / 0.26);
+      // Editorial composition disassembles cleanly via masks as user scrolls out (localU 0.85..0.98)
+      exit = clamp01((localU - 0.85) / 0.13);
+      break;
     }
   }
-  return -1;
+
+  const nextClosing = s >= 0.935;
+
+  liveTimeline.scrollProgress = s;
+  liveTimeline.activeStopIndex = activeIdx;
+  liveTimeline.chapterLocalU = localU;
+  liveTimeline.infoGatherProgress = gather;
+  liveTimeline.infoExitProgress = exit;
+  liveTimeline.isClosingSection = nextClosing;
+
+  if (activeIdx !== prevStop) {
+    liveTimeline.isManualInspect = false;
+    liveTimeline.targetManualYawOffset = 0;
+    liveTimeline.targetManualPitchOffset = 0;
+    liveTimeline.targetManualZoomFactor = 1;
+  }
 }
 
 export function setScrollProgress(nextRaw: number): void {
-  const clamped = Math.max(0, Math.min(1, nextRaw));
-  const prevStop = liveTimeline.activeStopIndex;
-  const nextStop = computeActiveStopFromScroll(clamped);
-  const nextClosing = clamped >= 0.925;
-
+  const clamped = clamp01(nextRaw);
+  const jumpDelta = Math.abs(clamped - liveTimeline.scrollProgress);
   liveTimeline.scrollProgress = clamped;
-  liveTimeline.activeStopIndex = nextStop;
-  liveTimeline.isClosingSection = nextClosing;
 
-  // Whenever the user scrolls from one product chapter to another, smoothly release custom orbit offsets
-  // so page scroll is NEVER trapped and every product opens in its hero composition.
-  if (nextStop !== prevStop) {
-    liveTimeline.isInspecting = false;
-    liveTimeline.activeAnglePreset = 'room';
-    liveTimeline.targetYawOffset = 0;
-    liveTimeline.targetPitchOffset = 0;
-    liveTimeline.targetZoomFactor = 1;
+  // Keep continuous wheel/touch scrolling (< 0.09 per event) silky-damped in RoomCameraDirector,
+  // while snapping large programmatic scrollTo jumps (> 0.09) or pre-mount scrolls immediately.
+  if (!roomSceneMounted || jumpDelta > 0.09) {
+    liveTimeline.smoothedScroll = clamped;
+    syncSnapshotFromSmoothedScroll();
   }
+}
+
+/**
+ * Called by RoomCameraDirector inside R3F useFrame() after updating smoothedScroll,
+ * ensuring Camera, 3D Product Choreography, and Right Editorial Card stay in 100% lockstep!
+ */
+export function syncSnapshotFromSmoothedScroll(): void {
+  const prevStop = snapshot.activeStopIndex;
+  const prevGather = snapshot.infoGatherProgress;
+  const prevExit = snapshot.infoExitProgress;
+  const prevClosing = snapshot.isClosingSection;
+
+  updateChapterMetricsFromScroll(liveTimeline.smoothedScroll);
 
   if (
-    nextStop !== snapshot.activeStopIndex ||
-    nextClosing !== snapshot.isClosingSection ||
-    Math.abs(clamped - snapshot.scrollProgress) >= 0.012
+    liveTimeline.activeStopIndex !== prevStop ||
+    liveTimeline.isClosingSection !== prevClosing ||
+    Math.abs(liveTimeline.infoGatherProgress - prevGather) >= 0.025 ||
+    Math.abs(liveTimeline.infoExitProgress - prevExit) >= 0.025 ||
+    Math.abs(liveTimeline.smoothedScroll - snapshot.scrollProgress) >= 0.015
   ) {
-    notifySnapshot();
+    snapshot = {
+      ...snapshot,
+      scrollProgress: Number(liveTimeline.smoothedScroll.toFixed(3)),
+      activeStopIndex: liveTimeline.activeStopIndex,
+      chapterLocalU: Number(liveTimeline.chapterLocalU.toFixed(3)),
+      infoGatherProgress: Number(liveTimeline.infoGatherProgress.toFixed(2)),
+      infoExitProgress: Number(liveTimeline.infoExitProgress.toFixed(2)),
+      isClosingSection: liveTimeline.isClosingSection,
+      isManualInspect: liveTimeline.isManualInspect,
+    };
+    listeners.forEach((fn) => fn());
   }
 }
 
 export function adjustProductOrbit(deltaYaw: number, deltaPitch: number): void {
   if (liveTimeline.activeStopIndex < 0) return;
-  liveTimeline.isInspecting = true;
-  liveTimeline.targetYawOffset += deltaYaw;
-  liveTimeline.targetPitchOffset = Math.max(
-    -0.28,
-    Math.min(0.42, liveTimeline.targetPitchOffset + deltaPitch)
+  liveTimeline.hasInteractedWithProduct = true;
+  liveTimeline.isManualInspect = true;
+  liveTimeline.targetManualYawOffset += deltaYaw;
+  liveTimeline.targetManualPitchOffset = Math.max(
+    -0.26,
+    Math.min(0.36, liveTimeline.targetManualPitchOffset + deltaPitch)
   );
   notifySnapshot();
 }
 
 export function adjustProductZoom(deltaZoom: number): void {
   if (liveTimeline.activeStopIndex < 0) return;
-  liveTimeline.isInspecting = true;
-  liveTimeline.targetZoomFactor = Math.max(
-    0.74,
-    Math.min(1.34, liveTimeline.targetZoomFactor + deltaZoom)
+  liveTimeline.hasInteractedWithProduct = true;
+  liveTimeline.isManualInspect = true;
+  liveTimeline.targetManualZoomFactor = Math.max(
+    0.76,
+    Math.min(1.28, liveTimeline.targetManualZoomFactor + deltaZoom)
   );
   notifySnapshot();
 }
 
-export function applyAnglePreset(preset: InspectionAnglePreset): void {
-  if (liveTimeline.activeStopIndex < 0) return;
-  installationSound.triggerUiTick(690);
-  liveTimeline.activeAnglePreset = preset;
-
-  if (preset === 'room') {
-    liveTimeline.isInspecting = false;
-    liveTimeline.targetYawOffset = 0;
-    liveTimeline.targetPitchOffset = 0;
-    liveTimeline.targetZoomFactor = 1;
-  } else if (preset === 'front') {
-    liveTimeline.isInspecting = true;
-    liveTimeline.targetYawOffset = 0.0;
-    liveTimeline.targetPitchOffset = 0.04;
-    liveTimeline.targetZoomFactor = 0.88;
-  } else if (preset === 'craft') {
-    liveTimeline.isInspecting = true;
-    liveTimeline.targetYawOffset = 0.62;
-    liveTimeline.targetPitchOffset = 0.14;
-    liveTimeline.targetZoomFactor = 0.90;
-  } else if (preset === 'rear') {
-    liveTimeline.isInspecting = true;
-    liveTimeline.targetYawOffset = Math.PI;
-    liveTimeline.targetPitchOffset = 0.06;
-    liveTimeline.targetZoomFactor = 0.90;
-  }
-  notifySnapshot();
-}
-
 export function resetProductInspection(): void {
-  applyAnglePreset('room');
+  installationSound.triggerUiTick(620);
+  liveTimeline.isManualInspect = false;
+  liveTimeline.targetManualYawOffset = 0;
+  liveTimeline.targetManualPitchOffset = 0;
+  liveTimeline.targetManualZoomFactor = 1;
+  notifySnapshot();
 }
 
 export function scrollToStop(stopIndex: number): void {
@@ -374,9 +485,10 @@ export function scrollToStop(stopIndex: number): void {
   if (liveTimeline.phase !== 'ready') {
     skipIntroAndCompleteRoom();
   }
-  const win = STOP_WINDOWS[stopIndex];
-  if (!win) return;
-  const targetNormalized = (win.dwellStart + win.dwellEnd) * 0.5;
+  const ch = CHAPTER_WINDOWS[stopIndex];
+  if (!ch) return;
+  // Scroll directly into the settled sculptural three-quarter dwell plateau (localU = 0.74)
+  const targetNormalized = ch.start + (ch.end - ch.start) * 0.74;
   const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
   window.scrollTo({
     top: targetNormalized * maxScroll,
@@ -391,7 +503,7 @@ export function scrollToClosing(): void {
   }
   const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
   window.scrollTo({
-    top: maxScroll * 0.965,
+    top: maxScroll * 0.975,
     behavior: 'smooth',
   });
 }
@@ -407,12 +519,11 @@ export function useTimelineSnapshot(): TimelineSnapshot {
   );
 }
 
-/** Smooth critically-damped interpolation helper for 4-stage parallel assembly */
+/** Quintic smooth deceleration curve with subtle physical contact weight */
 export function evalStageProgress(masterProgress: number, start: number, end: number): number {
   if (masterProgress <= start) return 0;
   if (masterProgress >= end) return 1;
   const t = (masterProgress - start) / (end - start);
-  // Quintic smooth-out with subtle physical weight
   const inv = 1 - t;
-  return 1 - inv * inv * inv * (1 + 0.6 * t);
+  return 1 - inv * inv * inv * inv * (1 + 0.5 * t);
 }

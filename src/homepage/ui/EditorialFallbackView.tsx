@@ -21,68 +21,54 @@ export function EditorialFallbackView({
   return (
     <main
       data-testid="editorial-fallback-view"
-      className="min-h-screen bg-[#11100f] px-6 pt-28 pb-24 text-[#f2ede4] md:px-12"
+      className="min-h-screen bg-[#111619] px-6 pt-28 pb-24 text-[#F0EEE8] md:px-14"
     >
-      <div className="mx-auto max-w-6xl">
-        <header className="border-b border-white/12 pb-14">
-          <p className="font-telemetry text-[11px] tracking-[0.3em] uppercase text-[#e4c391]">
-            ALPHA — ARCHITECTURAL EDITORIAL EDITION
+      <div className="mx-auto max-w-5xl">
+        <header className="border-b border-[#F0EEE8]/12 pb-14">
+          <p className="text-[13px] tracking-[0.22em] uppercase text-[#84999B]">
+            ALPHA — EDITORIAL EDITION
           </p>
-          <h1 className="font-editorial mt-4 text-5xl leading-[0.98] md:text-7xl">
+          <h1 className="font-editorial mt-4 text-5xl leading-[1.0] md:text-7xl">
             HEAR THE UNSEEN.
           </h1>
-          <p className="mt-5 max-w-2xl text-base leading-relaxed text-[#bfb7aa]">
-            Industrial acoustic objects engineered for residential living. Explore all eight
-            verified ALPHA sound systems, configure machined finishes, and commission directly from
-            this low-power editorial monograph.
+          <p className="mt-5 max-w-xl text-[16px] leading-relaxed text-[#D9D7D0]/85">
+            Architectural sound instruments designed for residential living. Explore each system,
+            inspect material finishes, and review verified acoustic specifications.
           </p>
         </header>
 
-        <div className="mt-12 grid gap-6 md:grid-cols-2">
-          {CATALOG_PRODUCTS.map((product, index) => {
+        <div className="divide-y divide-[#F0EEE8]/10">
+          {CATALOG_PRODUCTS.map((product) => {
             const finish = selectedFinishes[product.id] ?? product.defaultFinish;
             const swatch = FINISH_SWATCHES[finish];
             return (
               <article
                 key={product.id}
-                className="alpha-folio-panel flex flex-col justify-between rounded-3xl p-6 md:p-8"
+                className="grid gap-8 py-12 md:grid-cols-12 md:items-center"
               >
-                <div>
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-telemetry text-[10px] tracking-[0.18em] uppercase text-[#e4c391]">
-                      0{index + 1} · {product.categoryLabel}
-                    </span>
-                    <span className="font-telemetry text-lg font-medium text-[#f2ede4]">
-                      ${product.price.toLocaleString()}
-                    </span>
-                  </div>
-
-                  {/* Stylized architectural finish plaque */}
+                <div className="md:col-span-5">
                   <div
-                    className="mt-4 flex h-36 items-end justify-between rounded-2xl border border-white/10 p-4"
+                    className="flex h-52 flex-col justify-between border border-[#F0EEE8]/10 p-6"
                     style={{
-                      background: `radial-gradient(circle at 28% 30%, ${swatch.chassisHex} 0%, #141311 85%)`,
+                      background: `radial-gradient(circle at 30% 25%, ${swatch.chassisHex} 0%, #111619 88%)`,
                     }}
                   >
-                    <span className="font-telemetry text-[10px] tracking-[0.16em] uppercase text-[#cfc7ba]">
-                      {product.sku}
-                    </span>
-                    <span className="font-telemetry text-[10px] text-[#e4c391]">
-                      {swatch.name}
-                    </span>
+                    <span className="font-spec text-[12px] text-[#84999B]">{product.sku}</span>
+                    <span className="text-[13px] text-[#D9D7D0]">{swatch.name}</span>
                   </div>
+                </div>
 
-                  <h2 className="font-display mt-5 text-2xl font-semibold text-[#f2ede4]">
-                    {product.name}
-                  </h2>
-                  <p className="font-editorial mt-1 text-xl italic text-[#dad1c2]">
+                <div className="md:col-span-7">
+                  <p className="text-[13px] text-[#84999B]">{product.categoryLabel}</p>
+                  <h2 className="mt-1 text-lg font-medium text-[#D9D7D0]">{product.name}</h2>
+                  <p className="font-editorial mt-1 text-3xl text-[#F0EEE8]">
                     {product.editorialHeadline}
                   </p>
-                  <p className="mt-2 text-xs leading-relaxed text-[#b4aba0]">
+                  <p className="mt-3 max-w-[46ch] text-[15px] leading-relaxed text-[#D9D7D0]/85">
                     {product.description}
                   </p>
 
-                  <div className="mt-4 flex items-center gap-2">
+                  <div className="mt-5 flex items-center gap-3">
                     {product.availableFinishes.map((fid) => {
                       const sw = FINISH_SWATCHES[fid];
                       return (
@@ -91,33 +77,36 @@ export function EditorialFallbackView({
                           type="button"
                           onClick={() => onSelectFinish(product.id, fid)}
                           aria-label={`${product.name} in ${sw.name}`}
-                          className={`h-6 w-6 rounded-full border ${
+                          className={`h-4 w-4 rounded-full ${
                             fid === finish
-                              ? 'scale-110 border-[#f2ede4]'
-                              : 'border-white/20 opacity-75'
+                              ? 'scale-125 ring-1 ring-[#F0EEE8] ring-offset-2 ring-offset-[#111619]'
+                              : 'opacity-70'
                           }`}
                           style={{ backgroundColor: sw.chassisHex }}
                         />
                       );
                     })}
                   </div>
-                </div>
 
-                <div className="mt-6 flex items-center gap-2.5 border-t border-white/10 pt-4">
-                  <button
-                    type="button"
-                    onClick={() => onAddToBag(product.id, finish)}
-                    className="flex-1 rounded-full bg-[#f2ede4] py-2.5 text-xs font-semibold tracking-[0.12em] uppercase text-[#11100f] hover:bg-[#e4c391]"
-                  >
-                    Add to Bag — ${product.price.toLocaleString()}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onOpenSpecs(product)}
-                    className="rounded-full border border-white/18 px-4 py-2.5 text-xs text-[#f2ede4] hover:border-white/40"
-                  >
-                    Specs
-                  </button>
+                  <div className="mt-6 flex items-center gap-6">
+                    <span className="font-spec text-lg text-[#F0EEE8]">
+                      ${product.price.toLocaleString()}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onAddToBag(product.id, finish)}
+                      className="bg-[#F0EEE8] px-5 py-2 text-[13px] font-medium text-[#111619]"
+                    >
+                      Reserve
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onOpenSpecs(product)}
+                      className="text-[13px] text-[#D9D7D0] underline-offset-4 hover:underline"
+                    >
+                      Technical sheet
+                    </button>
+                  </div>
                 </div>
               </article>
             );

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Volume2, VolumeX, ShoppingBag, Layers, RotateCcw } from 'lucide-react';
-import { ROOM_PRODUCT_PLACEMENTS } from '../../catalog/products';
-import { QualityTier } from '../../rendering/quality';
+import { X } from 'lucide-react';
+import { ROOM_PRODUCT_PLACEMENTS, PRODUCT_MAP } from '../../catalog/products';
 import { installationSound } from '../../audio/installationSound';
 import {
   scrollToClosing,
@@ -19,8 +18,6 @@ interface HeaderBarProps {
   onOpenDestination: (dest: FutureDestinationId) => void;
   isFallback2D: boolean;
   onToggleFallback2D: () => void;
-  qualityTier: QualityTier;
-  onChangeQuality: (tier: QualityTier) => void;
 }
 
 export function HeaderBar({
@@ -30,11 +27,9 @@ export function HeaderBar({
   onOpenDestination,
   isFallback2D,
   onToggleFallback2D,
-  qualityTier,
-  onChangeQuality,
 }: HeaderBarProps) {
   const [soundEnabled, setSoundEnabled] = useState(() => installationSound.isEnabled());
-  const [showQualityMenu, setShowQualityMenu] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     return installationSound.subscribe(() => {
@@ -42,220 +37,215 @@ export function HeaderBar({
     });
   }, []);
 
-  const isVisible = isFallback2D || timeline.openingFade < 0.85;
+  // Stage 00 & Stage 01 show NO navigation bar; header enters quietly once the room forms
+  const isVisible =
+    isFallback2D ||
+    timeline.phase === 'ready' ||
+    (timeline.phase === 'assembling' && timeline.assemblyProgress > 0.72);
 
   return (
-    <header
-      className={`fixed top-0 left-0 right-0 z-40 transition-opacity duration-700 ${
-        isVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
-      }`}
-    >
-      <div className="mx-auto flex max-w-[1520px] items-center justify-between gap-4 px-5 py-4 md:px-9 md:py-4.5">
-        {/* Brand Identity + Future Architectural Destinations */}
-        <div className="flex shrink-0 items-center gap-6">
+    <>
+      <header
+        className={`fixed top-0 left-0 right-0 z-40 transition-opacity duration-700 ${
+          isVisible ? 'opacity-100' : 'pointer-events-none opacity-0'
+        }`}
+      >
+        <div className="mx-auto flex max-w-[1560px] items-center justify-between px-6 py-6 md:px-12 md:py-7">
+          {/* Minimal ALPHA Brand Identity */}
           <button
             type="button"
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="group flex shrink-0 items-baseline gap-2.5 whitespace-nowrap text-left"
+            className="font-sans-brand text-[15px] font-medium tracking-[0.26em] text-[#F0EEE8] transition-opacity hover:opacity-75"
             aria-label="ALPHA Home"
           >
-            <span className="font-display text-[17px] font-semibold tracking-[0.28em] text-[#f2ede4]">
-              ALPHA
-            </span>
-            <span className="hidden font-telemetry text-[10px] tracking-[0.18em] text-[#9c9386] 2xl:inline">
-              RESIDENCE 02
-            </span>
+            ALPHA
           </button>
 
-          <nav
-            aria-label="Primary navigation"
-            className="hidden items-center gap-5 border-l border-white/10 pl-6 lg:flex"
-          >
-            {(
-              [
-                ['collections', 'Collections'],
-                ['studio', 'Studio'],
-                ['engineering', 'Engineering'],
-                ['story', 'Story'],
-              ] as [FutureDestinationId, string][]
-            ).map(([id, label]) => (
+          {/* Discreet Supporting Controls (No pills, no outlines, no quality numbers) */}
+          <div className="flex items-center gap-7 text-[13px] font-normal text-[#D9D7D0]">
+            {!isFallback2D && (
               <button
-                key={id}
                 type="button"
-                onClick={() => onOpenDestination(id)}
-                className="whitespace-nowrap text-[11px] font-medium tracking-[0.14em] uppercase text-[#b8afa2] transition-colors hover:text-[#f2ede4]"
+                data-testid="sound-toggle"
+                onClick={() => installationSound.toggle()}
+                aria-pressed={soundEnabled}
+                aria-label={soundEnabled ? 'Mute sound' : 'Enable sound'}
+                className="flex items-center gap-2 transition-colors hover:text-[#F0EEE8]"
               >
-                {label}
+                <span className="flex items-end gap-[2px] h-3" aria-hidden="true">
+                  <span
+                    className={`w-[1.5px] bg-current transition-all duration-300 ${
+                      soundEnabled ? 'h-2.5 text-[#84999B]' : 'h-1 opacity-45'
+                    }`}
+                  />
+                  <span
+                    className={`w-[1.5px] bg-current transition-all duration-300 ${
+                      soundEnabled ? 'h-3 text-[#84999B]' : 'h-1 opacity-45'
+                    }`}
+                  />
+                  <span
+                    className={`w-[1.5px] bg-current transition-all duration-300 ${
+                      soundEnabled ? 'h-1.5 text-[#84999B]' : 'h-1 opacity-45'
+                    }`}
+                  />
+                </span>
+                <span>{soundEnabled ? 'Sound on' : 'Sound'}</span>
               </button>
-            ))}
-          </nav>
-        </div>
+            )}
 
-        {/* Center Compact Room Index (Desktop, single-line without wrapping) */}
-        {!isFallback2D && timeline.phase === 'ready' && (
-          <div
-            aria-label="Listening room systems"
-            className="hidden items-center gap-0.5 rounded-full border border-white/10 bg-[#151412]/82 px-1.5 py-1 backdrop-blur-md xl:flex"
-          >
-            {ROOM_PRODUCT_PLACEMENTS.map((stop) => {
-              const active = timeline.activeStopIndex === stop.stopIndex;
-              const shortLabel =
-                stop.productId === 'alpha-monolith-01'
-                  ? 'Monolith'
-                  : stop.productId === 'alpha-arc-atmos'
-                    ? 'Arc Bar'
-                    : stop.productId === 'alpha-terra-sub'
-                      ? 'Terra Sub'
-                      : stop.productId === 'alpha-nomad-pro'
-                        ? 'Nomad'
-                        : 'Iso-Dock';
-              return (
-                <button
-                  key={stop.productId}
-                  type="button"
-                  onClick={() => scrollToStop(stop.stopIndex)}
-                  className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] tracking-[0.04em] transition-all ${
-                    active
-                      ? 'bg-[#f2ede4] font-medium text-[#11100f]'
-                      : 'text-[#a9a093] hover:text-[#f2ede4]'
-                  }`}
-                >
-                  <span className="font-telemetry mr-1 text-[10px] opacity-70">
-                    0{stop.stopIndex + 1}
-                  </span>
-                  {shortLabel}
-                </button>
-              );
-            })}
+            {bagCount > 0 && (
+              <button
+                type="button"
+                data-testid="bag-button"
+                onClick={onOpenBag}
+                className="transition-colors hover:text-[#F0EEE8]"
+              >
+                Selection ({bagCount})
+              </button>
+            )}
+
             <button
               type="button"
-              onClick={() => scrollToClosing()}
-              className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] tracking-[0.04em] transition-all ${
-                timeline.isClosingSection
-                  ? 'bg-[#f2ede4] font-medium text-[#11100f]'
-                  : 'text-[#a9a093] hover:text-[#f2ede4]'
-              }`}
+              data-testid="menu-toggle"
+              onClick={() => setMenuOpen(true)}
+              className="transition-colors hover:text-[#F0EEE8]"
             >
-              Catalog
+              Menu
             </button>
           </div>
-        )}
+        </div>
+      </header>
 
-        {/* Right Controls: Sound, View/Quality, Residence Bag */}
-        <div className="flex items-center gap-2.5">
-          {!isFallback2D && (
-            <button
-              type="button"
-              data-testid="sound-toggle"
-              onClick={() => installationSound.toggle()}
-              className={`flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-[11px] tracking-[0.1em] uppercase transition-all backdrop-blur-md ${
-                soundEnabled
-                  ? 'border-[#e4c391]/50 bg-[#e4c391]/15 text-[#f2ede4]'
-                  : 'border-white/12 bg-[#161513]/80 text-[#b4aba0] hover:border-white/25 hover:text-[#f2ede4]'
-              }`}
-              aria-pressed={soundEnabled}
-              aria-label={soundEnabled ? 'Mute room sound' : 'Enable room sound'}
-            >
-              {soundEnabled ? (
-                <Volume2 className="h-3.5 w-3.5 text-[#e4c391]" />
-              ) : (
-                <VolumeX className="h-3.5 w-3.5" />
-              )}
-              <span className="hidden sm:inline">{soundEnabled ? 'Sound On' : 'Muted'}</span>
-            </button>
-          )}
+      {/* Whisper-minimal 1px scroll orientation line on far right edge */}
+      {!isFallback2D && timeline.phase === 'ready' && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed right-5 top-1/2 z-30 hidden h-28 w-px -translate-y-1/2 bg-[#F0EEE8]/10 md:block"
+        >
+          <div
+            className="w-full bg-[#84999B] transition-all duration-150"
+            style={{ height: `${Math.max(6, Math.round(timeline.scrollProgress * 100))}%` }}
+          />
+        </div>
+      )}
 
-          {/* Render Quality & 2D Editorial Mode Popover */}
-          <div className="relative">
-            <button
-              type="button"
-              data-testid="view-settings-btn"
-              onClick={() => setShowQualityMenu((v) => !v)}
-              className="flex items-center gap-1.5 rounded-full border border-white/12 bg-[#161513]/80 px-3 py-1.5 text-[11px] tracking-[0.08em] uppercase text-[#b4aba0] backdrop-blur-md transition-colors hover:border-white/25 hover:text-[#f2ede4]"
-              aria-label="Display and quality settings"
-            >
-              <Layers className="h-3.5 w-3.5" />
-              <span className="hidden md:inline">{isFallback2D ? '2D Editorial' : qualityTier}</span>
-            </button>
+      {/* Discreet Architectural Navigation Sheet */}
+      {menuOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="ALPHA Navigation"
+          className="fixed inset-0 z-50 flex justify-end"
+        >
+          <div
+            onClick={() => setMenuOpen(false)}
+            className="absolute inset-0 bg-[#111619]/70 backdrop-blur-xs"
+          />
 
-            {showQualityMenu && (
-              <div className="alpha-folio-panel absolute right-0 mt-2 w-56 rounded-xl p-3 text-xs">
-                <div className="mb-2 font-telemetry text-[10px] tracking-[0.16em] uppercase text-[#938b7f]">
-                  Experience Mode
-                </div>
+          <div className="alpha-editorial-surface relative z-10 flex h-full w-full max-w-sm flex-col justify-between border-l border-[#F0EEE8]/10 p-8 md:p-11">
+            <div>
+              <div className="flex items-center justify-between">
+                <span className="text-[13px] tracking-[0.22em] text-[#77736B]">ALPHA</span>
                 <button
                   type="button"
-                  data-testid="toggle-2d-mode"
-                  onClick={() => {
-                    onToggleFallback2D();
-                    setShowQualityMenu(false);
-                  }}
-                  className="mb-2 flex w-full items-center justify-between rounded-lg border border-white/10 px-3 py-2 text-left text-[#f2ede4] hover:bg-white/5"
+                  onClick={() => setMenuOpen(false)}
+                  aria-label="Close menu"
+                  className="p-1 text-[#D9D7D0] hover:text-[#F0EEE8]"
                 >
-                  <span>{isFallback2D ? 'Switch to 3D Room' : 'Switch to 2D Editorial'}</span>
+                  <X className="h-4 w-4 stroke-[1.5]" />
                 </button>
+              </div>
 
-                {!isFallback2D && (
-                  <>
-                    <div className="mt-2 mb-1.5 font-telemetry text-[10px] tracking-[0.16em] uppercase text-[#938b7f]">
-                      3D Render Tier
-                    </div>
-                    <div className="grid grid-cols-3 gap-1">
-                      {(['low', 'medium', 'high'] as QualityTier[]).map((t) => (
+              <div className="mt-10">
+                <p className="text-[12px] text-[#77736B]">In the listening room</p>
+                <ul className="mt-4 space-y-2.5">
+                  {ROOM_PRODUCT_PLACEMENTS.map((stop) => {
+                    const prod = PRODUCT_MAP[stop.productId];
+                    return (
+                      <li key={stop.productId}>
                         <button
-                          key={t}
                           type="button"
                           onClick={() => {
-                            onChangeQuality(t);
-                            setShowQualityMenu(false);
+                            setMenuOpen(false);
+                            scrollToStop(stop.stopIndex);
                           }}
-                          className={`rounded-md py-1.5 font-telemetry text-[10px] uppercase transition-colors ${
-                            qualityTier === t
-                              ? 'bg-[#f2ede4] text-[#11100f] font-medium'
-                              : 'bg-white/5 text-[#b4aba0] hover:text-[#f2ede4]'
-                          }`}
+                          className="font-editorial text-[26px] leading-tight text-[#D9D7D0] transition-colors hover:text-[#F0EEE8]"
                         >
-                          {t}
+                          {prod.shortTitle}
                         </button>
-                      ))}
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        window.scrollTo({ top: 0, behavior: 'auto' });
-                        startIntroAndAssembly(false);
-                        setShowQualityMenu(false);
-                      }}
-                      className="mt-2.5 flex w-full items-center gap-2 rounded-lg border border-white/10 px-3 py-1.5 text-[11px] text-[#cfc7ba] hover:bg-white/5"
-                    >
-                      <RotateCcw className="h-3 w-3" />
-                      Replay Room Installation
-                    </button>
-                  </>
-                )}
+                      </li>
+                    );
+                  })}
+                </ul>
               </div>
-            )}
-          </div>
 
-          {/* Residence Bag Trigger */}
-          <button
-            type="button"
-            data-testid="bag-button"
-            onClick={onOpenBag}
-            className="flex items-center gap-2 rounded-full border border-[#e4c391]/35 bg-[#1b1916]/90 px-4 py-1.5 text-[11px] font-medium tracking-[0.1em] uppercase text-[#f2ede4] backdrop-blur-md transition-all hover:border-[#e4c391] hover:bg-[#25211c]"
-          >
-            <ShoppingBag className="h-3.5 w-3.5 text-[#e4c391]" />
-            <span>Bag</span>
-            <span
-              data-testid="bag-count"
-              className="font-telemetry rounded-full bg-[#e4c391]/20 px-1.5 py-0.2 text-[10px] text-[#e4c391]"
-            >
-              {bagCount}
-            </span>
-          </button>
+              <div className="mt-10 border-t border-[#F0EEE8]/10 pt-7">
+                <p className="text-[12px] text-[#77736B]">Destinations</p>
+                <ul className="mt-3 space-y-2 text-[15px] text-[#D9D7D0]">
+                  {(
+                    [
+                      ['collections', 'Collections'],
+                      ['studio', 'ALPHA Studio'],
+                      ['engineering', 'Acoustic Engineering'],
+                      ['story', 'Brand Story'],
+                    ] as [FutureDestinationId, string][]
+                  ).map(([id, label]) => (
+                    <li key={id}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMenuOpen(false);
+                          onOpenDestination(id);
+                        }}
+                        className="transition-colors hover:text-[#F0EEE8]"
+                      >
+                        {label}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between border-t border-[#F0EEE8]/10 pt-5 text-[13px] text-[#77736B]">
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  window.scrollTo({ top: 0, behavior: 'auto' });
+                  startIntroAndAssembly(false);
+                }}
+                className="hover:text-[#F0EEE8]"
+              >
+                Replay room installation
+              </button>
+
+              <button
+                type="button"
+                data-testid="toggle-2d-mode"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onToggleFallback2D();
+                }}
+                className="hover:text-[#F0EEE8]"
+              >
+                {isFallback2D ? '3D Room' : 'Editorial view'}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  scrollToClosing();
+                }}
+                className="hover:text-[#F0EEE8]"
+              >
+                Finale
+              </button>
+            </div>
+          </div>
         </div>
-      </div>
-    </header>
+      )}
+    </>
   );
 }

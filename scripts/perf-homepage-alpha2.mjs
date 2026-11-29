@@ -8,13 +8,7 @@ const OUT_FILE = path.resolve('docs/alpha-2-reset/03_PERFORMANCE_BENCHMARK.json'
 async function main() {
   const browser = await chromium.launch({
     headless: false,
-    args: [
-      '--enable-gpu',
-      '--ignore-gpu-blocklist',
-      '--disable-background-timer-throttling',
-      '--disable-renderer-backgrounding',
-      '--disable-backgrounding-occluded-windows',
-    ],
+    args: ['--enable-gpu', '--ignore-gpu-blocklist'],
   });
 
   const context = await browser.newContext({

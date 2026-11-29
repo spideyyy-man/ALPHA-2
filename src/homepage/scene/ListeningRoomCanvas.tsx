@@ -66,8 +66,8 @@ function ListeningRoomWorld({
 
   return (
     <>
-      <color attach="background" args={['#11100f']} />
-      <fog attach="fog" args={['#141311', 6.8, 15.5]} />
+      <color attach="background" args={['#111619']} />
+      <fog attach="fog" args={['#111619', 7.6, 16.8]} />
 
       <RendererDiagnosticsProbe />
       <RoomCameraDirector />
@@ -99,7 +99,7 @@ export function ListeningRoomCanvas({
           dpr={quality.dpr}
           shadows={quality.shadows}
           camera={{
-            position: [0.92, 1.62, 3.88],
+            position: [0.92, 1.58, 3.88],
             fov: 37,
             near: 0.04,
             far: 28,
@@ -108,7 +108,7 @@ export function ListeningRoomCanvas({
             antialias: quality.antialias,
             powerPreference: 'high-performance',
             toneMapping: THREE.ACESFilmicToneMapping,
-            toneMappingExposure: 1.08,
+            toneMappingExposure: 1.04,
           }}
           onCreated={({ gl }) => {
             gl.domElement.addEventListener(

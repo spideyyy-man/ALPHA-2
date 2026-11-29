@@ -1,13 +1,11 @@
-export type FinishId = 'carbon' | 'titanium' | 'brass' | 'vermilion' | 'olive';
+export type FinishId = 'carbon' | 'titanium' | 'olive' | 'vermilion' | 'brass';
 
 export interface FinishSwatch {
   id: FinishId;
   name: string;
-  code: string;
-  materialNote: string;
   chassisHex: string;
-  accentHex: string;
-  darkCoreHex: string;
+  baffleHex: string;
+  trimHex: string;
   roughness: number;
   metalness: number;
 }
@@ -16,16 +14,14 @@ export interface CatalogProduct {
   id: string;
   sku: string;
   name: string;
+  shortTitle: string;
   editorialHeadline: string;
-  tagline: string;
   categoryLabel: string;
   price: number;
-  compareAtPrice?: number;
-  badge?: string;
   defaultFinish: FinishId;
   availableFinishes: FinishId[];
-  shortSpec: string;
   description: string;
+  essentialSpecs: { label: string; value: string }[];
   dimensions: string;
   weight: string;
   powerOutput: string;
@@ -38,116 +34,132 @@ export interface CatalogProduct {
   inListeningRoom: boolean;
 }
 
+export interface ProductLightingRig {
+  keyOffset: [number, number, number];
+  keyColor: string;
+  keyIntensity: number;
+  rimOffset: [number, number, number];
+  rimColor: string;
+  rimIntensity: number;
+}
+
 export interface RoomProductPlacement {
   stopIndex: number;
-  stopLabel: string;
-  architecturalZone: string;
   productId: string;
   modelUrl: string;
-  /** Physical resting position [x, y, z] in Listening Room meters */
+  /** Physical resting position [x, y, z] in room meters */
   position: [number, number, number];
-  /** Physical resting Euler rotation [x, y, z] in radians */
+  /** Natural room resting Euler rotation [x, y, z] in radians */
   rotation: [number, number, number];
-  /** Calibrated residential scale matching real furniture proportions */
+  /** Calibrated residential scale matching physical dimensions & furniture */
   scale: number;
-  /** Visual center offset above base in world meters for camera & orbit aim */
+  /** Visual center height above base in world meters */
   centerHeightOffset: number;
   /** Contact shadow footprint [width, depth] in meters */
   shadowFootprint: [number, number];
-  /** Stage C parallel assembly start offset [dx, dy, dz] relative to final position */
+  /** Parallel installation start offset [dx, dy, dz] from resting position (wide visible trajectory) */
   assemblyOffset: [number, number, number];
-  /** Normalized [start, end] window within master assembly timeline (0..1) */
+  /** Subtle starting rotation offset during installation trajectory */
+  assemblyRotY: number;
+  /** Normalized [start, end] window within parallel room assembly (0..1) */
   assemblyWindow: [number, number];
-  /** Camera position [x, y, z] during this product's scroll focus stop */
+  /** Distinct spatial transition waypoint [x, y, z] en route from previous view */
+  transitionViaPos: [number, number, number];
+  transitionViaLookAt: [number, number, number];
+  /** Close inspection camera position [x, y, z] */
   focusCameraPos: [number, number, number];
-  /** Product look-at anchor [x, y, z] (CameraDirector shifts right on desktop so product frames LEFT) */
+  /** Product anchor lookAt [x, y, z] */
   focusLookAt: [number, number, number];
-  /** Camera vertical FOV in degrees during focus */
+  /** Camera vertical FOV in degrees during inspection */
   focusFov: number;
-  /** Desktop lateral framing shift in meters along camera-right so product occupies LEFT half */
+  /** Desktop camera-right framing offset so product occupies 52-58% Left composition */
   desktopRightShift: number;
-  /** Key spotlight target & warm intensity boost during focus */
-  keyLightOffset: [number, number, number];
+  /** Curated sculptural three-quarter final yaw offset (radians) after 360° reveal */
+  sculpturalRestYaw: number;
+  /** Spin direction (+1 or -1) */
+  rotationDirection: 1 | -1;
+  /** Subtle X-axis depth reveal amplitude (radians) during middle 60% inspection */
+  maxPitchX: number;
+  /** Subtle sculptural Z-axis inclination amplitude (radians) during middle 60% inspection */
+  maxSlantZ: number;
+  /** Short purposeful detail zoom depth (fraction of camera distance, e.g. 0.16) */
+  inspectionZoomDepth: number;
+  /** Editorial surface variant ('mineral-dark' | 'mineral-light') */
+  editorialTone: 'mineral-dark' | 'mineral-light';
+  /** Dedicated product-photography softbox key + grazing rim light rig */
+  lightingRig: ProductLightingRig;
 }
 
+/**
+ * Physically credible industrial material finishes.
+ * Machined trims default to raw satin stainless/titanium (#7d878d) — zero universal copper/gold.
+ */
 export const FINISH_SWATCHES: Record<FinishId, FinishSwatch> = {
   carbon: {
     id: 'carbon',
-    name: 'Obsidian Carbon',
-    code: 'AL-01 · BASALT',
-    materialNote: 'Bead-blasted dark titanium-aluminum billet with warm tungsten chamfer catch',
-    chassisHex: '#27292e',
-    accentHex: '#c88b4b',
-    darkCoreHex: '#17181c',
-    roughness: 0.30,
+    name: 'Anodized Slate',
+    chassisHex: '#1d2327',
+    baffleHex: '#13171a',
+    trimHex: '#7d878d',
+    roughness: 0.36,
     metalness: 0.84,
   },
   titanium: {
     id: 'titanium',
-    name: 'Sandstone Titanium',
-    code: 'AL-03 · RAW TI',
-    materialNote: 'Natural satin-brushed Grade-5 titanium enclosure with machined alloy trim',
-    chassisHex: '#9e988e',
-    accentHex: '#d2b485',
-    darkCoreHex: '#252629',
-    roughness: 0.25,
-    metalness: 0.90,
-  },
-  brass: {
-    id: 'brass',
-    name: 'Champagne Brass',
-    code: 'AL-05 · ATELIER',
-    materialNote: 'Hand-brushed architectural brass housing with warm satin clearcoat',
-    chassisHex: '#b38a52',
-    accentHex: '#e2be82',
-    darkCoreHex: '#261e14',
-    roughness: 0.26,
-    metalness: 0.88,
-  },
-  vermilion: {
-    id: 'vermilion',
-    name: 'Signal Vermilion',
-    code: 'AL-02 · SIGNAL',
-    materialNote: 'Deep architectural anodized vermilion aluminum with dark graphite acoustic core',
-    chassisHex: '#b83418',
-    accentHex: '#e39a5c',
-    darkCoreHex: '#231310',
-    roughness: 0.28,
-    metalness: 0.80,
+    name: 'Raw Titanium',
+    chassisHex: '#9aa1a5',
+    baffleHex: '#23292d',
+    trimHex: '#c0c5c8',
+    roughness: 0.30,
+    metalness: 0.89,
   },
   olive: {
     id: 'olive',
     name: 'Field Olive',
-    code: 'AL-04 · NOMAD',
-    materialNote: 'Satin-anodized architectural olive alloy with warm bronze hardware',
-    chassisHex: '#3c493e',
-    accentHex: '#c78c52',
-    darkCoreHex: '#1b211c',
-    roughness: 0.33,
+    chassisHex: '#344037',
+    baffleHex: '#171c18',
+    trimHex: '#838b8e',
+    roughness: 0.38,
+    metalness: 0.76,
+  },
+  vermilion: {
+    id: 'vermilion',
+    name: 'Signal Vermilion',
+    chassisHex: '#9c321c',
+    baffleHex: '#1b1413',
+    trimHex: '#82898d',
+    roughness: 0.34,
     metalness: 0.78,
+  },
+  brass: {
+    id: 'brass',
+    name: 'Brushed Brass',
+    chassisHex: '#9b845c',
+    baffleHex: '#1e1b16',
+    trimHex: '#b9a37c',
+    roughness: 0.33,
+    metalness: 0.86,
   },
 };
 
-/**
- * Complete verified 8-product ALPHA catalog.
- * Zero invented specifications—all figures match verified product engineering records.
- */
 export const CATALOG_PRODUCTS: CatalogProduct[] = [
   {
     id: 'alpha-monolith-01',
     sku: 'ALP-MNL-01',
     name: 'ALPHA Monolith 01',
-    editorialHeadline: 'Architectural room authority carved from solid billet.',
-    tagline: 'Sculptural wireless room-filling acoustic monolith',
-    categoryLabel: 'Premium Wireless',
+    shortTitle: 'Monolith 01',
+    editorialHeadline: 'Architectural presence, milled from solid billet.',
+    categoryLabel: 'Wireless Reference Speaker',
     price: 599,
-    compareAtPrice: 679,
-    badge: 'FLAGSHIP',
     defaultFinish: 'carbon',
     availableFinishes: ['carbon', 'titanium', 'brass', 'vermilion'],
-    shortSpec: '320W Class-D · 36 Hz–24 kHz · Wi-Fi 6 / AirPlay 2 / BT 5.4',
     description:
-      'Our flagship architectural wireless speaker. Machined chamfered aluminum frame with force-cancelling sub-bass radiators and our signature acoustic horizon waveguide, tuned to anchor an entire living space.',
+      'Extruded from a single block of aluminum with opposing force-cancelling bass radiators. Monolith 01 calibrates itself to room boundaries automatically, filling residential architecture without cabinet resonance.',
+    essentialSpecs: [
+      { label: 'Amplification', value: '320W Bi-Amplified Class-D' },
+      { label: 'Response', value: '36 Hz – 24,000 Hz' },
+      { label: 'Autonomy', value: '18h Cordless / AC Mains' },
+    ],
     dimensions: '290 × 185 × 140 mm',
     weight: '4.6 kg',
     powerOutput: '320W Peak Bi-Amplified',
@@ -167,16 +179,19 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
     id: 'alpha-arc-atmos',
     sku: 'ALP-ARC-712',
     name: 'ALPHA Arc Cinema Bar',
-    editorialHeadline: 'Eleven precision channels in one low-slung aluminum span.',
-    tagline: '7.1.2 Dolby Atmos architectural soundbar with up-firing height array',
-    categoryLabel: 'Soundbars',
+    shortTitle: 'Arc Cinema Bar',
+    editorialHeadline: 'Eleven discrete channels in one quiet horizontal span.',
+    categoryLabel: '7.1.2 Spatial Soundbar',
     price: 749,
-    badge: 'DOLBY ATMOS',
     defaultFinish: 'carbon',
     availableFinishes: ['carbon', 'titanium', 'brass'],
-    shortSpec: '550W Total · 11 Drivers · 7.1.2 Spatial Atmos · HDMI eARC',
     description:
-      'Transform the listening room into a private screening salon. Eleven precision-angled drivers—including two upward-firing titanium height domes—project a three-dimensional hemisphere of cinema sound from a single brushed aluminum bar.',
+      'Designed to sit effortlessly along low architectural credenzas. Eleven angled transducers—including dual upward-firing height domes—project a three-dimensional soundstage with crystal-clear vocal focus.',
+    essentialSpecs: [
+      { label: 'Architecture', value: '7.1.2 Dolby Atmos · 11 Drivers' },
+      { label: 'Output', value: '550W Total Amplification' },
+      { label: 'Interface', value: 'HDMI eARC · Wi-Fi 6 · AirPlay 2' },
+    ],
     dimensions: '1120 × 68 × 105 mm',
     weight: '5.4 kg',
     powerOutput: '550W Total across 11 Channels',
@@ -185,8 +200,8 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
     powerSource: 'AC Powered',
     environmentalRating: 'Indoor Architectural',
     features: [
-      'Dedicated center dialogue waveguide for crystal-clear film speech',
-      'Wireless low-latency pairing with ALPHA Terra Sub',
+      'Dedicated center dialogue waveguide for articulate film speech',
+      'Wireless low-latency 5.8 GHz link with ALPHA Terra Sub',
       'Includes flush-mount steel wall bracket',
     ],
     compatibleIds: ['alpha-terra-sub'],
@@ -196,15 +211,19 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
     id: 'alpha-terra-sub',
     sku: 'ALP-TRA-SUB',
     name: 'ALPHA Terra Sub',
-    editorialHeadline: '22 Hz seismic foundation with zero cabinet vibration.',
-    tagline: 'Wireless force-cancelling 10" architectural subwoofer',
-    categoryLabel: 'Subwoofers',
+    shortTitle: 'Terra Sub',
+    editorialHeadline: 'Seismic 22 Hz weight, mechanically still.',
+    categoryLabel: 'Force-Cancelling Subwoofer',
     price: 499,
     defaultFinish: 'carbon',
     availableFinishes: ['carbon', 'titanium'],
-    shortSpec: '450W Continuous · Dual Opposing 10" Drivers · Down to 22 Hz',
     description:
-      'Deep, physical low-frequency extension without mechanical buzz. Dual opposing 10-inch drivers cancel cabinet movement so the enclosure stays completely still on timber flooring while delivering 22 Hz cinema sub-bass.',
+      'Grounded on four machined isolation cones, dual opposing 10-inch long-throw drivers cancel internal cabinet motion—delivering visceral low-frequency foundation with zero floor rattle.',
+    essentialSpecs: [
+      { label: 'Extension', value: '22 Hz – 160 Hz Variable' },
+      { label: 'Power', value: '450W Continuous Class-D' },
+      { label: 'Mass', value: '13.2 kg · 330 × 330 × 345 mm' },
+    ],
     dimensions: '330 × 330 × 345 mm',
     weight: '13.2 kg',
     powerOutput: '450W Continuous Class-D',
@@ -213,9 +232,9 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
     powerSource: 'AC Powered',
     environmentalRating: 'Indoor Architectural',
     features: [
-      'Zero-latency 5.8 GHz wireless sync with Arc Cinema Bar or Monolith 01',
+      'Zero-latency 5.8 GHz wireless sync with Arc Cinema Bar',
       'Phase and room-gain DSP tuning via physical rear rotary dial',
-      'CNC-machined isolation feet',
+      'Four CNC-machined floor isolation cones',
     ],
     compatibleIds: ['alpha-arc-atmos'],
     inListeningRoom: true,
@@ -224,17 +243,19 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
     id: 'alpha-nomad-pro',
     sku: 'ALP-NMD-PRO',
     name: 'ALPHA Nomad Pro',
-    editorialHeadline: 'Portable alloy craft built to move from lounge to terrace.',
-    tagline: 'IP67 waterproof rugged portable Bluetooth speaker',
-    categoryLabel: 'Outdoor & Waterproof',
+    shortTitle: 'Nomad Pro',
+    editorialHeadline: 'Tactile portable acoustics built to leave the room.',
+    categoryLabel: 'IP67 Portable Instrument',
     price: 229,
-    compareAtPrice: 259,
-    badge: 'IP67 WATERPROOF',
     defaultFinish: 'olive',
-    availableFinishes: ['olive', 'carbon', 'vermilion', 'titanium'],
-    shortSpec: '80W Continuous · IP67 Submersible · 24-Hour Battery',
+    availableFinishes: ['olive', 'carbon', 'titanium', 'vermilion'],
     description:
-      'Equally at home on a travertine coffee table or an open rain-swept terrace. Nomad Pro seals dual passive bass radiators and a 360° coaxial driver inside an anodized aluminum capsule with 24-hour endurance.',
+      'An anodized aluminum capsule sealed against rain, dust, and open air. Nomad Pro moves effortlessly from the living table to an exterior terrace with 24 hours of continuous playback.',
+    essentialSpecs: [
+      { label: 'Protection', value: 'IP67 Submersible Enclosure' },
+      { label: 'Battery', value: '24 Hours + USB-C Power Out' },
+      { label: 'Output', value: '80W Continuous · 48 Hz – 20 kHz' },
+    ],
     dimensions: '215 × 88 × 88 mm',
     weight: '1.15 kg',
     powerOutput: '80W Continuous Class-D',
@@ -243,9 +264,9 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
     powerSource: '24 Hours + USB-C Powerbank Out',
     environmentalRating: 'IP67 Waterproof & Dustproof (1m / 30min)',
     features: [
-      'Fully sealed IP67 waterproof & sandproof housing',
-      'Exposed dual end-cap passive bass radiators with shock bumpers',
-      'Integrated forged aluminum carabiner loop',
+      'Fully sealed IP67 waterproof & dustproof aluminum housing',
+      'Dual end-cap passive radiators with vulcanized elastomer bumpers',
+      'Machined alloy carry handle',
     ],
     compatibleIds: ['alpha-iso-dock'],
     inListeningRoom: true,
@@ -254,118 +275,33 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
     id: 'alpha-iso-dock',
     sku: 'ALP-ACC-DCK',
     name: 'ALPHA Magnetic Iso-Dock & Strap',
-    editorialHeadline: 'Effortless magnetic power and Sorbothane decoupling.',
-    tagline: 'CNC aluminum wireless charging plinth + ballistic carry strap',
-    categoryLabel: 'Accessories',
+    shortTitle: 'Iso-Dock & Strap',
+    editorialHeadline: 'Precision lathework, magnetic contact, silent decoupling.',
+    categoryLabel: 'Charging & Isolation Plinth',
     price: 79,
     defaultFinish: 'titanium',
     availableFinishes: ['titanium', 'carbon', 'olive'],
-    shortSpec: '45W Magnetic Pogo Charge · Sorbothane Acoustic Decoupling',
     description:
-      'Drop-and-charge CNC aluminum plinth with Sorbothane vibration damping pads that decouple speaker bass from fine timber tables, paired with a quick-release ballistic carry strap for Nomad Pro and Monolith 01.',
+      'Turned from solid aluminum above a high-density Sorbothane base pad that isolates low-frequency vibration from timber tables, paired with gold-plated magnetic pogo pins and a woven carry strap.',
+    essentialSpecs: [
+      { label: 'Delivery', value: '45W USB-C PD Magnetic Pogo' },
+      { label: 'Decoupling', value: 'Sorbothane Acoustic Base' },
+      { label: 'Dimensions', value: '160 × 160 × 18 mm · 0.62 kg' },
+    ],
     dimensions: '160 × 160 × 18 mm',
     weight: '0.62 kg',
     powerOutput: '45W Fast Magnetic Charge',
-    frequencyResponse: 'N/A (Acoustic Isolation Accessory)',
+    frequencyResponse: 'Acoustic Isolation Accessory',
     connectivity: 'Gold-Plated Magnetic Pogo Pins + Braided 2m USB-C Cable',
     powerSource: '45W USB-C PD Pass-Through',
     environmentalRating: 'IPX4 Plinth / Weatherproof Strap',
     features: [
-      'Decouples speaker bass resonance from wooden desks and side tables',
-      'Instant magnetic snap-on charging without plugging cables',
+      'Decouples speaker bass resonance from stone and timber surfaces',
+      'Instant magnetic snap-on charging without cable wear',
       'Compatible with Monolith 01, Nomad Pro, and Pulse Go',
     ],
-    compatibleIds: ['alpha-monolith-01', 'alpha-nomad-pro', 'alpha-pulse-mini'],
+    compatibleIds: ['alpha-monolith-01', 'alpha-nomad-pro'],
     inListeningRoom: true,
-  },
-  {
-    id: 'alpha-studio-duo',
-    sku: 'ALP-STD-DUO',
-    name: 'ALPHA Reference Duo',
-    editorialHeadline: 'Matched active stereo architecture with integrated phono stage.',
-    tagline: 'Matched wireless active stereo pair for audiophile home listening',
-    categoryLabel: 'Home Audio Systems',
-    price: 1149,
-    compareAtPrice: 1299,
-    badge: 'STEREO SYSTEM',
-    defaultFinish: 'brass',
-    availableFinishes: ['brass', 'carbon', 'titanium'],
-    shortSpec: '640W Stereo Pair · Turntable Phono Preamp · 32 Hz–24 kHz',
-    description:
-      'Two acoustically matched ALPHA Monolith units pre-calibrated as a phase-coherent Left/Right audiophile stereo system—with built-in Moving Magnet turntable phono stage and uncompressed inter-speaker link.',
-    dimensions: '2 × (290 × 185 × 140 mm)',
-    weight: '9.2 kg (Pair)',
-    powerOutput: '640W Combined System Power',
-    frequencyResponse: '32 Hz — 24,000 Hz',
-    connectivity: 'Turntable Phono RCA, HDMI ARC, Optical, Wi-Fi, Bluetooth 5.4',
-    powerSource: 'AC Mains + 18h Cordless Mode',
-    environmentalRating: 'Indoor / Covered Terrace',
-    features: [
-      'Plug your turntable directly in—no external receiver required',
-      'Wide holographic stereo soundstage',
-      'Save $150 vs purchasing two individual Monolith units',
-    ],
-    compatibleIds: ['alpha-iso-dock'],
-    inListeningRoom: false,
-  },
-  {
-    id: 'alpha-titan-800',
-    sku: 'ALP-TTN-800',
-    name: 'ALPHA Titan 800',
-    editorialHeadline: 'High-SPL architectural tower for large-scale gatherings.',
-    tagline: '800W architectural party tower with beat-synced stadium light rings',
-    categoryLabel: 'Party Speakers',
-    price: 849,
-    compareAtPrice: 949,
-    badge: '800W TOWER',
-    defaultFinish: 'carbon',
-    availableFinishes: ['carbon', 'vermilion', 'titanium'],
-    shortSpec: '800W Peak (118 dB SPL) · Dual 8" Woofers · 28 Hz–22 kHz',
-    description:
-      'High-SPL sound system engineered for spacious lofts, rooftop gatherings, and live sets with dual 8-inch long-throw woofers and dedicated XLR/TRS instrument inputs.',
-    dimensions: '740 × 340 × 345 mm',
-    weight: '16.8 kg',
-    powerOutput: '800W Peak (118 dB SPL)',
-    frequencyResponse: '28 Hz — 22,000 Hz',
-    connectivity: 'Bluetooth 5.4, Dual XLR/TRS Mic/Guitar Inputs, DJ Aux, USB',
-    powerSource: '15 Hours Battery / AC Club Mode',
-    environmentalRating: 'IPX4 Splashproof',
-    features: [
-      'Beat-synchronized dual driver halo lighting with 5 studio presets',
-      'Dedicated low-latency 1/4" & XLR inputs for live instruments or DJ decks',
-      'Concealed telescopic handle and machined castor wheels',
-    ],
-    compatibleIds: [],
-    inListeningRoom: false,
-  },
-  {
-    id: 'alpha-pulse-mini',
-    sku: 'ALP-PLS-MN',
-    name: 'ALPHA Pulse Go',
-    editorialHeadline: 'Compact machined metal acoustics for everyday carry.',
-    tagline: 'Ultra-compact pocket Bluetooth speaker with punchy bass',
-    categoryLabel: 'Portable Bluetooth',
-    price: 129,
-    badge: 'BESTSELLER',
-    defaultFinish: 'vermilion',
-    availableFinishes: ['vermilion', 'carbon', 'titanium', 'olive'],
-    shortSpec: '40W Peak · 16-Hour Playtime · IP67 Waterproof · 0.48 kg',
-    description:
-      'Pocket-sized acoustic authority engineered for travel desks and everyday carry without sacrificing ALPHA’s machined metal chassis and crisp vocal presence.',
-    dimensions: '155 × 72 × 72 mm',
-    weight: '0.48 kg',
-    powerOutput: '40W Peak',
-    frequencyResponse: '58 Hz — 20,000 Hz',
-    connectivity: 'Bluetooth 5.4, Stereo Pair Mode, USB-C',
-    powerSource: '16 Hours Continuous',
-    environmentalRating: 'IP67 Waterproof',
-    features: [
-      'True Wireless Stereo (TWS) pairing with a second Pulse Go',
-      'Built-in noise-cancelling speakerphone mic for calls',
-      '15-minute rapid charge delivers 4 hours of playback',
-    ],
-    compatibleIds: ['alpha-iso-dock'],
-    inListeningRoom: false,
   },
 ];
 
@@ -373,113 +309,175 @@ export const PRODUCT_MAP: Record<string, CatalogProduct> = Object.fromEntries(
   CATALOG_PRODUCTS.map((product) => [product.id, product])
 );
 
-/**
- * Ordered 5-product residential listening room sequence (Phases 3, 4, 7, 8).
- * Every coordinate is grounded to exact architectural / furniture top surfaces:
- * - Hearth bluestone plinth top: y = 0.52m
- * - Smoked-walnut media console bluestone top: y = 0.54m
- * - Smoked-oak plank floor: y = 0.00m
- * - Travertine coffee table top: y = 0.35m
- * - Turned smoked-walnut side table top: y = 0.52m
- */
 export const ROOM_PRODUCT_PLACEMENTS: RoomProductPlacement[] = [
   {
     stopIndex: 0,
-    stopLabel: '01 / 05',
-    architecturalZone: 'Hearth Stone Plinth · West Dusk Alcove',
     productId: 'alpha-monolith-01',
     modelUrl: '/models/monolith_01.glb',
     position: [-2.28, 0.52, -2.08],
-    rotation: [0, 0.42, 0],
+    rotation: [0, 0.36, 0],
     scale: 0.26,
     centerHeightOffset: 0.29,
-    shadowFootprint: [0.54, 0.36],
-    assemblyOffset: [-0.55, 0.72, 0.38],
-    assemblyWindow: [0.46, 0.78],
-    focusCameraPos: [-1.56, 0.86, -0.66],
+    shadowFootprint: [0.56, 0.38],
+    assemblyOffset: [-1.15, 1.35, 0.85],
+    assemblyRotY: -0.35,
+    assemblyWindow: [0.18, 0.72],
+    // Sweeps diagonally past the warm-stone lounge chair toward the slate hearth
+    transitionViaPos: [-0.42, 1.24, 1.48],
+    transitionViaLookAt: [-1.65, 0.78, -1.75],
+    focusCameraPos: [-1.54, 0.87, -0.64],
     focusLookAt: [-2.28, 0.82, -2.08],
     focusFov: 31,
-    desktopRightShift: 0.34,
-    keyLightOffset: [0.65, 1.35, 0.95],
+    desktopRightShift: 0.35,
+    sculpturalRestYaw: -0.18, // Heroic three-quarter angle catching West daylight on side radiator & chamfer
+    rotationDirection: 1,
+    maxPitchX: 0.095,
+    maxSlantZ: 0.042,
+    inspectionZoomDepth: 0.16,
+    editorialTone: 'mineral-dark',
+    lightingRig: {
+      keyOffset: [0.85, 1.25, 1.10],
+      keyColor: '#F4F1EA',
+      keyIntensity: 3.6,
+      rimOffset: [-0.95, 0.65, -0.35],
+      rimColor: '#B8CCD2',
+      rimIntensity: 2.4,
+    },
   },
   {
     stopIndex: 1,
-    stopLabel: '02 / 05',
-    architecturalZone: 'Smoked-Walnut Media Credenza · North Wall',
     productId: 'alpha-arc-atmos',
     modelUrl: '/models/arc_cinema_bar.glb',
     position: [0.0, 0.54, -2.58],
     rotation: [0, 0, 0],
     scale: 0.38,
     centerHeightOffset: 0.09,
-    shadowFootprint: [1.32, 0.30],
-    assemblyOffset: [0.0, 0.58, 0.52],
-    assemblyWindow: [0.51, 0.82],
-    focusCameraPos: [0.36, 0.80, -0.44],
-    focusLookAt: [0.0, 0.64, -2.58],
+    shadowFootprint: [1.34, 0.30],
+    assemblyOffset: [0.0, 1.15, 1.25],
+    assemblyRotY: 0.12,
+    assemblyWindow: [0.24, 0.78],
+    // Lateral tracking glide across the North architectural wall seam
+    transitionViaPos: [-0.78, 0.94, -0.58],
+    transitionViaLookAt: [-0.65, 0.68, -2.38],
+    focusCameraPos: [0.34, 0.82, -0.42],
+    focusLookAt: [0.0, 0.63, -2.58],
     focusFov: 32,
     desktopRightShift: 0.54,
-    keyLightOffset: [-0.35, 1.45, 1.10],
+    sculpturalRestYaw: -0.26, // -15° subtle architectural perspective preserving horizontal span
+    rotationDirection: -1,
+    maxPitchX: 0.05,
+    maxSlantZ: 0.020,
+    inspectionZoomDepth: 0.14,
+    editorialTone: 'mineral-dark',
+    lightingRig: {
+      keyOffset: [-0.55, 1.35, 1.15],
+      keyColor: '#F2EFE8',
+      keyIntensity: 3.4,
+      rimOffset: [0.85, 0.95, -0.25],
+      rimColor: '#C8D6DA',
+      rimIntensity: 2.1,
+    },
   },
   {
     stopIndex: 2,
-    stopLabel: '03 / 05',
-    architecturalZone: 'Acoustic Floor Anchor · Fluted Timber Wall',
     productId: 'alpha-terra-sub',
     modelUrl: '/models/terra_sub.glb',
     position: [1.78, 0.0, -2.42],
-    rotation: [0, -0.24, 0],
+    rotation: [0, -0.22, 0],
     scale: 0.27,
     centerHeightOffset: 0.21,
-    shadowFootprint: [0.52, 0.52],
-    assemblyOffset: [0.58, 0.48, 0.32],
-    assemblyWindow: [0.55, 0.85],
-    focusCameraPos: [1.46, 0.46, -1.12],
+    shadowFootprint: [0.54, 0.54],
+    assemblyOffset: [1.25, 0.92, 0.78],
+    assemblyRotY: 0.28,
+    assemblyWindow: [0.28, 0.82],
+    // Descending crane-down past the right corner of the limestone console down to floor height
+    transitionViaPos: [1.12, 0.72, -0.78],
+    transitionViaLookAt: [1.22, 0.38, -2.48],
+    focusCameraPos: [1.44, 0.45, -1.10],
     focusLookAt: [1.78, 0.22, -2.42],
     focusFov: 30,
     desktopRightShift: 0.30,
-    keyLightOffset: [-0.55, 1.20, 0.95],
+    sculpturalRestYaw: 0.34, // +26° grounded three-quarter stance relative to camera sightline
+    rotationDirection: 1,
+    maxPitchX: 0.055,
+    maxSlantZ: 0.016,
+    inspectionZoomDepth: 0.14,
+    editorialTone: 'mineral-dark',
+    lightingRig: {
+      keyOffset: [-0.75, 0.95, 1.05],
+      keyColor: '#EFECE4',
+      keyIntensity: 3.5,
+      rimOffset: [0.72, 0.65, -0.45],
+      rimColor: '#AFC2C7',
+      rimIntensity: 2.2,
+    },
   },
   {
     stopIndex: 3,
-    stopLabel: '04 / 05',
-    architecturalZone: 'Travertine Lounge Table · Central Seating',
     productId: 'alpha-nomad-pro',
     modelUrl: '/models/nomad_pro.glb',
     position: [-0.38, 0.35, -0.22],
-    rotation: [0, 0.34, 0],
+    rotation: [0, 0.28, 0],
     scale: 0.21,
     centerHeightOffset: 0.095,
     shadowFootprint: [0.42, 0.22],
-    assemblyOffset: [-0.38, 0.64, 0.44],
-    assemblyWindow: [0.59, 0.87],
-    focusCameraPos: [-0.04, 0.70, 0.64],
-    focusLookAt: [-0.38, 0.42, -0.22],
+    assemblyOffset: [-0.95, 1.18, 0.95],
+    assemblyRotY: -0.42,
+    assemblyWindow: [0.32, 0.86],
+    // Sweeping pivot across the central wool rug with foreground coffee-table depth
+    transitionViaPos: [0.84, 0.88, 0.52],
+    transitionViaLookAt: [0.18, 0.38, -0.85],
+    focusCameraPos: [-0.02, 0.70, 0.74],
+    focusLookAt: [-0.38, 0.43, -0.22],
     focusFov: 29,
-    desktopRightShift: 0.22,
-    keyLightOffset: [0.45, 1.05, 0.68],
+    desktopRightShift: 0.25,
+    sculpturalRestYaw: -0.36, // Dynamic three-quarter capsule angle showing both drivers, handle & end radiator
+    rotationDirection: -1,
+    maxPitchX: 0.115,
+    maxSlantZ: 0.045,
+    inspectionZoomDepth: 0.17,
+    editorialTone: 'mineral-light',
+    lightingRig: {
+      keyOffset: [0.55, 0.95, 0.72],
+      keyColor: '#F5F3EC',
+      keyIntensity: 3.3,
+      rimOffset: [-0.68, 0.52, -0.38],
+      rimColor: '#BDD0D4',
+      rimIntensity: 2.3,
+    },
   },
   {
     stopIndex: 4,
-    stopLabel: '05 / 05',
-    architecturalZone: 'Turned Walnut End Table · Reading Corner',
     productId: 'alpha-iso-dock',
     modelUrl: '/models/room/iso_dock_residential.glb',
     position: [1.78, 0.52, 0.72],
-    rotation: [0, -0.46, 0],
+    rotation: [0, -0.42, 0],
     scale: 0.19,
     centerHeightOffset: 0.035,
-    shadowFootprint: [0.30, 0.30],
-    assemblyOffset: [0.42, 0.54, 0.34],
-    assemblyWindow: [0.63, 0.89],
-    focusCameraPos: [1.46, 0.84, 1.46],
+    shadowFootprint: [0.32, 0.32],
+    assemblyOffset: [0.92, 1.05, 0.82],
+    assemblyRotY: 0.5,
+    assemblyWindow: [0.36, 0.90],
+    // Rising diagonal pass over the bouclé seating corner into steep grazing-light macro
+    transitionViaPos: [0.76, 0.92, 1.32],
+    transitionViaLookAt: [0.88, 0.52, 0.35],
+    focusCameraPos: [1.44, 0.84, 1.42],
     focusLookAt: [1.78, 0.55, 0.72],
-    focusFov: 28,
+    focusFov: 27.5,
     desktopRightShift: 0.18,
-    keyLightOffset: [-0.38, 0.95, 0.55],
+    sculpturalRestYaw: 0.54, // +31° tactile lathe-reflection angle revealing pins & coiled strap
+    rotationDirection: 1,
+    maxPitchX: 0.145,
+    maxSlantZ: 0.032,
+    inspectionZoomDepth: 0.20,
+    editorialTone: 'mineral-dark',
+    lightingRig: {
+      keyOffset: [-0.52, 0.78, 0.58],
+      keyColor: '#F6F4EE',
+      keyIntensity: 3.4,
+      rimOffset: [0.58, 0.36, -0.48],
+      rimColor: '#C4D5D8',
+      rimIntensity: 2.6,
+    },
   },
 ];
-
-export const CLOSING_DISCOVERY_PRODUCTS: CatalogProduct[] = CATALOG_PRODUCTS.filter(
-  (product) => !product.inListeningRoom
-);

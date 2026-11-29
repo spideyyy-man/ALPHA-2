@@ -178,10 +178,10 @@ def export_glb(filename):
 # ==============================================================================
 def build_sofa():
     clear_scene()
-    m_oak = make_mat("room_walnut_dark", (0.10, 0.068, 0.045), metallic=0.0, roughness=0.58)
-    m_boucle = make_mat("room_fabric_taupe", (0.28, 0.26, 0.235), metallic=0.0, roughness=0.92)
-    m_pillow = make_mat("room_fabric_warm", (0.36, 0.33, 0.29), metallic=0.0, roughness=0.90)
-    m_accent = make_mat("room_fabric_charcoal", (0.14, 0.135, 0.13), metallic=0.0, roughness=0.94)
+    m_oak = make_mat("room_ash_dark", (0.04, 0.048, 0.054), metallic=0.05, roughness=0.64)
+    m_boucle = make_mat("room_fabric_stone", (0.24, 0.232, 0.215), metallic=0.0, roughness=0.94)
+    m_pillow = make_mat("room_fabric_porcelain", (0.30, 0.29, 0.27), metallic=0.0, roughness=0.92)
+    m_accent = make_mat("room_fabric_slate", (0.08, 0.10, 0.112), metallic=0.0, roughness=0.94)
 
     # Recessed dark oak shadow plinth (2.54m W x 0.94m D x 0.06m H)
     beveled_box("sofa_plinth", (2.54, 0.94, 0.06), location=(0, 0, 0.03), bevel=0.008, segments=2, mat=m_oak)
@@ -249,10 +249,10 @@ def build_sofa():
 # ==============================================================================
 def build_console():
     clear_scene()
-    m_walnut = make_mat("room_walnut", (0.15, 0.095, 0.058), metallic=0.0, roughness=0.52, coat=0.08)
-    m_stone = make_mat("room_stone_dark", (0.09, 0.09, 0.092), metallic=0.04, roughness=0.72)
-    m_bronze = make_mat("room_bronze", (0.48, 0.38, 0.24), metallic=0.88, roughness=0.28)
-    m_steel = make_mat("room_steel_black", (0.06, 0.062, 0.068), metallic=0.82, roughness=0.36)
+    m_walnut = make_mat("room_ash_stained", (0.048, 0.054, 0.058), metallic=0.02, roughness=0.60, coat=0.03)
+    m_stone = make_mat("room_stone_limestone", (0.21, 0.204, 0.190), metallic=0.02, roughness=0.78)
+    m_bronze = make_mat("room_alloy_trim", (0.28, 0.31, 0.33), metallic=0.84, roughness=0.35)
+    m_steel = make_mat("room_steel_slate", (0.035, 0.042, 0.048), metallic=0.78, roughness=0.40)
 
     # Slender architectural steel base frame & 6 legs (0.0..0.14m)
     for lx in [-1.22, 0.0, 1.22]:
@@ -287,11 +287,11 @@ def build_console():
 # ==============================================================================
 def build_coffee_table():
     clear_scene()
-    m_travertine = make_mat("room_stone_travertine", (0.21, 0.195, 0.178), metallic=0.02, roughness=0.78)
-    m_oak = make_mat("room_walnut", (0.14, 0.09, 0.055), metallic=0.0, roughness=0.54, coat=0.06)
-    m_linen = make_mat("book_linen", (0.68, 0.64, 0.58), metallic=0.0, roughness=0.88)
-    m_charcoal = make_mat("book_charcoal", (0.12, 0.12, 0.125), metallic=0.05, roughness=0.76)
-    m_ceramic = make_mat("decor_ceramic", (0.26, 0.24, 0.22), metallic=0.04, roughness=0.62)
+    m_travertine = make_mat("room_stone_limestone", (0.23, 0.222, 0.206), metallic=0.02, roughness=0.79)
+    m_oak = make_mat("room_ash_stained", (0.05, 0.056, 0.062), metallic=0.02, roughness=0.60)
+    m_linen = make_mat("book_porcelain", (0.44, 0.43, 0.40), metallic=0.0, roughness=0.90)
+    m_charcoal = make_mat("book_slate", (0.06, 0.075, 0.085), metallic=0.04, roughness=0.80)
+    m_ceramic = make_mat("decor_mineral", (0.12, 0.145, 0.158), metallic=0.04, roughness=0.66)
 
     # Heavy off-center travertine drum + secondary oak blade support
     cylinder_part("ct_stone_drum", 0.25, 0.30, vertices=48, location=(-0.34, 0.02, 0.15), bevel=0.012, mat=m_travertine)
@@ -319,9 +319,9 @@ def build_coffee_table():
 # ==============================================================================
 def build_side_table():
     clear_scene()
-    m_walnut = make_mat("room_walnut", (0.15, 0.095, 0.058), metallic=0.0, roughness=0.50, coat=0.08)
-    m_stone = make_mat("room_stone_dark", (0.11, 0.108, 0.105), metallic=0.04, roughness=0.72)
-    m_bronze = make_mat("room_bronze", (0.52, 0.41, 0.25), metallic=0.90, roughness=0.25)
+    m_walnut = make_mat("room_ash_stained", (0.055, 0.062, 0.068), metallic=0.02, roughness=0.58)
+    m_stone = make_mat("room_stone_slate", (0.065, 0.078, 0.088), metallic=0.04, roughness=0.74)
+    m_bronze = make_mat("room_alloy_trim", (0.30, 0.33, 0.35), metallic=0.84, roughness=0.34)
 
     cylinder_part("st_base", 0.21, 0.045, vertices=48, location=(0, 0, 0.0225), bevel=0.008, mat=m_stone)
     lathe_part(
@@ -342,15 +342,15 @@ def build_side_table():
 # ==============================================================================
 def build_floor_lamp():
     clear_scene()
-    m_stone = make_mat("room_stone_dark", (0.10, 0.10, 0.105), metallic=0.05, roughness=0.74)
-    m_brass = make_mat("room_bronze_dark", (0.20, 0.17, 0.13), metallic=0.88, roughness=0.30)
+    m_stone = make_mat("room_stone_slate", (0.13, 0.15, 0.165), metallic=0.04, roughness=0.74)
+    m_brass = make_mat("room_anodized_slate", (0.14, 0.165, 0.18), metallic=0.82, roughness=0.36)
     m_gold_inner = make_mat(
         "lamp_diffuser",
-        (0.95, 0.82, 0.62),
-        metallic=0.1,
-        roughness=0.35,
-        emission=(0.98, 0.78, 0.50),
-        emission_strength=1.8,
+        (0.94, 0.92, 0.88),
+        metallic=0.05,
+        roughness=0.42,
+        emission=(0.95, 0.91, 0.84),
+        emission_strength=1.2,
     )
 
     cylinder_part("lamp_base", 0.17, 0.14, vertices=44, location=(0, 0, 0.07), bevel=0.01, mat=m_stone)
@@ -382,12 +382,13 @@ def build_floor_lamp():
 # ==============================================================================
 def build_iso_dock_residential():
     clear_scene()
-    m_chassis = make_mat("dock_chassis", (0.56, 0.57, 0.60), metallic=0.92, roughness=0.24, coat=0.12)
-    m_pad = make_mat("dock_pad", (0.045, 0.048, 0.055), metallic=0.06, roughness=0.86)
-    m_brass = make_mat("dock_brass", (0.84, 0.68, 0.38), metallic=0.95, roughness=0.20)
-    m_strap = make_mat("dock_strap", (0.13, 0.135, 0.15), metallic=0.06, roughness=0.86)
+    m_chassis = make_mat("dock_chassis", (0.56, 0.585, 0.605), metallic=0.88, roughness=0.31, coat=0.05)
+    m_pad = make_mat("dock_pad", (0.045, 0.05, 0.056), metallic=0.04, roughness=0.88)
+    m_ring = make_mat("dock_alloy_ring", (0.42, 0.45, 0.475), metallic=0.86, roughness=0.34)
+    m_pins = make_mat("dock_gold_pin", (0.76, 0.65, 0.42), metallic=0.92, roughness=0.28)
+    m_strap = make_mat("dock_strap", (0.16, 0.19, 0.205), metallic=0.04, roughness=0.88)
 
-    # Identical verified CNC aluminum charging puck & 3 gold pogo pins
+    # Identical verified CNC aluminum charging puck & 3 gold-plated pogo pins
     cylinder_part("dock_base_pad", 0.66, 0.05, vertices=48, location=(0, 0, 0.025), bevel=0.01, mat=m_pad)
     lathe_part(
         "dock_body",
@@ -401,12 +402,12 @@ def build_iso_dock_residential():
         [(0.36, 0.01), (0.33, 0.01), (0.33, -0.008), (0.36, -0.008)],
         segments=48,
         location=(0, 0, 0.305),
-        mat=m_brass,
+        mat=m_ring,
     )
     for px in [-0.11, 0.0, 0.11]:
-        cylinder_part(f"dock_pin_{px}", 0.022, 0.035, vertices=16, location=(px, 0, 0.312), bevel=0.005, mat=m_brass)
+        cylinder_part(f"dock_pin_{px}", 0.022, 0.035, vertices=16, location=(px, 0, 0.312), bevel=0.005, mat=m_pins)
 
-    # Braided carry strap resting flat and coiled naturally around the rear/side of the puck (gravity-true!)
+    # Braided carry strap resting flat and coiled naturally around the rear/side of the puck
     bpy.ops.mesh.primitive_torus_add(
         major_radius=0.52,
         minor_radius=0.034,
@@ -422,7 +423,7 @@ def build_iso_dock_residential():
     set_smooth(strap)
     strap.data.materials.append(m_strap)
 
-    beveled_box("dock_strap_clasp", (0.11, 0.075, 0.042), location=(0.66, -0.08, 0.024), rotation=(0, 0, -0.45), bevel=0.008, segments=2, mat=m_brass)
+    beveled_box("dock_strap_clasp", (0.11, 0.075, 0.042), location=(0.66, -0.08, 0.024), rotation=(0, 0, -0.45), bevel=0.008, segments=2, mat=m_ring)
 
     export_glb("iso_dock_residential.glb")
 
