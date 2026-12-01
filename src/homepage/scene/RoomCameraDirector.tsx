@@ -39,13 +39,14 @@ export function RoomCameraDirector() {
   const { camera, size } = useThree();
 
   const anchors = useMemo(() => {
-    const masterPos = new THREE.Vector3(0.88, 1.56, 3.86);
-    const masterLook = new THREE.Vector3(-0.16, 0.76, -1.48);
+    // Balanced 38.5° (~32mm Leica interior lens) framing glazing+drapery Left -> practical lamp Right!
+    const masterPos = new THREE.Vector3(0.38, 1.46, 4.18);
+    const masterLook = new THREE.Vector3(-0.06, 0.88, -1.65);
 
-    const closingPos = new THREE.Vector3(-0.78, 1.54, 3.84);
-    const closingLook = new THREE.Vector3(0.14, 0.78, -1.52);
-    const closingViaPos = new THREE.Vector3(0.48, 1.38, 2.78);
-    const closingViaLook = new THREE.Vector3(0.45, 0.68, -0.45);
+    const closingPos = new THREE.Vector3(-0.42, 1.44, 4.16);
+    const closingLook = new THREE.Vector3(0.08, 0.90, -1.65);
+    const closingViaPos = new THREE.Vector3(0.45, 1.32, 2.85);
+    const closingViaLook = new THREE.Vector3(0.42, 0.80, -0.55);
 
     const stops = ROOM_PRODUCT_PLACEMENTS.map((s) => ({
       viaPos: new THREE.Vector3(...s.transitionViaPos),
@@ -94,7 +95,7 @@ export function RoomCameraDirector() {
     const p = liveTimeline.assemblyProgress;
     const s = liveTimeline.smoothedScroll;
 
-    let targetFov = 37.0;
+    let targetFov = 38.5;
 
     const firstCh = CHAPTER_WINDOWS[0];
     const lastCh = CHAPTER_WINDOWS[CHAPTER_WINDOWS.length - 1];
@@ -105,21 +106,21 @@ export function RoomCameraDirector() {
       workPos.copy(anchors.masterPos);
       workPos.z -= u * 0.16;
       workLook.copy(anchors.masterLook);
-      targetFov = 37.0;
+      targetFov = 38.5;
     } else if (s >= lastCh.end) {
       // Sweeping spatial pullback from Iso-Dock reading corner -> wide architectural finale
       const u = smoothstep01((s - lastCh.end) / Math.max(0.001, 1 - lastCh.end));
       const lastStop = anchors.stops[anchors.stops.length - 1];
       evalQuadraticBezier(workPos, lastStop.focusPos, anchors.closingViaPos, anchors.closingPos, u);
       evalQuadraticBezier(workLook, lastStop.focusLook, anchors.closingViaLook, anchors.closingLook, u);
-      targetFov = THREE.MathUtils.lerp(lastStop.fov, 37.0, u);
+      targetFov = THREE.MathUtils.lerp(lastStop.fov, 38.5, u);
     } else {
       // Inside one of the 5 product chapters
       const idx = Math.max(0, liveTimeline.activeStopIndex);
       const curr = anchors.stops[idx];
       const prevPos = idx === 0 ? anchors.masterPos : anchors.stops[idx - 1].focusPos;
       const prevLook = idx === 0 ? anchors.masterLook : anchors.stops[idx - 1].focusLook;
-      const prevFov = idx === 0 ? 37.0 : anchors.stops[idx - 1].fov;
+      const prevFov = idx === 0 ? 38.5 : anchors.stops[idx - 1].fov;
 
       const localU = liveTimeline.chapterLocalU;
       const approachFraction = 0.25;
@@ -141,16 +142,17 @@ export function RoomCameraDirector() {
       }
     }
 
-    // Gate 3: Wide cinematic assembly camera sweep — begins slightly closer/lower in the incomplete
-    // architectural void and pulls back gracefully into the wide completed room hero composition!
+    // Gate C: At p = 0, angle gently toward the West structural daylight bay so the unfinished
+    // architectural steel-and-concrete shell is immediately spatial & intelligible, then sweep into hero view!
     if (p < 1.0) {
       const revealEase = evalStageProgress(p, 0.0, 1.0);
       const inv = 1 - revealEase;
-      workPos.x -= inv * 0.45;
-      workPos.y -= inv * 0.34;
-      workPos.z -= inv * 0.85;
-      workLook.y -= inv * 0.14;
-      targetFov += inv * 4.5;
+      workPos.x += inv * 0.55;
+      workPos.y -= inv * 0.18;
+      workPos.z -= inv * 0.55;
+      workLook.x -= inv * 0.85;
+      workLook.y += inv * 0.18;
+      targetFov += inv * 3.5;
     }
 
     // Portrait mobile FOV adaptation so room context & upper-stage product breathe naturally
@@ -162,7 +164,7 @@ export function RoomCameraDirector() {
     // Clamp strictly inside architectural room envelope
     workPos.x = Math.max(-3.35, Math.min(3.35, workPos.x));
     workPos.y = Math.max(0.24, Math.min(2.95, workPos.y));
-    workPos.z = Math.max(-2.70, Math.min(4.20, workPos.z));
+    workPos.z = Math.max(-2.70, Math.min(4.45, workPos.z));
 
     persp.position.copy(workPos);
     persp.lookAt(workLook);

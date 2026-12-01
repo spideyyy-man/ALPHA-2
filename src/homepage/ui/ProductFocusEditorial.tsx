@@ -23,6 +23,13 @@ interface ProductFocusEditorialProps {
   onOpenSpecs: (product: CatalogProduct) => void;
 }
 
+/**
+ * Section 8 — Redesigned Luxury Editorial Information Composition.
+ * - Eliminates disconnected sidebar rectangles, glassmorphism boxes, tiny uppercase HUD labels,
+ *   and dense 3-column monospace specification grids.
+ * - Emerges from the product's assigned side, gathers organically into a seamless tonal
+ *   editorial field opposite the product, and foregrounds a monumental Instrument Serif headline.
+ */
 export function ProductFocusEditorial({
   timeline,
   selectedFinishes,
@@ -32,9 +39,9 @@ export function ProductFocusEditorial({
 }: ProductFocusEditorialProps) {
   const stopIdx = timeline.visibleEditorialStopIndex;
 
+  const fieldBackdropRef = useRef<HTMLDivElement>(null);
   const crossWrapRef = useRef<HTMLDivElement>(null);
-  const planeRef = useRef<HTMLDivElement>(null);
-  const eyebrowRef = useRef<HTMLParagraphElement>(null);
+  const eyebrowRef = useRef<HTMLDivElement>(null);
   const nameRef = useRef<HTMLHeadingElement>(null);
   const headlineRef = useRef<HTMLParagraphElement>(null);
   const copyRef = useRef<HTMLParagraphElement>(null);
@@ -54,7 +61,7 @@ export function ProductFocusEditorial({
     lastY: 0,
   });
 
-  // Zero-React-re-render 60-120fps DOM compositor sync driven directly by Timeline B (GSAP productMotions)
+  // Zero-React-re-render 60-120fps DOM compositor sync driven by Timeline B (GSAP productMotions)
   useEffect(() => {
     if (stopIdx < 0) return;
     const placement = ROOM_PRODUCT_PLACEMENTS[stopIdx];
@@ -67,34 +74,32 @@ export function ProductFocusEditorial({
       const m = productMotions[stopIdx];
       if (m) {
         const isDesktop = window.innerWidth >= 768;
-        const travelVw = isDesktop ? 42 : 16;
+        const travelVw = isDesktop ? 38 : 14;
         const dxVw = (1 - m.editorialCross) * enterSign * travelVw;
-        const dyPx = isDesktop ? 0 : (1 - m.editorialCross) * 18;
+        const dyPx = isDesktop ? 0 : (1 - m.editorialCross) * 16;
+        const scaleVal = 0.96 + 0.04 * m.editorialSurface;
 
-        if (crossWrapRef.current) {
-          crossWrapRef.current.style.transform = `translate3d(${dxVw.toFixed(2)}vw, ${dyPx.toFixed(1)}px, 0)`;
+        if (fieldBackdropRef.current) {
+          fieldBackdropRef.current.style.opacity = m.editorialSurface.toFixed(3);
         }
 
-        if (planeRef.current) {
-          const vInset = Math.round((1 - m.editorialSurface) * 38);
-          const hInset = Math.round((1 - m.editorialSurface) * 26);
-          planeRef.current.style.opacity = m.editorialSurface.toFixed(3);
-          planeRef.current.style.clipPath = `inset(${vInset}% ${hInset}% ${vInset}% ${hInset}%)`;
+        if (crossWrapRef.current) {
+          crossWrapRef.current.style.transform = `translate3d(${dxVw.toFixed(2)}vw, ${dyPx.toFixed(1)}px, 0) scale(${scaleVal.toFixed(3)})`;
         }
 
         if (eyebrowRef.current) {
           eyebrowRef.current.style.opacity = m.eyebrowReveal.toFixed(3);
-          eyebrowRef.current.style.transform = `translate3d(${((1 - m.eyebrowReveal) * enterSign * 24).toFixed(1)}px, 0, 0)`;
+          eyebrowRef.current.style.transform = `translate3d(${((1 - m.eyebrowReveal) * enterSign * 22).toFixed(1)}px, 0, 0)`;
         }
 
         if (nameRef.current) {
           nameRef.current.style.opacity = m.headlineReveal.toFixed(3);
-          nameRef.current.style.transform = `translate3d(${((1 - m.headlineReveal) * enterSign * 32).toFixed(1)}px, 0, 0)`;
+          nameRef.current.style.transform = `translate3d(${((1 - m.headlineReveal) * enterSign * 30).toFixed(1)}px, 0, 0)`;
         }
 
         if (headlineRef.current) {
           headlineRef.current.style.opacity = m.headlineReveal.toFixed(3);
-          headlineRef.current.style.transform = `translate3d(${((1 - m.headlineReveal) * enterSign * 44).toFixed(1)}px, ${((1 - m.headlineReveal) * 14).toFixed(1)}px, 0)`;
+          headlineRef.current.style.transform = `translate3d(${((1 - m.headlineReveal) * enterSign * 42).toFixed(1)}px, ${((1 - m.headlineReveal) * 16).toFixed(1)}px, 0)`;
         }
 
         if (copyRef.current) {
@@ -104,12 +109,12 @@ export function ProductFocusEditorial({
 
         if (specsRef.current) {
           specsRef.current.style.opacity = m.specsReveal.toFixed(3);
-          specsRef.current.style.transform = `translate3d(0, ${((1 - m.specsReveal) * 16).toFixed(1)}px, 0)`;
+          specsRef.current.style.transform = `translate3d(0, ${((1 - m.specsReveal) * 14).toFixed(1)}px, 0)`;
         }
 
         if (actionRef.current) {
           actionRef.current.style.opacity = m.actionReveal.toFixed(3);
-          actionRef.current.style.transform = `translate3d(0, ${((1 - m.actionReveal) * 14).toFixed(1)}px, 0)`;
+          actionRef.current.style.transform = `translate3d(0, ${((1 - m.actionReveal) * 12).toFixed(1)}px, 0)`;
         }
 
         if (hintWrapRef.current) {
@@ -123,7 +128,7 @@ export function ProductFocusEditorial({
     return () => cancelAnimationFrame(raf);
   }, [stopIdx]);
 
-  if (timeline.phase !== 'ready' || stopIdx < 0) {
+  if (timeline.phase !== 'ready' || stopIdx < 0 || timeline.isClosingSection) {
     return null;
   }
 
@@ -135,12 +140,10 @@ export function ProductFocusEditorial({
 
   const activeFinish = selectedFinishes[product.id] ?? product.defaultFinish;
   const activeSwatch = FINISH_SWATCHES[activeFinish];
-
   const isEditorialRight = placement.editorialRestSide === 'right';
-  const planeClass =
-    placement.editorialTone === 'warm-obsidian'
-      ? 'alpha-editorial-plane-warm'
-      : 'alpha-editorial-plane';
+
+  // Concise single-line verified specification summary so technical notes stay secondary to the headline
+  const conciseSpecsLine = product.essentialSpecs.map((s) => s.value).join('  ·  ');
 
   return (
     <div
@@ -151,10 +154,22 @@ export function ProductFocusEditorial({
         isEditorialRight ? 'md:flex-row' : 'md:flex-row-reverse'
       }`}
     >
+      {/* Seamless Tonal Atmospheric Field Behind the Editorial Half (Zero Box Borders!) */}
+      <div
+        ref={fieldBackdropRef}
+        aria-hidden="true"
+        className={`pointer-events-none fixed inset-y-0 hidden w-[58vw] md:block ${
+          isEditorialRight
+            ? 'right-0 alpha-editorial-field-right'
+            : 'left-0 alpha-editorial-field-left'
+        }`}
+        style={{ opacity: 0 }}
+      />
+
       {/* =====================================================================
-          54% FOREGROUND 3D PRODUCT STAGE (Alternates Left / Right per Product)
+          52% FOREGROUND 3D PRODUCT STAGE (Alternates Left / Right per Product)
           ===================================================================== */}
-      <div className="relative flex h-[38vh] w-full shrink-0 flex-col justify-end px-5 pb-2 md:h-full md:w-[54%] md:px-14 md:pb-11">
+      <div className="relative z-10 flex h-[38vh] w-full shrink-0 flex-col justify-end px-6 pb-2 md:h-full md:w-[52%] md:px-14 md:pb-11">
         <div
           data-testid="product-interactive-stage"
           role="application"
@@ -204,10 +219,10 @@ export function ProductFocusEditorial({
           className="pointer-events-auto absolute inset-x-4 top-6 bottom-12 cursor-grab active:cursor-grabbing md:inset-x-10 md:top-16 md:bottom-18"
         />
 
-        {/* Minimal Interaction Hint & Discreet Zoom/Reset Controls */}
+        {/* Contextual Discreet Interaction Hint */}
         <div
           ref={hintWrapRef}
-          className={`relative z-10 flex items-center gap-6 text-[12px] font-medium tracking-[0.18em] uppercase text-[#EAE4D9]/70 ${
+          className={`relative z-10 flex items-center gap-6 text-[12px] font-normal tracking-[0.16em] uppercase text-[#DFD7CA]/65 ${
             isEditorialRight ? 'md:justify-start' : 'md:justify-end'
           }`}
           style={{ opacity: 0 }}
@@ -217,12 +232,12 @@ export function ProductFocusEditorial({
           )}
 
           {timeline.canInteractWithProduct && (
-            <div className="pointer-events-auto hidden items-center gap-3 text-[12px] tracking-[0.08em] text-[#9E968B] md:flex">
+            <div className="pointer-events-auto hidden items-center gap-2.5 text-[13px] tracking-normal text-[#A69C90] md:flex">
               <button
                 type="button"
                 aria-label="Zoom in"
                 onClick={() => adjustProductZoom(-0.08)}
-                className="px-1.5 py-0.5 transition-colors hover:text-[#F5F1E9]"
+                className="px-1.5 py-0.5 transition-colors hover:text-[#F7F3EB]"
               >
                 +
               </button>
@@ -230,7 +245,7 @@ export function ProductFocusEditorial({
                 type="button"
                 aria-label="Zoom out"
                 onClick={() => adjustProductZoom(0.08)}
-                className="px-1.5 py-0.5 transition-colors hover:text-[#F5F1E9]"
+                className="px-1.5 py-0.5 transition-colors hover:text-[#F7F3EB]"
               >
                 −
               </button>
@@ -242,7 +257,7 @@ export function ProductFocusEditorial({
               type="button"
               data-testid="reset-view-btn"
               onClick={() => resetProductInspection()}
-              className="pointer-events-auto text-[#C7BCA9] transition-colors hover:text-[#F5F1E9]"
+              className="pointer-events-auto tracking-[0.10em] text-[#C7BCA9] transition-colors hover:text-[#F7F3EB]"
             >
               Reset view
             </button>
@@ -251,155 +266,136 @@ export function ProductFocusEditorial({
       </div>
 
       {/* =====================================================================
-          46% LUXURY EDITORIAL COMPOSITION (Emerges from Product Side -> Opposite Side)
+          48% SPACIOUS EDITORIAL COMPOSITION (Emerges from Product Side -> Settles Opposite)
           ===================================================================== */}
       <aside
         aria-label={product.name}
-        className={`pointer-events-auto w-full px-3 pb-3 md:w-[46%] md:max-w-[580px] md:pb-0 ${
-          isEditorialRight ? 'md:pr-14 md:pl-2' : 'md:pl-14 md:pr-2'
+        className={`pointer-events-auto relative z-10 w-full bg-gradient-to-t from-[#0D0E10] via-[#0D0E10]/94 to-transparent px-5 pt-6 pb-5 md:w-[48%] md:max-w-[640px] md:bg-none md:pt-0 md:pb-0 ${
+          isEditorialRight ? 'md:pr-16 md:pl-4' : 'md:pl-16 md:pr-4'
         }`}
       >
         <div ref={crossWrapRef} className="relative will-change-transform">
-          {/* Center-forming smoked-obsidian architectural paper plane (non-glassmorphic) */}
-          <div
-            ref={planeRef}
-            aria-hidden="true"
-            className={`pointer-events-none absolute inset-0 ${planeClass} ${
-              isEditorialRight
-                ? 'border-l border-[#C7BCA9]/24'
-                : 'border-r border-[#C7BCA9]/24'
-            }`}
-            style={{ opacity: 0 }}
-          />
+          {/* 1. Small, Restrained Category Identifier (Sentence Case — Zero Tiny Uppercase Clutter) */}
+          <div ref={eyebrowRef} className="flex items-center gap-3.5" style={{ opacity: 0 }}>
+            <span className="h-px w-7 bg-[#C7BCA9]/60" aria-hidden="true" />
+            <span className="font-sans-brand text-[14px] font-normal text-[#B8AEA1] md:text-[15px]">
+              {product.categoryLabel}
+            </span>
+          </div>
 
-          <div className="relative z-10 px-5 py-4 md:px-11 md:py-10">
-            {/* 1. Small Brand / Category Identifier */}
-            <div className="-mx-2 overflow-hidden px-2">
-              <p
-                ref={eyebrowRef}
-                className="font-sans-brand text-[11.5px] font-medium tracking-[0.09em] uppercase text-[#C7BCA9] md:text-[13.5px]"
-                style={{ opacity: 0 }}
-              >
-                ALPHA · {product.categoryLabel}
-              </p>
-            </div>
-
-            {/* 2. Large Product Name */}
-            <div className="-mx-2 mt-1 overflow-hidden px-2 md:mt-2.5">
-              <h2
-                ref={nameRef}
-                data-testid="focused-product-name"
-                className="font-sans-brand text-[17px] font-medium tracking-[-0.01em] text-[#EAE4D9] md:text-[23px]"
-                style={{ opacity: 0 }}
-              >
-                {product.name}
-              </h2>
-            </div>
-
-            {/* 3. Monumental Expressive Editorial Headline (Strongest Text Element) */}
-            <div className="-mx-2 mt-1 overflow-hidden px-2 pb-0.5 md:mt-2 md:pb-1">
-              <p
-                ref={headlineRef}
-                className="alpha-editorial-headline text-[#F5F1E9]"
-                style={{ opacity: 0 }}
-              >
-                {product.editorialHeadline}
-              </p>
-            </div>
-
-            {/* 4. Readable, Generously Spaced Description */}
-            <div className="mt-2.5 overflow-hidden md:mt-5">
-              <p
-                ref={copyRef}
-                className="max-w-[42ch] line-clamp-3 text-[14px] leading-[1.52] text-[#DDD6CA] md:line-clamp-none md:text-[17px] md:leading-[1.64]"
-                style={{ opacity: 0 }}
-              >
-                {product.description}
-              </p>
-            </div>
-
-            {/* 5. Secondary Verified Specifications & Finish Atelier */}
-            <div ref={specsRef} className="mt-3.5 md:mt-7" style={{ opacity: 0 }}>
-              <dl className="grid grid-cols-3 gap-2 pt-0.5 md:gap-4 md:pt-1">
-                {product.essentialSpecs.map((spec) => (
-                  <div key={spec.label} className="flex flex-col gap-0.5">
-                    <dt className="truncate text-[10.5px] text-[#9E968B] md:text-[12px]">{spec.label}</dt>
-                    <dd className="font-spec truncate text-[11px] text-[#EAE4D9] md:whitespace-normal md:text-[12.5px]">{spec.value}</dd>
-                  </div>
-                ))}
-              </dl>
-
-              <div className="mt-3 flex items-center justify-between pt-1 md:mt-5 md:pt-2">
-                <span className="text-[12.5px] text-[#9E968B] md:text-[13.5px]">
-                  Finish ·{' '}
-                  <span data-testid="active-finish-label" className="text-[#EAE4D9]">
-                    {activeSwatch.name}
-                  </span>
-                </span>
-
-                <div className="flex items-center gap-2.5 md:gap-3">
-                  {product.availableFinishes.map((finId) => {
-                    const sw = FINISH_SWATCHES[finId];
-                    const selected = finId === activeFinish;
-                    return (
-                      <button
-                        key={finId}
-                        type="button"
-                        data-testid={`finish-swatch-${finId}`}
-                        onClick={() => {
-                          installationSound.triggerUiTick(680);
-                          onSelectFinish(product.id, finId);
-                        }}
-                        aria-label={sw.name}
-                        aria-pressed={selected}
-                        className={`h-3.5 w-3.5 rounded-full transition-transform md:h-4 md:w-4 ${
-                          selected
-                            ? 'scale-125 ring-1 ring-[#F5F1E9] ring-offset-2 ring-offset-[#0D0F11]'
-                            : 'opacity-70 hover:opacity-100'
-                        }`}
-                        style={{ backgroundColor: sw.chassisHex }}
-                      />
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            {/* 6. Confident Price & Minimal Actions */}
-            <div
-              ref={actionRef}
-              className="mt-3.5 flex items-center justify-between gap-4 border-t border-[#F5F1E9]/10 pt-3.5 md:mt-7 md:pt-5"
+          {/* 2. Large Product Name */}
+          <div className="-mx-2 mt-2 overflow-hidden px-2 md:mt-3">
+            <h2
+              ref={nameRef}
+              data-testid="focused-product-name"
+              className="font-sans-brand text-[19px] font-medium tracking-[-0.012em] text-[#E4DDD0] md:text-[27px]"
               style={{ opacity: 0 }}
             >
-              <span
-                data-testid="focused-product-price"
-                className="font-sans-brand text-[20px] font-medium tracking-[-0.015em] text-[#F5F1E9] md:text-[28px]"
-              >
-                ${product.price.toLocaleString()}
-              </span>
+              {product.name}
+            </h2>
+          </div>
 
-              <div className="flex items-center gap-5 md:gap-6">
-                <button
-                  type="button"
-                  data-testid="open-specs-btn"
-                  onClick={() => onOpenSpecs(product)}
-                  className="text-[13px] text-[#DDD6CA] underline-offset-4 transition-colors hover:text-[#F5F1E9] hover:underline md:text-[14px]"
-                >
-                  Specifications
-                </button>
+          {/* 3. Monumental Editorial Headline (Dominant Visual Statement) */}
+          <div className="-mx-3 mt-1.5 overflow-hidden px-3 pb-1 md:mt-3 md:pb-1.5">
+            <p
+              ref={headlineRef}
+              className="alpha-editorial-headline text-[#F7F3EB]"
+              style={{
+                opacity: 0,
+                textShadow: '0 14px 40px rgba(0, 0, 0, 0.55)',
+              }}
+            >
+              {product.editorialHeadline}
+            </p>
+          </div>
 
-                <button
-                  type="button"
-                  data-testid="add-to-bag-btn"
-                  onClick={() => {
-                    installationSound.triggerUiTick(760);
-                    onAddToBag(product.id, activeFinish);
-                  }}
-                  className="bg-[#F5F1E9] px-5 py-2.5 text-[13px] font-medium text-[#0D0F11] transition-colors hover:bg-[#DDD6CA] md:px-6 md:py-3 md:text-[14px]"
-                >
-                  Reserve
-                </button>
+          {/* 4. Comfortable, Readable Editorial Description */}
+          <div className="mt-3 overflow-hidden md:mt-6">
+            <p
+              ref={copyRef}
+              className="max-w-[40ch] line-clamp-3 text-[15px] leading-[1.56] text-[#DDD5C8] md:line-clamp-none md:text-[18px] md:leading-[1.62]"
+              style={{ opacity: 0 }}
+            >
+              {product.description}
+            </p>
+          </div>
+
+          {/* 5. Secondary Verified Specification Note & Material Finish Swatches */}
+          <div ref={specsRef} className="mt-4 md:mt-7" style={{ opacity: 0 }}>
+            <p className="font-spec text-[12px] text-[#A69C90] md:text-[13px]">
+              {conciseSpecsLine}
+            </p>
+
+            <div className="mt-3.5 flex items-center gap-4 md:mt-5">
+              <div className="flex items-center gap-3">
+                {product.availableFinishes.map((finId) => {
+                  const sw = FINISH_SWATCHES[finId];
+                  const selected = finId === activeFinish;
+                  return (
+                    <button
+                      key={finId}
+                      type="button"
+                      data-testid={`finish-swatch-${finId}`}
+                      onClick={() => {
+                        installationSound.triggerUiTick(680);
+                        onSelectFinish(product.id, finId);
+                      }}
+                      aria-label={sw.name}
+                      aria-pressed={selected}
+                      className={`h-4 w-4 rounded-full transition-transform ${
+                        selected
+                          ? 'scale-125 ring-1 ring-[#F7F3EB] ring-offset-2 ring-offset-[#0D0E10]'
+                          : 'opacity-70 hover:opacity-100'
+                      }`}
+                      style={{ backgroundColor: sw.chassisHex }}
+                    />
+                  );
+                })}
               </div>
+
+              <span
+                data-testid="active-finish-label"
+                className="text-[13.5px] text-[#B8AEA1] md:text-[14.5px]"
+              >
+                {activeSwatch.name}
+              </span>
+            </div>
+          </div>
+
+          {/* 6. Clear Price & Restrained Purchase / Details Actions */}
+          <div
+            ref={actionRef}
+            className="mt-5 flex items-center gap-8 pt-2 md:mt-9"
+            style={{ opacity: 0 }}
+          >
+            <span
+              data-testid="focused-product-price"
+              className="font-sans-brand text-[23px] font-medium tracking-[-0.018em] text-[#F7F3EB] md:text-[31px]"
+            >
+              ${product.price.toLocaleString()}
+            </span>
+
+            <div className="flex items-center gap-6">
+              <button
+                type="button"
+                data-testid="add-to-bag-btn"
+                onClick={() => {
+                  installationSound.triggerUiTick(760);
+                  onAddToBag(product.id, activeFinish);
+                }}
+                className="bg-[#F7F3EB] px-7 py-3 text-[14px] font-medium text-[#0D0E10] transition-colors hover:bg-[#DDD5C8] md:px-8 md:py-3.5 md:text-[15px]"
+              >
+                Reserve
+              </button>
+
+              <button
+                type="button"
+                data-testid="open-specs-btn"
+                onClick={() => onOpenSpecs(product)}
+                className="text-[14px] text-[#DDD5C8] underline-offset-4 transition-colors hover:text-[#F7F3EB] hover:underline md:text-[15px]"
+              >
+                Specifications
+              </button>
             </div>
           </div>
         </div>

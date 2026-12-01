@@ -598,11 +598,11 @@ export function startIntroAndAssembly(skipImmediately = false): void {
   // 1.80s .. 3.65s: Monumental hold + secondary line ("A ROOM. A SOUND. A NEW PERSPECTIVE.")
   // 3.65s .. 4.45s: Masked depth transition out -> 100% unobstructed 3D viewport!
   // 4.10s .. 9.50s: Full 5.4s visible parallel architecture, furniture & ALPHA product installation!
-  const TYPE_START_MS = 250;
-  const SECONDARY_LINE_MS = TYPE_START_MS + AUTHORED_CHAR_OFFSETS_MS[AUTHORED_CHAR_OFFSETS_MS.length - 1] + 200;
-  const READY_FOR_ASSEMBLY_MS = SECONDARY_LINE_MS + 1850;
-  const RETRACT_DURATION_MS = 780;
-  const ASSEMBLY_DURATION_MS = 5400;
+  const TYPE_START_MS = 220;
+  const SECONDARY_LINE_MS = TYPE_START_MS + AUTHORED_CHAR_OFFSETS_MS[AUTHORED_CHAR_OFFSETS_MS.length - 1] + 180;
+  const READY_FOR_ASSEMBLY_MS = SECONDARY_LINE_MS + 1250;
+  const RETRACT_DURATION_MS = 720;
+  const ASSEMBLY_DURATION_MS = 5200;
 
   let lastChar = -1;
   let lastBucket = -1;
@@ -643,7 +643,7 @@ export function startIntroAndAssembly(skipImmediately = false): void {
     }
 
     const canStartAssembly =
-      elapsed >= READY_FOR_ASSEMBLY_MS && (roomSceneMounted || elapsed >= 6800);
+      elapsed >= READY_FOR_ASSEMBLY_MS && (roomSceneMounted || elapsed >= 6000);
 
     if (canStartAssembly && assemblyAnchorMs === null) {
       assemblyAnchorMs = now;
@@ -654,14 +654,13 @@ export function startIntroAndAssembly(skipImmediately = false): void {
       const retractRaw = Math.min(1, asmElapsed / RETRACT_DURATION_MS);
       liveTimeline.openingRetract = retractRaw * retractRaw * (3 - 2 * retractRaw);
 
-      if (retractRaw > 0.18 && liveTimeline.phase !== 'assembling') {
+      if (retractRaw > 0.10 && liveTimeline.phase !== 'assembling') {
         liveTimeline.phase = 'assembling';
         liveTimeline.cinematicState = 'room-assembly';
       }
 
-      // Wait until opening text & veil are >55% retracted (420ms) before starting assemblyProgress
-      // so the visitor witnesses the room construct itself from 0% in an unobstructed viewport!
-      const rawP = Math.min(1, Math.max(0, (asmElapsed - 420) / ASSEMBLY_DURATION_MS));
+      // Room assembly begins directly as the typography parts — zero dark empty pause!
+      const rawP = Math.min(1, Math.max(0, asmElapsed / ASSEMBLY_DURATION_MS));
       liveTimeline.assemblyProgress = rawP;
       evaluateAssemblySoundCues(rawP);
 

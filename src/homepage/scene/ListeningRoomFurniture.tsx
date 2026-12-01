@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { RoomTextureSet } from '../../rendering/roomTextures';
+import { applyArchitecturalAmbience } from '../../rendering/architecturalShader';
 import { evalStageProgress, liveTimeline } from '../timeline/assemblyController';
 
 interface ListeningRoomFurnitureProps {
@@ -19,69 +20,155 @@ function applyResidentialFurnitureMaterials(
     if (!mesh.isMesh) return;
     mesh.geometry.computeBoundingSphere();
     const radius = mesh.geometry.boundingSphere?.radius ?? 0;
-    mesh.castShadow = radius > 0.26;
+    mesh.castShadow = radius > 0.22;
     mesh.receiveShadow = true;
 
     const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     const nextMats = mats.map((oldMat) => {
-      const m = (oldMat as THREE.MeshStandardMaterial).clone();
-      const matName = (m.name || mesh.name || '').toLowerCase();
+      const src = oldMat as THREE.MeshStandardMaterial;
+      const matName = (src.name || mesh.name || '').toLowerCase();
 
-      if (matName.includes('walnut') || matName.includes('oak') || matName.includes('shell')) {
-        // Rich oiled Dark American Walnut with authentic woodgrain & satin sheen
-        m.color.set('#6e4b35');
-        m.map = textures.walnutColor;
-        m.normalMap = textures.walnutNormal;
-        m.normalScale = new THREE.Vector2(0.32, 0.32);
-        m.roughness = 0.46;
-        m.metalness = 0.03;
-        m.envMapIntensity = 0.65;
-      } else if (matName.includes('espresso')) {
-        // Deep warm espresso-cognac wool lumbar throw pillows
-        m.color.set('#4c362a');
-        m.normalMap = textures.fabricNormal;
-        m.normalScale = new THREE.Vector2(0.45, 0.45);
-        m.roughness = 0.91;
-        m.metalness = 0.0;
-        m.envMapIntensity = 0.32;
-      } else if (
-        matName.includes('fabric') ||
-        matName.includes('cushion') ||
-        matName.includes('boucle') ||
-        matName.includes('oatmeal') ||
-        matName.includes('sand')
-      ) {
-        // Warm Cashmere-Oatmeal Kvadrat bouclé upholstery (never chalk-white or cold grey)
-        if (matName.includes('chair_boucle')) {
-          m.color.set('#8f8273');
-        }
-        m.normalMap = textures.fabricNormal;
-        m.normalScale = new THREE.Vector2(0.50, 0.50);
-        m.roughness = 0.92;
-        m.metalness = 0.0;
-        m.envMapIntensity = 0.36;
-      } else if (matName.includes('travertine') || matName.includes('limestone') || matName.includes('urn') || matName.includes('planter')) {
-        // Veined Italian Roman Travertine
-        m.color.set('#cfc5b7');
-        m.map = textures.travertineColor;
-        m.normalMap = textures.stoneNormal;
-        m.normalScale = new THREE.Vector2(0.26, 0.26);
-        m.roughness = 0.70;
-        m.metalness = 0.02;
-        m.envMapIntensity = 0.48;
-      } else if (matName.includes('pietra') || matName.includes('stone')) {
-        // Honed Pietra Charcoal Stone
-        m.normalMap = textures.stoneNormal;
-        m.normalScale = new THREE.Vector2(0.28, 0.28);
-        m.roughness = 0.66;
-        m.metalness = 0.04;
-        m.envMapIntensity = 0.52;
-      } else if (matName.includes('bronze') || matName.includes('alloy') || matName.includes('steel') || matName.includes('brass')) {
-        m.normalMap = textures.brushedAlloyNormal;
-        m.normalScale = new THREE.Vector2(0.08, 0.08);
-        m.envMapIntensity = 0.88;
+      // 1. Hand-loomed Tibetan Wool & Raw Silk Mélange Rug
+      if (matName.includes('rug_pile')) {
+        return applyArchitecturalAmbience(
+          new THREE.MeshStandardMaterial({
+            map: textures.rugWeaveColor,
+            bumpMap: textures.rugWeaveBump,
+            bumpScale: 0.0045, // Subtle tactile wool weave — zero exaggerated bump!
+            roughness: 0.95,
+            metalness: 0.0,
+            envMapIntensity: 0.30,
+          }),
+          { aoStrength: 0.52, giStrength: 0.16, cacheKey: 'furn_rug_pile' }
+        );
       }
-      return m;
+
+      if (matName.includes('rug_selvedge')) {
+        return applyArchitecturalAmbience(
+          new THREE.MeshStandardMaterial({
+            color: '#2c2621',
+            normalMap: textures.fabricNormal,
+            normalScale: new THREE.Vector2(0.35, 0.35),
+            roughness: 0.93,
+            metalness: 0.0,
+            envMapIntensity: 0.28,
+          }),
+          { aoStrength: 0.50, giStrength: 0.14, cacheKey: 'furn_rug_border' }
+        );
+      }
+
+      // 2. Smoked Walnut Cabinetmaking (Credenza, Coffee Table Plinth, Side Table, Chair Arms)
+      if (matName.includes('walnut') || matName.includes('oak') || matName.includes('shell')) {
+        return applyArchitecturalAmbience(
+          new THREE.MeshStandardMaterial({
+            color: '#6b4730',
+            map: textures.walnutColor,
+            normalMap: textures.walnutNormal,
+            normalScale: new THREE.Vector2(0.28, 0.28),
+            roughnessMap: textures.walnutRoughness,
+            roughness: 0.44,
+            metalness: 0.03,
+            envMapIntensity: 0.68,
+          }),
+          { aoStrength: 0.45, giStrength: 0.14, cacheKey: 'furn_walnut' }
+        );
+      }
+
+      if (matName.includes('joinery_gap')) {
+        return new THREE.MeshStandardMaterial({
+          color: '#0b0c0d',
+          roughness: 0.96,
+          metalness: 0.0,
+        });
+      }
+
+      // 3. Designer Bouclé & Woven Upholstery w/ Cloth Sheen (Sofa, Cushions, Lounge Chair)
+      if (
+        matName.includes('upholstery') ||
+        matName.includes('cushion') ||
+        matName.includes('fabric') ||
+        matName.includes('boucle')
+      ) {
+        let baseHex = '#574e46'; // Sumptuous dark taupe bouclé body
+        if (matName.includes('warmgrey')) baseHex = '#62584f';
+        else if (matName.includes('seam')) baseHex = '#433b34';
+        else if (matName.includes('charcoal')) baseHex = '#292827';
+        else if (matName.includes('umber')) baseHex = '#4c372a';
+        else if (matName.includes('chair_boucle')) baseHex = '#5f554c';
+
+        return applyArchitecturalAmbience(
+          new THREE.MeshPhysicalMaterial({
+            color: baseHex,
+            normalMap: textures.fabricNormal,
+            normalScale: new THREE.Vector2(0.45, 0.45),
+            roughness: 0.94,
+            metalness: 0.0,
+            sheen: 0.36,
+            sheenRoughness: 0.88,
+            sheenColor: new THREE.Color('#7d7266'),
+            envMapIntensity: 0.30,
+          }),
+          { aoStrength: 0.50, giStrength: 0.16, cacheKey: 'furn_upholstery' }
+        );
+      }
+
+      // 4. Natural Honed Warm-Dark Stone & Travertine (Coffee Table Slab & Corner Vessel)
+      if (matName.includes('warmdark') || matName.includes('travertine') || matName.includes('urn') || matName.includes('planter')) {
+        return applyArchitecturalAmbience(
+          new THREE.MeshStandardMaterial({
+            color: matName.includes('urn') || matName.includes('planter') ? '#6e6459' : '#85796c',
+            map: textures.travertineColor,
+            normalMap: textures.stoneNormal,
+            normalScale: new THREE.Vector2(0.24, 0.24),
+            roughness: 0.66,
+            metalness: 0.02,
+            envMapIntensity: 0.50,
+          }),
+          { aoStrength: 0.46, giStrength: 0.15, cacheKey: 'furn_warm_stone' }
+        );
+      }
+
+      // 5. Honed Pietra Dark Stone (Credenza Inset Tray, Side Table & Floor Lamp Base)
+      if (matName.includes('pietra') || matName.includes('stone')) {
+        return applyArchitecturalAmbience(
+          new THREE.MeshStandardMaterial({
+            map: textures.pietraMarbleColor,
+            normalMap: textures.stoneNormal,
+            normalScale: new THREE.Vector2(0.24, 0.24),
+            roughness: 0.56,
+            metalness: 0.05,
+            envMapIntensity: 0.64,
+          }),
+          { aoStrength: 0.44, giStrength: 0.14, cacheKey: 'furn_pietra' }
+        );
+      }
+
+      // 6. Warm Translucent Honed Alabaster / Parchment Floor Lamp Shade (never clipped pure white!)
+      if (matName.includes('alabaster') || matName.includes('shade')) {
+        return new THREE.MeshStandardMaterial({
+          color: '#ddd0bc',
+          emissive: '#dba96c',
+          emissiveIntensity: 0.34,
+          roughness: 0.84,
+          metalness: 0.0,
+          envMapIntensity: 0.22,
+        });
+      }
+
+      // 7. Brushed Satin Gunmetal-Bronze Details
+      if (matName.includes('gunmetal') || matName.includes('bronze') || matName.includes('alloy') || matName.includes('steel') || matName.includes('brass')) {
+        return new THREE.MeshStandardMaterial({
+          color: '#3c3e40',
+          normalMap: textures.brushedAlloyNormal,
+          roughnessMap: textures.brushedAlloyRoughness,
+          normalScale: new THREE.Vector2(0.08, 0.08),
+          roughness: 0.34,
+          metalness: 0.86,
+          envMapIntensity: 0.90,
+        });
+      }
+
+      return src.clone();
     });
 
     mesh.material = Array.isArray(mesh.material) ? nextMats : nextMats[0];
@@ -90,6 +177,7 @@ function applyResidentialFurnitureMaterials(
 }
 
 export function ListeningRoomFurniture({ textures }: ListeningRoomFurnitureProps) {
+  const rugGltf = useGLTF('/models/room/residential_rug.glb');
   const sofaGltf = useGLTF('/models/room/residential_sofa.glb');
   const consoleGltf = useGLTF('/models/room/residential_console.glb');
   const coffeeGltf = useGLTF('/models/room/residential_coffee_table.glb');
@@ -109,6 +197,7 @@ export function ListeningRoomFurniture({ textures }: ListeningRoomFurnitureProps
 
   const scenes = useMemo(
     () => ({
+      rug: applyResidentialFurnitureMaterials(rugGltf.scene, textures),
       sofa: applyResidentialFurnitureMaterials(sofaGltf.scene, textures),
       console: applyResidentialFurnitureMaterials(consoleGltf.scene, textures),
       coffee: applyResidentialFurnitureMaterials(coffeeGltf.scene, textures),
@@ -118,6 +207,7 @@ export function ListeningRoomFurniture({ textures }: ListeningRoomFurnitureProps
       planterUrn: applyResidentialFurnitureMaterials(planterUrnGltf.scene, textures),
     }),
     [
+      rugGltf.scene,
       sofaGltf.scene,
       consoleGltf.scene,
       coffeeGltf.scene,
@@ -129,25 +219,12 @@ export function ListeningRoomFurniture({ textures }: ListeningRoomFurnitureProps
     ]
   );
 
-  const rugMat = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        map: textures.rugWeaveColor,
-        normalMap: textures.fabricNormal,
-        normalScale: new THREE.Vector2(0.55, 0.55),
-        roughness: 0.94,
-        metalness: 0.0,
-        envMapIntensity: 0.30,
-      }),
-    [textures]
-  );
-
   const shadowMat = useMemo(
     () =>
       new THREE.MeshBasicMaterial({
         map: textures.contactShadowDisc,
         transparent: true,
-        opacity: 0.64,
+        opacity: 0.72,
         depthWrite: false,
         polygonOffset: true,
         polygonOffsetFactor: -1,
@@ -157,145 +234,143 @@ export function ListeningRoomFurniture({ textures }: ListeningRoomFurnitureProps
 
   useEffect(() => {
     return () => {
-      rugMat.dispose();
       shadowMat.dispose();
     };
-  }, [rugMat, shadowMat]);
+  }, [shadowMat]);
 
-  // Gate 3: Authored non-colliding interior installation paths with smooth acceleration & physical settling
+  // Gate C: Authored parallel interior installation paths with smooth acceleration & physical settling
   useFrame(() => {
     const p = liveTimeline.assemblyProgress;
 
-    const tRug = evalStageProgress(p, 0.24, 0.52);
-    const tConsole = evalStageProgress(p, 0.28, 0.62);
-    const tSofa = evalStageProgress(p, 0.34, 0.68);
-    const tCoffee = evalStageProgress(p, 0.38, 0.72);
-    const tSide = evalStageProgress(p, 0.42, 0.75);
-    const tChair = evalStageProgress(p, 0.44, 0.78);
-    const tLamp = evalStageProgress(p, 0.48, 0.82);
+    const tRug = evalStageProgress(p, 0.22, 0.54);
+    const tConsole = evalStageProgress(p, 0.26, 0.62);
+    const tSofa = evalStageProgress(p, 0.32, 0.68);
+    const tCoffee = evalStageProgress(p, 0.36, 0.72);
+    const tSide = evalStageProgress(p, 0.40, 0.76);
+    const tChair = evalStageProgress(p, 0.42, 0.78);
+    const tLamp = evalStageProgress(p, 0.46, 0.82);
 
     if (rugRef.current) {
-      rugRef.current.visible = p > 0.23;
-      const sx = Math.max(0.01, tRug);
-      rugRef.current.scale.set(0.25 + 0.75 * sx, 1, sx);
-      rugRef.current.position.y = (1 - tRug) * -0.08;
+      rugRef.current.visible = p > 0.21;
+      const sx = Math.max(0.05, tRug);
+      rugRef.current.scale.set(0.55 + 0.45 * sx, 1, sx);
+      rugRef.current.position.y = (1 - tRug) * -0.05;
     }
 
     if (consoleRef.current) {
       const inv = 1 - tConsole;
-      const settle = tConsole > 0.86 ? -Math.sin(((tConsole - 0.86) / 0.14) * Math.PI) * 0.008 : 0;
-      consoleRef.current.visible = p > 0.27;
-      consoleRef.current.position.set(inv * 1.65, inv * 0.48 + settle, -2.58 + inv * 0.85);
+      const settle = tConsole > 0.86 ? -Math.sin(((tConsole - 0.86) / 0.14) * Math.PI) * 0.007 : 0;
+      consoleRef.current.visible = p > 0.25;
+      consoleRef.current.position.set(inv * 1.45, inv * 0.38 + settle, -2.62 + inv * 0.75);
     }
 
     if (sofaRef.current) {
       const inv = 1 - tSofa;
-      const settle = tSofa > 0.86 ? -Math.sin(((tSofa - 0.86) / 0.14) * Math.PI) * 0.01 : 0;
-      sofaRef.current.visible = p > 0.33;
-      sofaRef.current.position.set(0.05 + inv * 0.85, inv * 0.36 + settle, 1.58 + inv * 2.10);
+      const settle = tSofa > 0.86 ? -Math.sin(((tSofa - 0.86) / 0.14) * Math.PI) * 0.009 : 0;
+      sofaRef.current.visible = p > 0.31;
+      sofaRef.current.position.set(0.05 + inv * 0.75, inv * 0.30 + settle, 1.58 + inv * 1.85);
     }
 
     if (coffeeRef.current) {
       const inv = 1 - tCoffee;
       const settle = tCoffee > 0.86 ? -Math.sin(((tCoffee - 0.86) / 0.14) * Math.PI) * 0.006 : 0;
-      coffeeRef.current.visible = p > 0.37;
-      coffeeRef.current.position.set(-0.22 - inv * 1.05, inv * 0.52 + settle, -0.25 + inv * 0.95);
+      coffeeRef.current.visible = p > 0.35;
+      coffeeRef.current.position.set(-0.18 - inv * 0.95, inv * 0.42 + settle, -0.22 + inv * 0.85);
     }
 
     if (sideTableRef.current) {
       const inv = 1 - tSide;
-      sideTableRef.current.visible = p > 0.41;
-      sideTableRef.current.position.set(1.78 + inv * 1.35, inv * 0.48, 0.72 + inv * 0.55);
+      sideTableRef.current.visible = p > 0.39;
+      sideTableRef.current.position.set(1.78 + inv * 1.25, inv * 0.42, 0.72 + inv * 0.50);
     }
 
     if (chairRef.current) {
       const inv = 1 - tChair;
-      chairRef.current.visible = p > 0.43;
-      chairRef.current.position.set(-1.92 - inv * 1.35, inv * 0.40, 0.38 + inv * 0.85);
-      chairRef.current.rotation.y = 0.88 - inv * 0.32;
+      chairRef.current.visible = p > 0.41;
+      chairRef.current.position.set(-1.92 - inv * 1.25, inv * 0.35, 0.38 + inv * 0.75);
+      chairRef.current.rotation.y = 0.88 - inv * 0.28;
     }
 
     if (lampRef.current) {
       const inv = 1 - tLamp;
-      lampRef.current.visible = p > 0.47;
-      lampRef.current.position.set(2.26 + inv * 1.10, inv * 0.75, 0.96);
+      lampRef.current.visible = p > 0.45;
+      lampRef.current.position.set(2.14 + inv * 0.95, inv * 0.65, -0.36);
     }
 
     if (planterRef.current) {
       const inv = 1 - tLamp;
-      planterRef.current.visible = p > 0.47;
-      planterRef.current.position.set(3.02 + inv * 0.85, inv * 0.55, -2.52);
+      planterRef.current.visible = p > 0.45;
+      planterRef.current.position.set(3.18 + inv * 0.75, inv * 0.45, -2.48);
     }
   });
 
   return (
     <group name="listening-room-furniture">
-      {/* 1. Woven Raw-Wool & Oatmeal-Jute Area Rug */}
-      <group ref={rugRef} position={[0.0, 0, 0.48]}>
-        <mesh position={[0, 0.005, 0]} receiveShadow material={rugMat}>
-          <boxGeometry args={[4.05, 0.012, 3.25]} />
-        </mesh>
+      {/* 1. Sculpted 18mm Hand-Loomed Tibetan Wool Rug */}
+      <group ref={rugRef} position={[0.0, 0, 0.46]}>
+        <primitive object={scenes.rug} />
       </group>
 
-      {/* 2. Oiled Dark Walnut & Roman Travertine Media Console (top exact y = 0.54m) */}
-      <group ref={consoleRef} position={[0.0, 0, -2.58]}>
+      {/* 2. Integrated 2.80m Smoked Walnut 4-Panel Joinery Credenza (top exact y = 0.54m) */}
+      <group ref={consoleRef} position={[0.0, 0, -2.62]}>
         <primitive object={scenes.console} />
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.003, 0]} material={shadowMat}>
-          <planeGeometry args={[2.95, 0.82]} />
+          <planeGeometry args={[3.05, 0.88]} />
         </mesh>
       </group>
 
-      {/* 3. Low-Slung 3-Seat Cashmere-Oatmeal Bouclé Sofa + Espresso Pillows */}
+      {/* 3. Designer Tailored Taupe Bouclé Sofa w/ Welt Seams & Coordinated Cushions */}
       <group ref={sofaRef} position={[0.05, 0, 1.58]} rotation={[0, Math.PI, 0]}>
         <primitive object={scenes.sofa} />
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, 0]} material={shadowMat}>
-          <planeGeometry args={[2.95, 1.28]} />
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.019, 0]} material={shadowMat}>
+          <planeGeometry args={[3.08, 1.34]} />
         </mesh>
       </group>
 
-      {/* 4. Veined Roman Travertine & Dark Walnut Coffee Table (top exact y = 0.35m) */}
-      <group ref={coffeeRef} position={[-0.22, 0, -0.25]}>
+      {/* 4. Uncluttered Honed Warm-Dark Stone & Smoked Walnut Coffee Table (top exact y = 0.35m) */}
+      <group ref={coffeeRef} position={[-0.18, 0, -0.22]}>
         <primitive object={scenes.coffee} />
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, 0]} material={shadowMat}>
-          <planeGeometry args={[1.68, 1.08]} />
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.019, 0]} material={shadowMat}>
+          <planeGeometry args={[1.82, 1.14]} />
         </mesh>
       </group>
 
-      {/* 5. Turned Dark Walnut & Pietra Stone Side Table (top exact y = 0.52m) */}
+      {/* 5. Turned Smoked Walnut & Pietra Stone Side Pedestal (top exact y = 0.52m) */}
       <group ref={sideTableRef} position={[1.78, 0, 0.72]}>
         <primitive object={scenes.sideTable} />
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, 0]} material={shadowMat}>
-          <planeGeometry args={[0.68, 0.68]} />
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.019, 0]} material={shadowMat}>
+          <planeGeometry args={[0.72, 0.72]} />
         </mesh>
       </group>
 
-      {/* 6. Dark Walnut & Cashmere-Oatmeal Bouclé Accent Lounge Chair */}
+      {/* 6. Tailored Taupe Bouclé & Smoked Walnut Accent Lounge Chair */}
       <group ref={chairRef} position={[-1.92, 0, 0.38]} rotation={[0, 0.88, 0]} scale={0.84}>
         <primitive object={scenes.loungeChair} />
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, 0]} material={shadowMat}>
-          <planeGeometry args={[1.08, 1.08]} />
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.019, 0]} material={shadowMat}>
+          <planeGeometry args={[1.12, 1.12]} />
         </mesh>
       </group>
 
-      {/* 7. Brushed Champagne-Bronze & Pietra Stone Reading Floor Lamp */}
-      <group ref={lampRef} position={[2.26, 0, 0.96]} rotation={[0, 0.36, 0]}>
+      {/* 7. Practical Brushed Gunmetal & Warm Alabaster Architectural Floor Lamp */}
+      <group ref={lampRef} position={[2.14, 0, -0.36]} rotation={[0, 0.42, 0]} scale={0.88}>
         <primitive object={scenes.floorLamp} />
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.004, 0]} material={shadowMat}>
-          <planeGeometry args={[0.54, 0.54]} />
+          <planeGeometry args={[0.58, 0.58]} />
         </mesh>
       </group>
 
-      {/* 8. Honed Roman Travertine Architectural Corner Vessel */}
-      <group ref={planterRef} position={[3.02, 0, -2.52]} scale={0.88}>
+      {/* 8. Honed Stone Architectural Corner Vessel */}
+      <group ref={planterRef} position={[3.18, 0, -2.48]} scale={0.84}>
         <primitive object={scenes.planterUrn} />
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.004, 0]} material={shadowMat}>
-          <planeGeometry args={[0.85, 0.85]} />
+          <planeGeometry args={[0.88, 0.88]} />
         </mesh>
       </group>
     </group>
   );
 }
 
+useGLTF.preload('/models/room/residential_rug.glb');
 useGLTF.preload('/models/room/residential_sofa.glb');
 useGLTF.preload('/models/room/residential_console.glb');
 useGLTF.preload('/models/room/residential_coffee_table.glb');

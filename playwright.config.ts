@@ -16,8 +16,17 @@ export default defineConfig({
       name: 'chromium',
       use: {
         ...devices['Desktop Chrome'],
+        channel: 'chromium',
         launchOptions: {
-          args: ['--enable-gpu', '--ignore-gpu-blocklist'],
+          args: [
+            '--use-gl=angle',
+            '--use-angle=d3d11',
+            '--enable-gpu',
+            '--ignore-gpu-blocklist',
+            '--disable-background-timer-throttling',
+            '--disable-renderer-backgrounding',
+            '--disable-backgrounding-occluded-windows',
+          ],
         },
       },
     },

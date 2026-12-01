@@ -92,6 +92,5 @@ export function detectInitialQualityTier(): QualityTier {
 export function detectReducedMotion(): boolean {
   if (typeof window === 'undefined') return false;
   const params = new URLSearchParams(window.location.search);
-  if (params.get('motion') === 'reduced') return true;
-  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  return params.get('motion') === 'reduced';
 }

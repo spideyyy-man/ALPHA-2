@@ -1,6 +1,7 @@
 import { Component, ReactNode, Suspense, useEffect } from 'react';
 import * as THREE from 'three';
 import { Canvas, useThree } from '@react-three/fiber';
+import { useGLTF, useTexture } from '@react-three/drei';
 import { FinishId, ROOM_PRODUCT_PLACEMENTS } from '../../catalog/products';
 import { QualitySettings } from '../../rendering/quality';
 import { useRoomTextures } from '../../rendering/roomTextures';
@@ -10,6 +11,29 @@ import { ListeningRoomArchitecture } from './ListeningRoomArchitecture';
 import { ListeningRoomFurniture } from './ListeningRoomFurniture';
 import { InstalledProductActor } from './InstalledProductActor';
 import { RoomCameraDirector } from './RoomCameraDirector';
+
+// Preload all architectural, furniture, product & PBR maps in parallel on chunk load
+[
+  '/models/room/residential_drapery.glb',
+  '/models/room/residential_rug.glb',
+  '/models/room/residential_sofa.glb',
+  '/models/room/residential_console.glb',
+  '/models/room/residential_coffee_table.glb',
+  '/models/room/residential_side_table.glb',
+  '/models/room/residential_floor_lamp.glb',
+  '/models/lounge_chair.glb',
+  '/models/planter_urn.glb',
+  ...ROOM_PRODUCT_PLACEMENTS.map((p) => p.modelUrl),
+].forEach((url) => useGLTF.preload(url));
+
+useTexture.preload([
+  '/textures/walnut/color.webp',
+  '/textures/walnut/normal.webp',
+  '/textures/stone/color.webp',
+  '/textures/stone/normal.webp',
+  '/textures/fabric/color.webp',
+  '/textures/fabric/normal.webp',
+]);
 
 interface ListeningRoomCanvasProps {
   quality: QualitySettings;
@@ -103,8 +127,8 @@ export function ListeningRoomCanvas({
           dpr={quality.dpr}
           shadows={quality.shadows}
           camera={{
-            position: [0.88, 1.56, 3.86],
-            fov: 37,
+            position: [0.38, 1.46, 4.18],
+            fov: 38.5,
             near: 0.04,
             far: 28,
           }}
@@ -112,7 +136,7 @@ export function ListeningRoomCanvas({
             antialias: quality.antialias,
             powerPreference: 'high-performance',
             toneMapping: THREE.ACESFilmicToneMapping,
-            toneMappingExposure: 1.08,
+            toneMappingExposure: 1.12,
           }}
           onCreated={({ gl }) => {
             gl.domElement.addEventListener(

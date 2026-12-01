@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const BASE_URL = process.env.ALPHA2_URL || 'http://127.0.0.1:5178';
-const OUT_DIR = path.resolve('docs/alpha-2-reset/screenshots-v3');
+const OUT_DIR = path.resolve('docs/alpha-2-reset/screenshots-v4');
 const RAW_DIR = path.join(OUT_DIR, 'raw-video');
 fs.mkdirSync(RAW_DIR, { recursive: true });
 
@@ -41,14 +41,16 @@ async function main() {
   // Pass --disable-background-timer-throttling & --disable-renderer-backgrounding so rAF runs at full 60fps
   // WITHOUT needing clip screenshots that corrupt Playwright's recordVideo screencast!
   const browser = await chromium.launch({
-    headless: false,
+    channel: 'chromium',
+    headless: true,
     args: [
+      '--use-gl=angle',
+      '--use-angle=d3d11',
       '--enable-gpu',
       '--ignore-gpu-blocklist',
       '--disable-background-timer-throttling',
       '--disable-renderer-backgrounding',
-      '--disable-features=CalculateNativeWinOcclusion',
-      '--window-size=1280,820',
+      '--disable-backgrounding-occluded-windows',
     ],
   });
 
@@ -74,6 +76,7 @@ async function main() {
     "window.__ALPHA2_CINEMATIC_STATE__ === 'room-complete'",
     28000
   );
+  console.log(' -> Opening & parallel room assembly recorded.');
   await sleep(950);
 
   // 2. All 5 products: approach -> time-driven foreground departure -> 360° spin -> cross-stage editorial -> detail zoom -> settle
@@ -85,18 +88,22 @@ async function main() {
       "window.__ALPHA2_PRODUCT_STAGE_PHASE__ === 'inspecting'",
       15000
     );
+    console.log(` -> Product chapter ${idx + 1}/5 settled.`);
     await sleep(650);
   }
 
   // 3. Return to wide architectural closing composition
   await smoothScrollTo(page, 0.985, 1300);
   await sleep(1250);
+  console.log(' -> Closing composition recorded. Finalizing video...');
 
+  await page.goto('about:blank');
+  await sleep(150);
   await context.close();
   await browser.close();
 
   const rawWebm = await video.path();
-  const finalMp4 = path.join(OUT_DIR, 'alpha2-v2-full-walkthrough.mp4');
+  const finalMp4 = path.join(OUT_DIR, 'alpha2-master-walkthrough.mp4');
   execSync(
     `ffmpeg -y -loglevel error -i "${rawWebm}" -vcodec libx264 -crf 21 -preset fast -pix_fmt yuv420p -movflags +faststart "${finalMp4}"`,
     { stdio: 'inherit' }

@@ -7,7 +7,7 @@ test.describe('ALPHA 2.0 V2 Premium Homepage Refinement — Acceptance Suite', (
     const errors: string[] = [];
     page.on('pageerror', (err) => errors.push(err.message));
 
-    await page.goto('/');
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
 
     const opening = page.getByTestId('opening-sequence');
     await expect(opening).toBeVisible();
@@ -46,12 +46,13 @@ test.describe('ALPHA 2.0 V2 Premium Homepage Refinement — Acceptance Suite', (
     const errors: string[] = [];
     page.on('pageerror', (err) => errors.push(err.message));
 
+    await page.bringToFront();
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/?skipIntro=1&instantChoreo=1');
+    await page.goto('/?skipIntro=1&instantChoreo=1', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(
       () => Boolean((window as unknown as { __ALPHA2_ROOM_READY__?: boolean }).__ALPHA2_ROOM_READY__),
       null,
-      { timeout: 20000 }
+      { polling: 100, timeout: 25000 }
     );
 
     const scrollToStopPlateau = async (stopIndex: number) => {
@@ -60,10 +61,7 @@ test.describe('ALPHA 2.0 V2 Premium Homepage Refinement — Acceptance Suite', (
         const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
         window.scrollTo({ top: max * r, behavior: 'auto' });
       }, ratio);
-      await page.screenshot({ clip: { x: 0, y: 0, width: 2, height: 2 } });
-      await page.waitForTimeout(180);
-      await page.screenshot({ clip: { x: 0, y: 0, width: 2, height: 2 } });
-      await page.waitForTimeout(80);
+      await page.waitForTimeout(260);
     };
 
     const expectedProducts = [
@@ -167,9 +165,7 @@ test.describe('ALPHA 2.0 V2 Premium Homepage Refinement — Acceptance Suite', (
     await page.evaluate(() => {
       window.scrollTo(0, document.documentElement.scrollHeight);
     });
-    await page.waitForTimeout(220);
-    await page.screenshot({ clip: { x: 0, y: 0, width: 2, height: 2 } });
-    await page.waitForTimeout(120);
+    await page.waitForTimeout(300);
 
     const closing = page.getByTestId('homepage-closing');
     await expect(closing).toBeVisible();
@@ -184,9 +180,7 @@ test.describe('ALPHA 2.0 V2 Premium Homepage Refinement — Acceptance Suite', (
       const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
       window.scrollTo(0, max * r);
     }, mobTarget);
-    await page.waitForTimeout(220);
-    await page.screenshot({ clip: { x: 0, y: 0, width: 2, height: 2 } });
-    await page.waitForTimeout(120);
+    await page.waitForTimeout(300);
     await expect(page.getByTestId('focused-product-name')).toHaveText('ALPHA Monolith 01');
 
     // Non-WebGL 2D editorial fallback

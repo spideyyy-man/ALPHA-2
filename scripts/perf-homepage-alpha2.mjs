@@ -7,13 +7,16 @@ const OUT_FILE = path.resolve('docs/alpha-2-reset/03_PERFORMANCE_BENCHMARK.json'
 
 async function main() {
   const browser = await chromium.launch({
-    headless: false,
+    channel: 'chromium',
+    headless: true,
     args: [
+      '--use-gl=angle',
+      '--use-angle=d3d11',
       '--enable-gpu',
       '--ignore-gpu-blocklist',
       '--disable-background-timer-throttling',
       '--disable-renderer-backgrounding',
-      '--disable-features=CalculateNativeWinOcclusion',
+      '--disable-backgrounding-occluded-windows',
     ],
   });
 
@@ -30,6 +33,7 @@ async function main() {
   await page.waitForSelector('[data-testid="opening-sequence"]');
   const initialFirstPaintMs = Date.now() - navStart;
   await page.waitForFunction(() => Boolean(window.__ALPHA2_ROOM_READY__), null, {
+    polling: 100,
     timeout: 25000,
   });
   const roomAssetsReadyMs = Date.now() - navStart;
