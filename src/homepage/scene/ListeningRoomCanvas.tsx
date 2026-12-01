@@ -1,6 +1,6 @@
-import { Component, ReactNode, Suspense, useEffect } from 'react';
+import { Component, ReactNode, Suspense, useRef } from 'react';
 import * as THREE from 'three';
-import { Canvas, useThree } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useGLTF, useTexture } from '@react-three/drei';
 import { FinishId, ROOM_PRODUCT_PLACEMENTS } from '../../catalog/products';
 import { QualitySettings } from '../../rendering/quality';
@@ -62,7 +62,10 @@ class SceneErrorBoundary extends Component<
 }
 
 function RendererDiagnosticsProbe() {
-  const { gl } = useThree();
+  const { gl, scene, camera } = useThree();
+  const warmFramesRef = useRef(0);
+  const notifiedRef = useRef(false);
+
   if (typeof window !== 'undefined') {
     (window as unknown as { __ALPHA2_RENDER_INFO__?: () => unknown }).__ALPHA2_RENDER_INFO__ = () => ({
       calls: gl.info.render.calls,
@@ -72,6 +75,24 @@ function RendererDiagnosticsProbe() {
       programs: gl.info.programs?.length ?? 0,
     });
   }
+
+  // Compile all PBR & custom GLSL programs behind Stage A, then mark room ready after 3 actual rendered frames!
+  useFrame(() => {
+    if (notifiedRef.current) return;
+    warmFramesRef.current += 1;
+    if (warmFramesRef.current === 1) {
+      try {
+        gl.compile(scene, camera);
+      } catch {
+        // Ignore if driver skips precompile
+      }
+    }
+    if (warmFramesRef.current >= 3) {
+      notifiedRef.current = true;
+      notifyRoomSceneMounted();
+    }
+  });
+
   return null;
 }
 
@@ -86,10 +107,6 @@ function ListeningRoomWorld({
   const hideProductsForRoomAudit =
     typeof window !== 'undefined' &&
     new URLSearchParams(window.location.search).get('roomOnly') === '1';
-
-  useEffect(() => {
-    notifyRoomSceneMounted();
-  }, []);
 
   return (
     <>

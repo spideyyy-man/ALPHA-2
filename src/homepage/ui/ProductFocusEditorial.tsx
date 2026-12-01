@@ -21,6 +21,7 @@ interface ProductFocusEditorialProps {
   onSelectFinish: (productId: string, finish: FinishId) => void;
   onAddToBag: (productId: string, finish: FinishId) => void;
   onOpenSpecs: (product: CatalogProduct) => void;
+  onNavigateProduct: (productId: string) => void;
 }
 
 /**
@@ -36,6 +37,7 @@ export function ProductFocusEditorial({
   onSelectFinish,
   onAddToBag,
   onOpenSpecs,
+  onNavigateProduct,
 }: ProductFocusEditorialProps) {
   const stopIdx = timeline.visibleEditorialStopIndex;
 
@@ -395,6 +397,15 @@ export function ProductFocusEditorial({
                 className="text-[14px] text-[#DDD5C8] underline-offset-4 transition-colors hover:text-[#F7F3EB] hover:underline md:text-[15px]"
               >
                 Specifications
+              </button>
+
+              <button
+                type="button"
+                data-testid="focused-product-route-btn"
+                onClick={() => onNavigateProduct(product.id)}
+                className="hidden text-[14px] text-[#B8AEA1] underline-offset-4 transition-colors hover:text-[#F7F3EB] hover:underline sm:inline-block md:text-[15px]"
+              >
+                Explore →
               </button>
             </div>
           </div>

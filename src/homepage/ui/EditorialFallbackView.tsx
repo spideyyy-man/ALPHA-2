@@ -47,14 +47,16 @@ export function EditorialFallbackView({
                 className="grid gap-10 py-14 md:grid-cols-12 md:items-center"
               >
                 <div className="md:col-span-5">
-                  <div
-                    className="flex h-56 flex-col justify-between border-l border-[#C7BCA9]/25 p-7"
-                    style={{
-                      background: `linear-gradient(135deg, ${swatch.chassisHex} 0%, #0D0F11 92%)`,
-                    }}
-                  >
-                    <span className="font-spec text-[12px] text-[#C7BCA9]">{product.sku}</span>
-                    <span className="text-[14px] text-[#DDD6CA]">{swatch.name}</span>
+                  <div className="relative aspect-[16/11] overflow-hidden border border-[#F5F1E9]/12 bg-[#111316]">
+                    <img
+                      src={product.studioPortraits.primary}
+                      alt={product.name}
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                    />
+                    <span className="font-spec absolute bottom-3 left-3 bg-[#0D0F11]/80 px-2.5 py-1 text-[11px] text-[#C7BCA9]">
+                      {product.sku} · {swatch.name}
+                    </span>
                   </div>
                 </div>
 

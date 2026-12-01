@@ -188,4 +188,103 @@ test.describe('ALPHA 2.0 V2 Premium Homepage Refinement — Acceptance Suite', (
     await expect(page.getByTestId('editorial-fallback-view')).toBeVisible();
     await expect(page.getByTestId('editorial-fallback-view')).toContainText('HEAR THE UNSEEN.');
   });
+
+  test('4. Phase 2 Collections: Homepage->Collections bridge, all 8 verified products/prices, filters, empty-state reset & comparison', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/?motion=reduced', { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForTimeout(250);
+
+    // Navigate from Homepage Closing -> /collections
+    await page.getByTestId('closing-collections-link').click();
+    await expect(page).toHaveURL(/\/collections$/);
+    await expect(page.getByTestId('collections-hero-headline')).toContainText(
+      'Designed to be heard.'
+    );
+
+    // Verify all 8 baseline products & exact recorded prices
+    const expectedCatalog: [string, string][] = [
+      ['alpha-monolith-01', '$599'],
+      ['alpha-nomad-pro', '$229'],
+      ['alpha-pulse-mini', '$129'],
+      ['alpha-titan-800', '$849'],
+      ['alpha-arc-atmos', '$749'],
+      ['alpha-terra-sub', '$499'],
+      ['alpha-studio-duo', '$1,149'],
+      ['alpha-iso-dock', '$79'],
+    ];
+
+    await expect(page.getByTestId('catalog-result-count')).toContainText('Showing 8 of 8');
+    for (const [id, price] of expectedCatalog) {
+      await expect(page.getByTestId(`catalog-item-${id}`)).toBeVisible();
+      await expect(page.getByTestId(`catalog-price-${id}`)).toHaveText(price);
+    }
+
+    // Category filtering + intentional empty state + 1-click reset
+    await page.getByTestId('category-tab-cinema-sub').click();
+    await expect(page.getByTestId('catalog-result-count')).toContainText('Showing 2 of 8');
+
+    await page.getByTestId('toggle-refinements-btn').click();
+    await page.getByTestId('filter-finish-olive').click();
+    await expect(page.getByTestId('catalog-empty-state')).toBeVisible();
+    await page.getByTestId('reset-filters-btn').click();
+    await expect(page.getByTestId('catalog-result-count')).toContainText('Showing 8 of 8');
+
+    // Domain-smart side-by-side comparison (speaker vs non-transducer accessory)
+    await page.getByTestId('compare-toggle-alpha-monolith-01').click();
+    await page.getByTestId('compare-toggle-alpha-iso-dock').click();
+    await page.getByTestId('open-comparison-btn').click();
+
+    const sheet = page.getByTestId('comparison-sheet');
+    await expect(sheet).toBeVisible();
+    await expect(page.getByTestId('compare-col-alpha-monolith-01')).toContainText(
+      '36 Hz — 24,000 Hz'
+    );
+    await expect(page.getByTestId('compare-col-alpha-iso-dock')).toContainText(
+      'Non-transducer isolation'
+    );
+    await page.getByTestId('close-comparison-btn').click();
+    await expect(sheet).toBeHidden();
+
+    expect(errors).toEqual([]);
+  });
+
+  test('5. Phase 2D Product Destination routes (/products/:id), compatible system links & mobile zero-overflow', async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/collections', { waitUntil: 'domcontentloaded' });
+
+    await page.getByTestId('explore-product-alpha-studio-duo').click();
+    await expect(page).toHaveURL(/\/products\/alpha-studio-duo$/);
+    await expect(page.getByTestId('product-destination-alpha-studio-duo')).toBeVisible();
+    await expect(page.getByTestId('destination-product-price')).toHaveText('$1,149');
+    await expect(page.getByTestId('destination-finish-label')).toHaveText('Brushed Brass');
+
+    await page.getByTestId('dest-finish-titanium').click();
+    await expect(page.getByTestId('destination-finish-label')).toHaveText('Raw Titanium');
+
+    // Navigate back to Collections via breadcrumb
+    await page.getByTestId('back-to-collections-btn').click();
+    await expect(page).toHaveURL(/\/collections$/);
+
+    // Mobile Collections layout (390x844) — verify zero horizontal overflow & readable hierarchy
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(200);
+    const hasOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > window.innerWidth + 1
+    );
+    expect(hasOverflow).toBe(false);
+    await expect(page.getByTestId('collections-hero-headline')).toBeVisible();
+
+    expect(errors).toEqual([]);
+  });
 });

@@ -11,13 +11,19 @@ interface OpeningSequenceProps {
 }
 
 export function OpeningSequence({ timeline }: OpeningSequenceProps) {
-  if (timeline.phase === 'ready') return null;
+  // Stage C & Stage D must run on a 100% unobstructed viewport — never leave opening text floating over assembly!
+  if (
+    timeline.phase === 'ready' ||
+    timeline.phase === 'assembling' ||
+    timeline.openingRetract >= 0.995
+  ) {
+    return null;
+  }
 
   const retract = timeline.openingRetract;
   const textVisible = retract < 0.99;
-  // Semi-transparent architectural twilight veil (0.56 max) so the structural 3D space
-  // is already subtly perceptible behind the monumental typography — zero circular patterns!
-  const veilOpacity = Math.max(0, (1 - retract * 1.25) * 0.56);
+  // Stage A dark architectural environment with subtle environmental depth, parting cleanly during Stage B
+  const veilOpacity = Math.max(0, (1 - retract) * 0.78);
 
   return (
     <div

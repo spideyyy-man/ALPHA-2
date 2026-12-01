@@ -57,20 +57,20 @@ function applyResidentialFurnitureMaterials(
         );
       }
 
-      // 2. Smoked Walnut Cabinetmaking (Credenza, Coffee Table Plinth, Side Table, Chair Arms)
+      // 2. Oiled Smoked Walnut Cabinetmaking (Credenza, Coffee Table Plinth, Side Table, Chair Arms)
       if (matName.includes('walnut') || matName.includes('oak') || matName.includes('shell')) {
         return applyArchitecturalAmbience(
           new THREE.MeshStandardMaterial({
-            color: '#6b4730',
+            color: '#85583c',
             map: textures.walnutColor,
             normalMap: textures.walnutNormal,
-            normalScale: new THREE.Vector2(0.28, 0.28),
+            normalScale: new THREE.Vector2(0.30, 0.30),
             roughnessMap: textures.walnutRoughness,
-            roughness: 0.44,
+            roughness: 0.42,
             metalness: 0.03,
-            envMapIntensity: 0.68,
+            envMapIntensity: 0.74,
           }),
-          { aoStrength: 0.45, giStrength: 0.14, cacheKey: 'furn_walnut' }
+          { aoStrength: 0.44, giStrength: 0.15, cacheKey: 'furn_walnut' }
         );
       }
 
@@ -238,69 +238,82 @@ export function ListeningRoomFurniture({ textures }: ListeningRoomFurnitureProps
     };
   }, [shadowMat]);
 
-  // Gate C: Authored parallel interior installation paths with smooth acceleration & physical settling
+  // Stage C: Authored Collision-Free Overlapping Furniture Installation w/ Orientation & Physical Settling
   useFrame(() => {
     const p = liveTimeline.assemblyProgress;
 
-    const tRug = evalStageProgress(p, 0.22, 0.54);
-    const tConsole = evalStageProgress(p, 0.26, 0.62);
-    const tSofa = evalStageProgress(p, 0.32, 0.68);
-    const tCoffee = evalStageProgress(p, 0.36, 0.72);
-    const tSide = evalStageProgress(p, 0.40, 0.76);
-    const tChair = evalStageProgress(p, 0.42, 0.78);
-    const tLamp = evalStageProgress(p, 0.46, 0.82);
-
-    if (rugRef.current) {
-      rugRef.current.visible = p > 0.21;
-      const sx = Math.max(0.05, tRug);
-      rugRef.current.scale.set(0.55 + 0.45 * sx, 1, sx);
-      rugRef.current.position.y = (1 - tRug) * -0.05;
-    }
+    const tConsole = evalStageProgress(p, 0.24, 0.60);
+    const tRug = evalStageProgress(p, 0.26, 0.58);
+    const tSofa = evalStageProgress(p, 0.30, 0.68);
+    const tChair = evalStageProgress(p, 0.34, 0.72);
+    const tCoffee = evalStageProgress(p, 0.38, 0.74);
+    const tSide = evalStageProgress(p, 0.42, 0.78);
+    const tLamp = evalStageProgress(p, 0.44, 0.82);
+    const tPlanter = evalStageProgress(p, 0.46, 0.84);
 
     if (consoleRef.current) {
       const inv = 1 - tConsole;
-      const settle = tConsole > 0.86 ? -Math.sin(((tConsole - 0.86) / 0.14) * Math.PI) * 0.007 : 0;
-      consoleRef.current.visible = p > 0.25;
-      consoleRef.current.position.set(inv * 1.45, inv * 0.38 + settle, -2.62 + inv * 0.75);
+      const settle = tConsole > 0.86 ? -Math.sin(((tConsole - 0.86) / 0.14) * Math.PI) * 0.008 : 0;
+      consoleRef.current.visible = p > 0.22;
+      consoleRef.current.position.set(inv * 2.05, inv * 0.34 + settle, -2.62 + inv * 0.85);
+      consoleRef.current.rotation.y = inv * -0.08;
+    }
+
+    if (rugRef.current) {
+      const inv = 1 - tRug;
+      rugRef.current.visible = p > 0.24;
+      const sx = Math.max(0.12, tRug);
+      rugRef.current.scale.set(0.62 + 0.38 * sx, 1, 0.28 + 0.72 * sx);
+      rugRef.current.position.set(0, inv * -0.04, 0.46 + inv * 1.65);
     }
 
     if (sofaRef.current) {
       const inv = 1 - tSofa;
-      const settle = tSofa > 0.86 ? -Math.sin(((tSofa - 0.86) / 0.14) * Math.PI) * 0.009 : 0;
-      sofaRef.current.visible = p > 0.31;
-      sofaRef.current.position.set(0.05 + inv * 0.75, inv * 0.30 + settle, 1.58 + inv * 1.85);
-    }
-
-    if (coffeeRef.current) {
-      const inv = 1 - tCoffee;
-      const settle = tCoffee > 0.86 ? -Math.sin(((tCoffee - 0.86) / 0.14) * Math.PI) * 0.006 : 0;
-      coffeeRef.current.visible = p > 0.35;
-      coffeeRef.current.position.set(-0.18 - inv * 0.95, inv * 0.42 + settle, -0.22 + inv * 0.85);
-    }
-
-    if (sideTableRef.current) {
-      const inv = 1 - tSide;
-      sideTableRef.current.visible = p > 0.39;
-      sideTableRef.current.position.set(1.78 + inv * 1.25, inv * 0.42, 0.72 + inv * 0.50);
+      const settle = tSofa > 0.86 ? -Math.sin(((tSofa - 0.86) / 0.14) * Math.PI) * 0.010 : 0;
+      sofaRef.current.visible = p > 0.28;
+      sofaRef.current.position.set(0.05 + inv * 0.95, inv * 0.26 + settle, 1.58 + inv * 1.95);
+      sofaRef.current.rotation.y = Math.PI + inv * 0.10;
     }
 
     if (chairRef.current) {
       const inv = 1 - tChair;
-      chairRef.current.visible = p > 0.41;
-      chairRef.current.position.set(-1.92 - inv * 1.25, inv * 0.35, 0.38 + inv * 0.75);
-      chairRef.current.rotation.y = 0.88 - inv * 0.28;
+      const settle = tChair > 0.86 ? -Math.sin(((tChair - 0.86) / 0.14) * Math.PI) * 0.007 : 0;
+      chairRef.current.visible = p > 0.32;
+      chairRef.current.position.set(-1.92 - inv * 1.55, inv * 0.28 + settle, 0.38 + inv * 0.95);
+      chairRef.current.rotation.y = 0.88 - inv * 0.36;
+    }
+
+    if (coffeeRef.current) {
+      const inv = 1 - tCoffee;
+      const arc = Math.sin(tCoffee * Math.PI) * 0.12 * inv;
+      const settle = tCoffee > 0.86 ? -Math.sin(((tCoffee - 0.86) / 0.14) * Math.PI) * 0.007 : 0;
+      coffeeRef.current.visible = p > 0.36;
+      coffeeRef.current.position.set(
+        -0.18 - inv * 1.25,
+        inv * 0.56 + arc + settle,
+        -0.22 + inv * 0.95
+      );
+      coffeeRef.current.rotation.y = inv * 0.12;
+    }
+
+    if (sideTableRef.current) {
+      const inv = 1 - tSide;
+      const settle = tSide > 0.86 ? -Math.sin(((tSide - 0.86) / 0.14) * Math.PI) * 0.006 : 0;
+      sideTableRef.current.visible = p > 0.40;
+      sideTableRef.current.position.set(1.78 + inv * 1.45, inv * 0.38 + settle, 0.72 + inv * 0.65);
     }
 
     if (lampRef.current) {
       const inv = 1 - tLamp;
-      lampRef.current.visible = p > 0.45;
-      lampRef.current.position.set(2.14 + inv * 0.95, inv * 0.65, -0.36);
+      lampRef.current.visible = p > 0.42;
+      lampRef.current.position.set(2.14 + inv * 1.35, inv * 0.52, -0.36 + inv * 0.45);
+      lampRef.current.rotation.y = 0.42 + inv * 0.25;
     }
 
     if (planterRef.current) {
-      const inv = 1 - tLamp;
-      planterRef.current.visible = p > 0.45;
-      planterRef.current.position.set(3.18 + inv * 0.75, inv * 0.45, -2.48);
+      const inv = 1 - tPlanter;
+      planterRef.current.visible = p > 0.44;
+      planterRef.current.position.set(3.18 + inv * 0.95, inv * 0.38, -2.48 + inv * 0.65);
     }
   });
 

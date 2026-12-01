@@ -4,10 +4,11 @@ import { installationSound } from '../../audio/installationSound';
 import { ROOM_PRODUCT_PLACEMENTS } from '../../catalog/products';
 import { detectReducedMotion } from '../../rendering/quality';
 
-export type ExperiencePhase = 'arrival' | 'opening' | 'assembling' | 'ready';
+export type ExperiencePhase = 'arrival' | 'opening' | 'opening-exit' | 'assembling' | 'ready';
 
 export type CinematicState =
   | 'intro'
+  | 'typography-exit'
   | 'room-assembly'
   | 'room-complete'
   | 'camera-approach'
@@ -593,74 +594,104 @@ export function startIntroAndAssembly(skipImmediately = false): void {
   assemblyAnchorMs = null;
   notifySnapshot();
 
-  // Timeline (anchored to first rendered rAF frame so asset parse never steals intro time!):
-  // 0.25s .. 1.60s: Authored character-by-character "HEAR THE UNSEEN."
-  // 1.80s .. 3.65s: Monumental hold + secondary line ("A ROOM. A SOUND. A NEW PERSPECTIVE.")
-  // 3.65s .. 4.45s: Masked depth transition out -> 100% unobstructed 3D viewport!
-  // 4.10s .. 9.50s: Full 5.4s visible parallel architecture, furniture & ALPHA product installation!
-  const TYPE_START_MS = 220;
-  const SECONDARY_LINE_MS = TYPE_START_MS + AUTHORED_CHAR_OFFSETS_MS[AUTHORED_CHAR_OFFSETS_MS.length - 1] + 180;
-  const READY_FOR_ASSEMBLY_MS = SECONDARY_LINE_MS + 1250;
-  const RETRACT_DURATION_MS = 720;
-  const ASSEMBLY_DURATION_MS = 5200;
+  // Strictly Staged 4-Part Opening & Assembly (Clamped Real-Render Delta Accumulation):
+  // - Stage A (Brand Introduction): Typewriter "HEAR THE UNSEEN." -> Secondary line -> Deliberate hold (waits for GPU warmup!)
+  // - Stage B (Typography Exit): Dedicated 760ms masked vertical/depth exit; finishes 100% BEFORE room assembly begins!
+  // - Stage C (Room Construction): 6400ms clamped real-render 10-stage overlapping room, furniture & ALPHA product installation!
+  // - Stage D (Final Reveal): Progressive lighting lock + camera reveal + "SCROLL TO EXPLORE"
+  const TYPE_START_MS = 200;
+  const SECONDARY_LINE_MS =
+    TYPE_START_MS + AUTHORED_CHAR_OFFSETS_MS[AUTHORED_CHAR_OFFSETS_MS.length - 1] + 180;
+  const STAGE_A_HOLD_END_MS = SECONDARY_LINE_MS + 1150;
+  const STAGE_B_EXIT_DURATION_MS = 760;
+  const STAGE_C_ASSEMBLY_DURATION_MS = 6400;
 
+  let prevTickMs = -1;
+  let introElapsedMs = 0;
+  let exitElapsedMs = 0;
+  let assemblyElapsedMs = 0;
+  let stageBStarted = false;
+  let stageCStarted = false;
   let lastChar = -1;
-  let lastBucket = -1;
   let lastSec = false;
+  let lastBucket = -1;
 
   const tick = (now: number) => {
     if (sequenceStartMs < 0) {
       sequenceStartMs = now;
+      prevTickMs = now;
     }
-    const elapsed = now - sequenceStartMs;
+    // Clamp frame delta to <= 42ms so GPU shader compile or tab focus spikes NEVER skip animation frames!
+    const rawDt = Math.max(0, now - prevTickMs);
+    const dt = Math.min(42, rawDt);
+    prevTickMs = now;
+    introElapsedMs += dt;
 
-    if (elapsed >= TYPE_START_MS && liveTimeline.phase === 'arrival') {
-      liveTimeline.phase = 'opening';
-    }
+    if (!stageBStarted) {
+      if (introElapsedMs >= TYPE_START_MS && liveTimeline.phase === 'arrival') {
+        liveTimeline.phase = 'opening';
+      }
 
-    const typeElapsed = elapsed - TYPE_START_MS;
-    let nextChars = 0;
-    if (typeElapsed >= 0) {
-      for (let i = 0; i < AUTHORED_CHAR_OFFSETS_MS.length; i++) {
-        if (typeElapsed >= AUTHORED_CHAR_OFFSETS_MS[i]) {
-          nextChars = i + 1;
+      const typeElapsed = introElapsedMs - TYPE_START_MS;
+      let nextChars = 0;
+      if (typeElapsed >= 0) {
+        for (let i = 0; i < AUTHORED_CHAR_OFFSETS_MS.length; i++) {
+          if (typeElapsed >= AUTHORED_CHAR_OFFSETS_MS[i]) {
+            nextChars = i + 1;
+          }
         }
       }
-    }
 
-    if (nextChars !== liveTimeline.typedCount) {
-      liveTimeline.typedCount = nextChars;
-      if (nextChars > 0 && nextChars <= CAMPAIGN_LINE.length) {
-        const ch = CAMPAIGN_LINE[nextChars - 1];
-        if (ch !== ' ') {
-          installationSound.triggerUiTick(460 + nextChars * 11);
+      if (nextChars !== liveTimeline.typedCount) {
+        liveTimeline.typedCount = nextChars;
+        if (nextChars > 0 && nextChars <= CAMPAIGN_LINE.length) {
+          const ch = CAMPAIGN_LINE[nextChars - 1];
+          if (ch !== ' ') {
+            installationSound.triggerUiTick(460 + nextChars * 11);
+          }
         }
       }
-    }
 
-    if (elapsed >= SECONDARY_LINE_MS && !liveTimeline.showSecondaryLine) {
-      liveTimeline.showSecondaryLine = true;
-    }
+      if (introElapsedMs >= SECONDARY_LINE_MS && !liveTimeline.showSecondaryLine) {
+        liveTimeline.showSecondaryLine = true;
+      }
 
-    const canStartAssembly =
-      elapsed >= READY_FOR_ASSEMBLY_MS && (roomSceneMounted || elapsed >= 6000);
+      // Only transition to Stage B once Stage A hold completes AND WebGL GPU warmup is ready (with 12s safety cap)
+      const gpuReady = roomSceneMounted || now - sequenceStartMs >= 12000;
+      if (introElapsedMs >= STAGE_A_HOLD_END_MS && gpuReady) {
+        stageBStarted = true;
+        assemblyAnchorMs = now;
+        liveTimeline.phase = 'opening-exit';
+        liveTimeline.cinematicState = 'typography-exit';
+        notifySnapshot();
+      } else if (
+        liveTimeline.typedCount !== lastChar ||
+        liveTimeline.showSecondaryLine !== lastSec
+      ) {
+        lastChar = liveTimeline.typedCount;
+        lastSec = liveTimeline.showSecondaryLine;
+        notifySnapshot();
+      }
+    } else if (!stageCStarted) {
+      // STAGE B — Dedicated Typography Exit (assemblyProgress stays 0.00 until headline completely exits!)
+      exitElapsedMs += dt;
+      const u = Math.min(1, exitElapsedMs / STAGE_B_EXIT_DURATION_MS);
+      // Smooth C1 cubic ease-in-out mask exit
+      liveTimeline.openingRetract = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+      liveTimeline.assemblyProgress = 0;
 
-    if (canStartAssembly && assemblyAnchorMs === null) {
-      assemblyAnchorMs = now;
-    }
-
-    if (assemblyAnchorMs !== null) {
-      const asmElapsed = now - assemblyAnchorMs;
-      const retractRaw = Math.min(1, asmElapsed / RETRACT_DURATION_MS);
-      liveTimeline.openingRetract = retractRaw * retractRaw * (3 - 2 * retractRaw);
-
-      if (retractRaw > 0.10 && liveTimeline.phase !== 'assembling') {
+      if (u >= 1) {
+        liveTimeline.openingRetract = 1;
+        stageCStarted = true;
         liveTimeline.phase = 'assembling';
         liveTimeline.cinematicState = 'room-assembly';
       }
-
-      // Room assembly begins directly as the typography parts — zero dark empty pause!
-      const rawP = Math.min(1, Math.max(0, asmElapsed / ASSEMBLY_DURATION_MS));
+      // Notify every frame during Stage B so the masked typography exit is 60fps butter-smooth
+      notifySnapshot();
+    } else {
+      // STAGE C & STAGE D — Unobstructed 10-Stage Room Construction -> Final Lighting & Camera Reveal!
+      assemblyElapsedMs += dt;
+      const rawP = Math.min(1, assemblyElapsedMs / STAGE_C_ASSEMBLY_DURATION_MS);
       liveTimeline.assemblyProgress = rawP;
       evaluateAssemblySoundCues(rawP);
 
@@ -673,18 +704,14 @@ export function startIntroAndAssembly(skipImmediately = false): void {
         introRafId = null;
         return;
       }
-    }
 
-    const bucket = Math.floor(liveTimeline.assemblyProgress * 30 + liveTimeline.openingRetract * 12);
-    if (
-      liveTimeline.typedCount !== lastChar ||
-      bucket !== lastBucket ||
-      liveTimeline.showSecondaryLine !== lastSec
-    ) {
-      lastChar = liveTimeline.typedCount;
-      lastBucket = bucket;
-      lastSec = liveTimeline.showSecondaryLine;
-      notifySnapshot();
+      const bucket = Math.floor(rawP * 40);
+      if (bucket !== lastBucket) {
+        lastBucket = bucket;
+        notifySnapshot();
+      } else {
+        syncWindowDebug();
+      }
     }
 
     introRafId = requestAnimationFrame(tick);

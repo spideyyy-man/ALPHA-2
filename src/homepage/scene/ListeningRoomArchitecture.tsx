@@ -85,19 +85,19 @@ export function ListeningRoomArchitecture({
       { aoStrength: 0.48, giStrength: 0.18, cacheKey: 'arch_warm_plaster' }
     );
 
-    // 4. Feature Wall & Millwork — Book-Matched Smoked Walnut w/ Wood-Pore Roughness
+    // 4. Feature Wall & Millwork — Book-Matched Oiled Smoked Walnut w/ Wood-Pore Roughness
     const smokedWalnut = applyArchitecturalAmbience(
       new THREE.MeshStandardMaterial({
-        color: '#6b4730',
+        color: '#875a3d',
         map: textures.walnutColor,
         normalMap: textures.walnutNormal,
-        normalScale: new THREE.Vector2(0.28, 0.28),
+        normalScale: new THREE.Vector2(0.30, 0.30),
         roughnessMap: textures.walnutRoughness,
-        roughness: 0.46,
+        roughness: 0.44,
         metalness: 0.03,
-        envMapIntensity: 0.66,
+        envMapIntensity: 0.74,
       }),
-      { aoStrength: 0.45, giStrength: 0.14, cacheKey: 'arch_smoked_walnut' }
+      { aoStrength: 0.44, giStrength: 0.15, cacheKey: 'arch_smoked_walnut' }
     );
 
     // 5. Honed Dark Pietra Stone Pier, Hearth & Window Sill
@@ -248,74 +248,89 @@ export function ListeningRoomArchitecture({
     };
   }, [materials]);
 
-  // Gate C: Intentional Structural Space at p = 0 -> Parallel Architectural Construction to p = 1
+  // Stage C & Stage D: Genuinely Visible 10-Stage Overlapping Architectural Construction (p = 0 -> 1)
   useFrame(() => {
     const p = liveTimeline.assemblyProgress;
 
-    const tFloor = evalStageProgress(p, 0.00, 0.34);
+    const tFloor = evalStageProgress(p, 0.00, 0.30);
     const tCenterBay = evalStageProgress(p, 0.06, 0.44);
-    const tStonePier = evalStageProgress(p, 0.12, 0.50);
-    const tWalnutWall = evalStageProgress(p, 0.16, 0.56);
-    const tGlazing = evalStageProgress(p, 0.20, 0.58);
-    const tDrapery = evalStageProgress(p, 0.28, 0.66);
-    const tEast = evalStageProgress(p, 0.22, 0.60);
-    const tCeiling = evalStageProgress(p, 0.26, 0.64);
-    const tPracticalLights = evalStageProgress(p, 0.62, 0.98);
+    const tStonePier = evalStageProgress(p, 0.10, 0.48);
+    const tWalnutWall = evalStageProgress(p, 0.14, 0.52);
+    const tCeiling = evalStageProgress(p, 0.18, 0.54);
+    const tGlazing = evalStageProgress(p, 0.20, 0.56);
+    const tEast = evalStageProgress(p, 0.22, 0.58);
+    const tDrapery = evalStageProgress(p, 0.26, 0.64);
+    const tPracticalLights = evalStageProgress(p, 0.70, 1.00);
 
     if (floorGroupRef.current) {
-      floorGroupRef.current.visible = p > 0.01;
-      floorGroupRef.current.position.y = (1 - tFloor) * -0.42;
-      floorGroupRef.current.position.z = (1 - tFloor) * 1.35;
-      floorGroupRef.current.scale.set(0.86 + 0.14 * tFloor, 1, 0.86 + 0.14 * tFloor);
+      const inv = 1 - tFloor;
+      floorGroupRef.current.visible = p > 0.005;
+      floorGroupRef.current.position.y = inv * -0.48;
+      floorGroupRef.current.position.z = inv * 2.35;
+      floorGroupRef.current.scale.set(0.84 + 0.16 * tFloor, 1, 0.82 + 0.18 * tFloor);
     }
 
     if (centerBayRef.current) {
-      centerBayRef.current.visible = p > 0.05;
-      centerBayRef.current.position.z = (1 - tCenterBay) * -1.85;
-      centerBayRef.current.position.y = (1 - tCenterBay) * 0.65;
+      const inv = 1 - tCenterBay;
+      const settle = tCenterBay > 0.88 ? -Math.sin(((tCenterBay - 0.88) / 0.12) * Math.PI) * 0.006 : 0;
+      centerBayRef.current.visible = p > 0.04;
+      centerBayRef.current.position.z = inv * -1.95;
+      centerBayRef.current.position.y = inv * 0.58 + settle;
     }
 
     if (stonePierRef.current) {
-      stonePierRef.current.visible = p > 0.11;
-      stonePierRef.current.position.x = (1 - tStonePier) * -1.65;
-      stonePierRef.current.position.y = (1 - tStonePier) * 0.45;
+      const inv = 1 - tStonePier;
+      stonePierRef.current.visible = p > 0.08;
+      stonePierRef.current.position.x = inv * -2.35;
+      stonePierRef.current.position.y = inv * 0.36;
+      stonePierRef.current.position.z = inv * -0.55;
+      stonePierRef.current.rotation.y = inv * 0.09;
     }
 
     if (walnutAcousticRef.current) {
-      walnutAcousticRef.current.visible = p > 0.15;
-      walnutAcousticRef.current.position.x = (1 - tWalnutWall) * 1.75;
-      walnutAcousticRef.current.position.z = (1 - tWalnutWall) * -0.55;
+      const inv = 1 - tWalnutWall;
+      walnutAcousticRef.current.visible = p > 0.12;
+      walnutAcousticRef.current.position.x = inv * 2.35;
+      walnutAcousticRef.current.position.y = inv * 0.32;
+      walnutAcousticRef.current.position.z = inv * -0.55;
+      walnutAcousticRef.current.rotation.y = inv * -0.09;
     }
 
     if (westGlazingRef.current) {
-      westGlazingRef.current.visible = p > 0.19;
-      westGlazingRef.current.position.x = (1 - tGlazing) * -1.45;
+      const inv = 1 - tGlazing;
+      westGlazingRef.current.visible = p > 0.18;
+      westGlazingRef.current.position.x = inv * -1.75;
     }
 
     if (draperyRef.current) {
-      draperyRef.current.visible = p > 0.27;
-      draperyRef.current.position.x = -3.56 - (1 - tDrapery) * 0.65;
-      draperyRef.current.scale.set(1, Math.max(0.1, tDrapery), 1);
+      const inv = 1 - tDrapery;
+      draperyRef.current.visible = p > 0.24;
+      draperyRef.current.position.x = -3.56 - inv * 0.85;
+      draperyRef.current.position.z = -1.85 - inv * 0.55;
+      draperyRef.current.scale.set(1, Math.max(0.18, tDrapery), 0.35 + 0.65 * tDrapery);
     }
 
     if (eastWallRef.current) {
-      eastWallRef.current.visible = p > 0.21;
-      eastWallRef.current.position.x = (1 - tEast) * 1.65;
+      const inv = 1 - tEast;
+      eastWallRef.current.visible = p > 0.20;
+      eastWallRef.current.position.x = inv * 1.95;
     }
 
     if (ceilingGroupRef.current) {
-      ceilingGroupRef.current.visible = p > 0.25;
-      ceilingGroupRef.current.position.y = (1 - tCeiling) * 1.45;
+      const inv = 1 - tCeiling;
+      ceilingGroupRef.current.visible = p > 0.16;
+      ceilingGroupRef.current.position.y = inv * 1.55;
+      ceilingGroupRef.current.position.z = inv * -0.65;
     }
 
     if (nicheLedMatRef.current) {
-      nicheLedMatRef.current.emissiveIntensity = 0.08 + tPracticalLights * 1.45;
+      nicheLedMatRef.current.emissiveIntensity = 0.05 + tPracticalLights * 1.50;
     }
     if (coveLedMatRef.current) {
-      coveLedMatRef.current.emissiveIntensity = 0.06 + tPracticalLights * 1.15;
+      coveLedMatRef.current.emissiveIntensity = 0.04 + tPracticalLights * 1.25;
     }
     if (acousticSlotMatRef.current) {
-      acousticSlotMatRef.current.emissiveIntensity = 0.06 + tPracticalLights * 1.25;
+      acousticSlotMatRef.current.emissiveIntensity = 0.04 + tPracticalLights * 1.30;
     }
   });
 
@@ -655,25 +670,30 @@ export function ListeningRoomArchitecture({
       </group>
 
       {/* =====================================================================
-          5. ARCHITECTURAL CEILING SOFFIT, PERIMETER COVE & PRACTICAL DOWNLIGHTS
+          5. ARCHITECTURAL CEILING COFFER, PERIMETER INDIRECT COVE & DOWNLIGHTS
           ===================================================================== */}
       <group ref={ceilingGroupRef}>
-        <mesh position={[0, 3.28, 0.4]} material={materials.ceilingSoffit}>
-          <boxGeometry args={[8.0, 0.12, 8.0]} />
+        <mesh position={[0, 3.24, 0.4]} material={materials.ceilingSoffit}>
+          <boxGeometry args={[8.2, 0.12, 8.2]} />
         </mesh>
 
-        <mesh position={[0, 3.16, 0.25]} material={materials.ceilingSoffit}>
-          <boxGeometry args={[6.5, 0.08, 6.2]} />
+        {/* Sculpted Dropped Ceiling Coffer Framing Top of 38.5° Wide Shot */}
+        <mesh position={[0, 2.98, -0.45]} receiveShadow material={materials.ceilingSoffit}>
+          <boxGeometry args={[6.95, 0.09, 5.9]} />
+        </mesh>
+        {/* Satin-Bronze Perimeter Shadow-Lip Along Front Edge of Ceiling Coffer */}
+        <mesh position={[0, 2.932, -3.02]} material={materials.warmSatinBronze}>
+          <boxGeometry args={[6.96, 0.012, 0.04]} />
         </mesh>
 
         {/* Layer C Indirect Ceiling Cove Strip */}
-        <mesh position={[0, 3.185, -2.92]}>
-          <boxGeometry args={[6.8, 0.018, 0.035]} />
+        <mesh position={[0, 3.035, -3.00]}>
+          <boxGeometry args={[6.85, 0.018, 0.035]} />
           <meshStandardMaterial
             ref={coveLedMatRef}
             color="#F8EBD6"
             emissive="#F4D8AE"
-            emissiveIntensity={1.15}
+            emissiveIntensity={1.25}
             roughness={0.30}
           />
         </mesh>
@@ -685,7 +705,7 @@ export function ListeningRoomArchitecture({
           [1.95, -1.85],
           [-0.2, 0.15],
         ].map(([dx, dz], idx) => (
-          <group key={idx} position={[dx, 3.118, dz]}>
+          <group key={idx} position={[dx, 2.933, dz]}>
             <mesh rotation={[Math.PI / 2, 0, 0]} material={materials.brushedGunmetal}>
               <ringGeometry args={[0.038, 0.052, 24]} />
             </mesh>

@@ -1,5 +1,46 @@
 export type FinishId = 'carbon' | 'titanium' | 'olive' | 'vermilion' | 'brass';
 
+export type CollectionCategoryId =
+  | 'all'
+  | 'home-stereo'
+  | 'cinema-sub'
+  | 'portable-event'
+  | 'accessories';
+
+export interface CollectionCategoryMeta {
+  id: CollectionCategoryId;
+  label: string;
+  subtitle: string;
+}
+
+export const COLLECTION_CATEGORIES: CollectionCategoryMeta[] = [
+  {
+    id: 'all',
+    label: 'All Instruments',
+    subtitle: 'Complete eight-piece architectural & portable collection',
+  },
+  {
+    id: 'home-stereo',
+    label: 'Home & Stereo',
+    subtitle: 'Wireless reference speakers & phase-matched audiophile pairs',
+  },
+  {
+    id: 'cinema-sub',
+    label: 'Cinema & Sub-Bass',
+    subtitle: 'Spatial Dolby Atmos soundbar & force-cancelling low-end foundation',
+  },
+  {
+    id: 'portable-event',
+    label: 'Portable & High-SPL',
+    subtitle: 'Sealed IP67 field capsules & architectural event towers',
+  },
+  {
+    id: 'accessories',
+    label: 'Accessories',
+    subtitle: 'Precision CNC charging & acoustic decoupling hardware',
+  },
+];
+
 export interface FinishSwatch {
   id: FinishId;
   name: string;
@@ -17,21 +58,41 @@ export interface CatalogProduct {
   shortTitle: string;
   editorialHeadline: string;
   categoryLabel: string;
+  collectionCategory: Exclude<CollectionCategoryId, 'all'>;
   price: number;
   defaultFinish: FinishId;
   availableFinishes: FinishId[];
+  modelUrl: string;
+  studioPortraits: {
+    primary: string;
+    alternate: string;
+  };
+  studioScale: number;
+  studioCamPos: [number, number, number];
+  studioAltCamPos: [number, number, number];
+  studioTargetY: number;
   description: string;
   essentialSpecs: { label: string; value: string }[];
   dimensions: string;
+  /** Physical envelope [width, height, depth] in mm for proportional comparison scale */
+  dimensionsMm: [number, number, number];
   weight: string;
+  weightKg: number;
   powerOutput: string;
+  /** Null when product is a non-transducer isolation/charging accessory */
   frequencyResponse: string;
+  isAccessory: boolean;
   connectivity: string;
   powerSource: string;
+  powerType: 'cordless' | 'ac' | 'hybrid' | 'usb-pd';
   environmentalRating: string;
+  isWeatherproof: boolean;
   features: string[];
   compatibleIds: string[];
   inListeningRoom: boolean;
+  listeningRoomStopIndex?: number;
+  /** Curated layout role in the asymmetric editorial Collections grid */
+  editorialSpan: 'feature-7' | 'tall-5' | 'panorama-8' | 'compact-4' | 'balanced-6';
 }
 
 export interface ProductLightingRig {
@@ -164,7 +225,12 @@ export const FINISH_SWATCHES: Record<FinishId, FinishSwatch> = {
   },
 };
 
+/**
+ * Complete Verified Eight-Product ALPHA Catalogue Baseline.
+ * Ordered deliberately for asymmetric editorial discovery rhythm when viewing "All Instruments".
+ */
 export const CATALOG_PRODUCTS: CatalogProduct[] = [
+  // 1. ALPHA Monolith 01 ($599)
   {
     id: 'alpha-monolith-01',
     sku: 'ALP-MNL-01',
@@ -172,9 +238,19 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
     shortTitle: 'Monolith 01',
     editorialHeadline: 'Architectural presence, milled from solid billet.',
     categoryLabel: 'Wireless Reference Speaker',
+    collectionCategory: 'home-stereo',
     price: 599,
     defaultFinish: 'carbon',
     availableFinishes: ['carbon', 'titanium', 'brass', 'vermilion'],
+    modelUrl: '/models/monolith_01.glb',
+    studioPortraits: {
+      primary: '/images/catalog/alpha-monolith-01-primary.webp',
+      alternate: '/images/catalog/alpha-monolith-01-alternate.webp',
+    },
+    studioScale: 0.68,
+    studioCamPos: [-1.15, 1.18, 2.55],
+    studioAltCamPos: [1.35, 1.08, 2.25],
+    studioTargetY: 0.76,
     description:
       'Extruded from a single block of aluminum with opposing force-cancelling bass radiators. Monolith 01 calibrates itself to room boundaries automatically, filling residential architecture without cabinet resonance.',
     essentialSpecs: [
@@ -183,20 +259,79 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
       { label: 'Operation', value: '18h Cordless / AC Mains' },
     ],
     dimensions: '290 × 185 × 140 mm',
+    dimensionsMm: [185, 290, 140],
     weight: '4.6 kg',
+    weightKg: 4.6,
     powerOutput: '320W Peak Bi-Amplified',
     frequencyResponse: '36 Hz — 24,000 Hz',
+    isAccessory: false,
     connectivity: 'Wi-Fi 6, AirPlay 2, Spotify Connect, Bluetooth 5.4, USB-C DAC',
     powerSource: '18 Hours Cordless / AC Mains',
+    powerType: 'hybrid',
     environmentalRating: 'IPX4 Splash Resistant',
+    isWeatherproof: true,
     features: [
       'Automatic room boundary calibration via built-in microphone array',
       'Stereo and multi-room AuraCast pairing up to 8 units',
       'Weighted CNC rotary volume crown at base',
     ],
-    compatibleIds: ['alpha-iso-dock'],
+    compatibleIds: ['alpha-iso-dock', 'alpha-terra-sub'],
     inListeningRoom: true,
+    listeningRoomStopIndex: 0,
+    editorialSpan: 'feature-7',
   },
+
+  // 2. ALPHA Reference Duo ($1,149)
+  {
+    id: 'alpha-studio-duo',
+    sku: 'ALP-STD-DUO',
+    name: 'ALPHA Reference Duo',
+    shortTitle: 'Reference Duo',
+    editorialHeadline: 'Two phase-matched monoliths, calibrated as one stereo stage.',
+    categoryLabel: 'Active Stereo System',
+    collectionCategory: 'home-stereo',
+    price: 1149,
+    defaultFinish: 'brass',
+    availableFinishes: ['brass', 'carbon', 'titanium'],
+    modelUrl: '/models/reference_duo.glb',
+    studioPortraits: {
+      primary: '/images/catalog/alpha-studio-duo-primary.webp',
+      alternate: '/images/catalog/alpha-studio-duo-alternate.webp',
+    },
+    studioScale: 0.62,
+    studioCamPos: [-0.95, 1.05, 2.75],
+    studioAltCamPos: [1.25, 0.98, 2.55],
+    studioTargetY: 0.48,
+    description:
+      'Two acoustically matched ALPHA reference monitors pre-calibrated as a phase-coherent Left/Right audiophile system—featuring an integrated Moving Magnet turntable phono stage and uncompressed inter-speaker link.',
+    essentialSpecs: [
+      { label: 'System power', value: '640W Combined Bi-Amplified' },
+      { label: 'Frequency range', value: '32 Hz – 24,000 Hz' },
+      { label: 'Analog & digital', value: 'Phono MM · HDMI ARC · 24-bit/192kHz' },
+    ],
+    dimensions: '2 × (290 × 185 × 140 mm)',
+    dimensionsMm: [410, 290, 140],
+    weight: '9.2 kg (Pair)',
+    weightKg: 9.2,
+    powerOutput: '640W Combined System Power',
+    frequencyResponse: '32 Hz — 24,000 Hz',
+    isAccessory: false,
+    connectivity: 'Turntable Phono RCA, HDMI ARC, Optical, Wi-Fi, Bluetooth 5.4',
+    powerSource: 'AC Mains + 18h Cordless Mode',
+    powerType: 'hybrid',
+    environmentalRating: 'Indoor / Covered Terrace',
+    isWeatherproof: false,
+    features: [
+      'Direct Moving Magnet turntable connection—no external receiver required',
+      'Wide holographic Left/Right stereo soundstage',
+      'Uncompressed 24-bit/192kHz wireless inter-speaker synchronization',
+    ],
+    compatibleIds: ['alpha-iso-dock'],
+    inListeningRoom: false,
+    editorialSpan: 'tall-5',
+  },
+
+  // 3. ALPHA Arc Cinema Bar ($749)
   {
     id: 'alpha-arc-atmos',
     sku: 'ALP-ARC-712',
@@ -204,9 +339,19 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
     shortTitle: 'Arc Cinema Bar',
     editorialHeadline: 'Eleven discrete channels in one quiet horizontal span.',
     categoryLabel: '7.1.2 Spatial Soundbar',
+    collectionCategory: 'cinema-sub',
     price: 749,
     defaultFinish: 'carbon',
     availableFinishes: ['carbon', 'titanium', 'brass'],
+    modelUrl: '/models/arc_cinema_bar.glb',
+    studioPortraits: {
+      primary: '/images/catalog/alpha-arc-atmos-primary.webp',
+      alternate: '/images/catalog/alpha-arc-atmos-alternate.webp',
+    },
+    studioScale: 0.56,
+    studioCamPos: [-0.88, 0.72, 2.38],
+    studioAltCamPos: [1.18, 0.85, 2.08],
+    studioTargetY: 0.16,
     description:
       'Designed to sit effortlessly along low architectural credenzas. Eleven angled transducers—including dual upward-firing height domes—project a three-dimensional soundstage with crystal-clear vocal focus.',
     essentialSpecs: [
@@ -215,12 +360,17 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
       { label: 'Interface', value: 'HDMI eARC · Wi-Fi 6 · AirPlay 2' },
     ],
     dimensions: '1120 × 68 × 105 mm',
+    dimensionsMm: [1120, 68, 105],
     weight: '5.4 kg',
+    weightKg: 5.4,
     powerOutput: '550W Total across 11 Channels',
     frequencyResponse: '42 Hz — 24,000 Hz',
+    isAccessory: false,
     connectivity: 'HDMI eARC, Optical, Wi-Fi 6, AirPlay 2, Bluetooth 5.4',
     powerSource: 'AC Powered',
+    powerType: 'ac',
     environmentalRating: 'Indoor Architectural',
+    isWeatherproof: false,
     features: [
       'Dedicated center dialogue waveguide for articulate film speech',
       'Wireless low-latency 5.8 GHz link with ALPHA Terra Sub',
@@ -228,7 +378,11 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
     ],
     compatibleIds: ['alpha-terra-sub'],
     inListeningRoom: true,
+    listeningRoomStopIndex: 1,
+    editorialSpan: 'panorama-8',
   },
+
+  // 4. ALPHA Terra Sub ($499)
   {
     id: 'alpha-terra-sub',
     sku: 'ALP-TRA-SUB',
@@ -236,9 +390,19 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
     shortTitle: 'Terra Sub',
     editorialHeadline: 'Seismic 22 Hz weight, mechanically still.',
     categoryLabel: 'Force-Cancelling Subwoofer',
+    collectionCategory: 'cinema-sub',
     price: 499,
     defaultFinish: 'carbon',
     availableFinishes: ['carbon', 'titanium'],
+    modelUrl: '/models/terra_sub.glb',
+    studioPortraits: {
+      primary: '/images/catalog/alpha-terra-sub-primary.webp',
+      alternate: '/images/catalog/alpha-terra-sub-alternate.webp',
+    },
+    studioScale: 0.68,
+    studioCamPos: [-1.15, 0.96, 2.25],
+    studioAltCamPos: [1.22, 0.88, 2.15],
+    studioTargetY: 0.52,
     description:
       'Grounded on four machined isolation cones, dual opposing 10-inch long-throw drivers cancel internal cabinet motion—delivering visceral low-frequency foundation with zero floor rattle.',
     essentialSpecs: [
@@ -247,20 +411,29 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
       { label: 'Dimensions & mass', value: '330 × 330 × 345 mm · 13.2 kg' },
     ],
     dimensions: '330 × 330 × 345 mm',
+    dimensionsMm: [330, 345, 330],
     weight: '13.2 kg',
+    weightKg: 13.2,
     powerOutput: '450W Continuous Class-D',
     frequencyResponse: '22 Hz — 160 Hz (Variable Crossover)',
+    isAccessory: false,
     connectivity: '5.8 GHz Wireless Link, RCA LFE Input',
     powerSource: 'AC Powered',
+    powerType: 'ac',
     environmentalRating: 'Indoor Architectural',
+    isWeatherproof: false,
     features: [
-      'Zero-latency 5.8 GHz wireless sync with Arc Cinema Bar',
+      'Zero-latency 5.8 GHz wireless sync with Arc Cinema Bar or Monolith 01',
       'Phase and room-gain DSP tuning via physical rear rotary dial',
       'Four CNC-machined floor isolation cones',
     ],
-    compatibleIds: ['alpha-arc-atmos'],
+    compatibleIds: ['alpha-arc-atmos', 'alpha-monolith-01'],
     inListeningRoom: true,
+    listeningRoomStopIndex: 2,
+    editorialSpan: 'compact-4',
   },
+
+  // 5. ALPHA Nomad Pro ($229)
   {
     id: 'alpha-nomad-pro',
     sku: 'ALP-NMD-PRO',
@@ -268,9 +441,19 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
     shortTitle: 'Nomad Pro',
     editorialHeadline: 'Tactile portable acoustics built to leave the room.',
     categoryLabel: 'IP67 Portable Instrument',
+    collectionCategory: 'portable-event',
     price: 229,
     defaultFinish: 'olive',
     availableFinishes: ['olive', 'carbon', 'titanium', 'vermilion'],
+    modelUrl: '/models/nomad_pro.glb',
+    studioPortraits: {
+      primary: '/images/catalog/alpha-nomad-pro-primary.webp',
+      alternate: '/images/catalog/alpha-nomad-pro-alternate.webp',
+    },
+    studioScale: 0.78,
+    studioCamPos: [-0.96, 0.78, 2.05],
+    studioAltCamPos: [1.12, 0.72, 1.92],
+    studioTargetY: 0.34,
     description:
       'An anodized aluminum capsule sealed against rain, dust, and open air. Nomad Pro moves effortlessly from the living table to an exterior terrace with 24 hours of continuous playback.',
     essentialSpecs: [
@@ -279,20 +462,129 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
       { label: 'Acoustic output', value: '80W Class-D · 48 Hz – 20 kHz' },
     ],
     dimensions: '215 × 88 × 88 mm',
+    dimensionsMm: [215, 88, 88],
     weight: '1.15 kg',
+    weightKg: 1.15,
     powerOutput: '80W Continuous Class-D',
     frequencyResponse: '48 Hz — 20,000 Hz',
+    isAccessory: false,
     connectivity: 'Bluetooth 5.4, AuraCast PartyChain, USB-C Fast Charge',
     powerSource: '24 Hours + USB-C Powerbank Out',
+    powerType: 'cordless',
     environmentalRating: 'IP67 Waterproof & Dustproof (1m / 30min)',
+    isWeatherproof: true,
     features: [
-      'Fully sealed IP67 waterproof & dustproof aluminum housing',
+      'Fully sealed IP67 waterproof & sandproof aluminum housing',
       'Dual end-cap passive radiators with vulcanized elastomer bumpers',
-      'Machined alloy carry handle',
+      'Integrated machined alloy carry handle',
     ],
     compatibleIds: ['alpha-iso-dock'],
     inListeningRoom: true,
+    listeningRoomStopIndex: 3,
+    editorialSpan: 'balanced-6',
   },
+
+  // 6. ALPHA Pulse Go ($129)
+  {
+    id: 'alpha-pulse-mini',
+    sku: 'ALP-PLS-MN',
+    name: 'ALPHA Pulse Go',
+    shortTitle: 'Pulse Go',
+    editorialHeadline: 'Pocket-scale machined metal with surprising vocal authority.',
+    categoryLabel: 'Compact Portable Speaker',
+    collectionCategory: 'portable-event',
+    price: 129,
+    defaultFinish: 'vermilion',
+    availableFinishes: ['vermilion', 'carbon', 'titanium', 'olive'],
+    modelUrl: '/models/pulse_go.glb',
+    studioPortraits: {
+      primary: '/images/catalog/alpha-pulse-mini-primary.webp',
+      alternate: '/images/catalog/alpha-pulse-mini-alternate.webp',
+    },
+    studioScale: 0.84,
+    studioCamPos: [-0.86, 0.82, 1.88],
+    studioAltCamPos: [0.98, 0.76, 1.82],
+    studioTargetY: 0.46,
+    description:
+      'Engineered for everyday carry, studio desks, and travel without surrendering ALPHA’s solid anodized enclosure. Delivers 16 hours of articulate playback in a 480-gram IP67 waterproof cylinder.',
+    essentialSpecs: [
+      { label: 'Enclosure', value: 'IP67 Anodized · 0.48 kg' },
+      { label: 'Autonomy', value: '16 Hours + Rapid Charge' },
+      { label: 'Acoustic output', value: '40W Peak · 58 Hz – 20 kHz' },
+    ],
+    dimensions: '155 × 72 × 72 mm',
+    dimensionsMm: [72, 155, 72],
+    weight: '0.48 kg',
+    weightKg: 0.48,
+    powerOutput: '40W Peak',
+    frequencyResponse: '58 Hz — 20,000 Hz',
+    isAccessory: false,
+    connectivity: 'Bluetooth 5.4, Stereo Pair Mode, USB-C',
+    powerSource: '16 Hours Continuous',
+    powerType: 'cordless',
+    environmentalRating: 'IP67 Waterproof',
+    isWeatherproof: true,
+    features: [
+      'True Wireless Stereo (TWS) pairing with a second Pulse Go',
+      'Built-in noise-cancelling speakerphone microphone array',
+      '15-minute rapid USB-C charge delivers 4 hours of playback',
+    ],
+    compatibleIds: ['alpha-iso-dock'],
+    inListeningRoom: false,
+    editorialSpan: 'balanced-6',
+  },
+
+  // 7. ALPHA Titan 800 ($849)
+  {
+    id: 'alpha-titan-800',
+    sku: 'ALP-TTN-800',
+    name: 'ALPHA Titan 800',
+    shortTitle: 'Titan 800',
+    editorialHeadline: 'Eight hundred watts of disciplined architectural scale.',
+    categoryLabel: 'High-SPL Event Tower',
+    collectionCategory: 'portable-event',
+    price: 849,
+    defaultFinish: 'carbon',
+    availableFinishes: ['carbon', 'vermilion', 'titanium'],
+    modelUrl: '/models/titan_800.glb',
+    studioPortraits: {
+      primary: '/images/catalog/alpha-titan-800-primary.webp',
+      alternate: '/images/catalog/alpha-titan-800-alternate.webp',
+    },
+    studioScale: 0.62,
+    studioCamPos: [-1.18, 1.18, 2.68],
+    studioAltCamPos: [1.32, 1.10, 2.52],
+    studioTargetY: 0.76,
+    description:
+      'High-output acoustic tower engineered for expansive lofts, courtyard gatherings, and live performance sets. Dual 8-inch long-throw woofers reach down to 28 Hz with dedicated XLR/TRS instrument inputs.',
+    essentialSpecs: [
+      { label: 'Amplification', value: '800W Peak · 118 dB SPL' },
+      { label: 'Low-end extension', value: '28 Hz – 22,000 Hz' },
+      { label: 'Operation', value: '15h Battery / AC Club Mode' },
+    ],
+    dimensions: '740 × 340 × 345 mm',
+    dimensionsMm: [340, 740, 345],
+    weight: '16.8 kg',
+    weightKg: 16.8,
+    powerOutput: '800W Peak (118 dB SPL)',
+    frequencyResponse: '28 Hz — 22,000 Hz',
+    isAccessory: false,
+    connectivity: 'Bluetooth 5.4, Dual XLR/TRS Mic/Guitar Inputs, DJ Aux, USB',
+    powerSource: '15 Hours Battery / AC Club Mode',
+    powerType: 'hybrid',
+    environmentalRating: 'IPX4 Splashproof',
+    isWeatherproof: true,
+    features: [
+      'Dual 8-inch long-throw woofers with controlled halo studio presets',
+      'Dedicated low-latency 1/4" & XLR inputs for live instruments or DJ decks',
+      'Concealed telescopic handle and machined castor wheels',
+    ],
+    compatibleIds: [],
+    inListeningRoom: false,
+    editorialSpan: 'feature-7',
+  },
+
+  // 8. ALPHA Magnetic Iso-Dock & Strap ($79)
   {
     id: 'alpha-iso-dock',
     sku: 'ALP-ACC-DCK',
@@ -300,30 +592,47 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
     shortTitle: 'Iso-Dock & Strap',
     editorialHeadline: 'Precision lathework, magnetic contact, silent decoupling.',
     categoryLabel: 'Charging & Isolation Plinth',
+    collectionCategory: 'accessories',
     price: 79,
     defaultFinish: 'titanium',
     availableFinishes: ['titanium', 'carbon', 'olive'],
+    modelUrl: '/models/room/iso_dock_residential.glb',
+    studioPortraits: {
+      primary: '/images/catalog/alpha-iso-dock-primary.webp',
+      alternate: '/images/catalog/alpha-iso-dock-alternate.webp',
+    },
+    studioScale: 0.92,
+    studioCamPos: [-0.72, 0.68, 1.32],
+    studioAltCamPos: [0.82, 0.56, 1.25],
+    studioTargetY: 0.10,
     description:
-      'Turned from solid aluminum above a high-density Sorbothane base pad that isolates low-frequency vibration from timber tables, paired with gold-plated magnetic pogo pins and a woven carry strap.',
+      'Turned from solid aluminum above a high-density Sorbothane base pad that isolates low-frequency vibration from timber tables, paired with gold-plated magnetic pogo pins and a ballistic carry strap.',
     essentialSpecs: [
       { label: 'Power delivery', value: '45W USB-C PD Magnetic Pogo' },
       { label: 'Isolation', value: 'Sorbothane Acoustic Base' },
       { label: 'Form & mass', value: '160 × 160 × 18 mm · 0.62 kg' },
     ],
     dimensions: '160 × 160 × 18 mm',
+    dimensionsMm: [160, 18, 160],
     weight: '0.62 kg',
+    weightKg: 0.62,
     powerOutput: '45W Fast Magnetic Charge',
-    frequencyResponse: 'Acoustic Isolation Accessory',
+    frequencyResponse: 'Passive Acoustic Decoupling (Non-Transducer)',
+    isAccessory: true,
     connectivity: 'Gold-Plated Magnetic Pogo Pins + Braided 2m USB-C Cable',
     powerSource: '45W USB-C PD Pass-Through',
+    powerType: 'usb-pd',
     environmentalRating: 'IPX4 Plinth / Weatherproof Strap',
+    isWeatherproof: true,
     features: [
       'Decouples speaker bass resonance from stone and timber surfaces',
       'Instant magnetic snap-on charging without cable wear',
-      'Compatible with Monolith 01 and Nomad Pro',
+      'Compatible with Monolith 01, Nomad Pro, and Pulse Go',
     ],
-    compatibleIds: ['alpha-monolith-01', 'alpha-nomad-pro'],
+    compatibleIds: ['alpha-monolith-01', 'alpha-nomad-pro', 'alpha-pulse-mini'],
     inListeningRoom: true,
+    listeningRoomStopIndex: 4,
+    editorialSpan: 'tall-5',
   },
 ];
 
@@ -344,7 +653,7 @@ export const ROOM_PRODUCT_PLACEMENTS: RoomProductPlacement[] = [
     shadowFootprint: [0.56, 0.38],
     assemblyOffset: [-1.45, 1.55, 1.05],
     assemblyRotY: -0.38,
-    assemblyWindow: [0.30, 0.78],
+    assemblyWindow: [0.42, 0.84],
     transitionViaPos: [-0.36, 1.26, 1.52],
     transitionViaLookAt: [-1.62, 0.78, -1.72],
     focusCameraPos: [-1.42, 0.90, -0.28],
@@ -389,7 +698,7 @@ export const ROOM_PRODUCT_PLACEMENTS: RoomProductPlacement[] = [
     shadowFootprint: [1.34, 0.30],
     assemblyOffset: [0.0, 1.35, 1.45],
     assemblyRotY: 0.14,
-    assemblyWindow: [0.35, 0.82],
+    assemblyWindow: [0.46, 0.86],
     transitionViaPos: [-0.74, 0.96, -0.18],
     transitionViaLookAt: [-0.72, 0.70, -2.32],
     focusCameraPos: [-0.18, 0.86, -0.18],
@@ -434,7 +743,7 @@ export const ROOM_PRODUCT_PLACEMENTS: RoomProductPlacement[] = [
     shadowFootprint: [0.54, 0.54],
     assemblyOffset: [1.45, 1.15, 0.95],
     assemblyRotY: 0.30,
-    assemblyWindow: [0.40, 0.85],
+    assemblyWindow: [0.44, 0.86],
     transitionViaPos: [0.96, 0.78, -0.45],
     transitionViaLookAt: [1.18, 0.40, -2.42],
     focusCameraPos: [1.28, 0.56, -0.72],
@@ -479,7 +788,7 @@ export const ROOM_PRODUCT_PLACEMENTS: RoomProductPlacement[] = [
     shadowFootprint: [0.42, 0.22],
     assemblyOffset: [-1.15, 1.35, 1.15],
     assemblyRotY: -0.45,
-    assemblyWindow: [0.44, 0.88],
+    assemblyWindow: [0.54, 0.92],
     transitionViaPos: [0.82, 0.92, 0.62],
     transitionViaLookAt: [0.16, 0.42, -0.78],
     focusCameraPos: [-0.08, 0.86, 0.94],
@@ -524,7 +833,7 @@ export const ROOM_PRODUCT_PLACEMENTS: RoomProductPlacement[] = [
     shadowFootprint: [0.32, 0.32],
     assemblyOffset: [1.10, 1.25, 0.95],
     assemblyRotY: 0.52,
-    assemblyWindow: [0.48, 0.92],
+    assemblyWindow: [0.56, 0.94],
     transitionViaPos: [0.78, 0.96, 1.38],
     transitionViaLookAt: [0.92, 0.54, 0.38],
     focusCameraPos: [1.38, 0.88, 1.56],

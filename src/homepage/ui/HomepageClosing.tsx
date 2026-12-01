@@ -3,6 +3,7 @@ import { FutureDestinationId } from './HeaderBar';
 
 interface HomepageClosingProps {
   timeline: TimelineSnapshot;
+  onNavigateCollections: () => void;
   onOpenDestination: (dest: FutureDestinationId) => void;
 }
 
@@ -13,6 +14,7 @@ interface HomepageClosingProps {
  */
 export function HomepageClosing({
   timeline,
+  onNavigateCollections,
   onOpenDestination,
 }: HomepageClosingProps) {
   const active = timeline.phase === 'ready' && timeline.isClosingSection;
@@ -54,7 +56,7 @@ export function HomepageClosing({
           <button
             type="button"
             data-testid="closing-collections-link"
-            onClick={() => onOpenDestination('collections')}
+            onClick={onNavigateCollections}
             className="font-medium text-[#F7F3EB] underline-offset-4 hover:underline"
           >
             Explore Collections →

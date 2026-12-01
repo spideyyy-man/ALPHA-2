@@ -100,7 +100,21 @@ export function RoomCameraDirector() {
     const firstCh = CHAPTER_WINDOWS[0];
     const lastCh = CHAPTER_WINDOWS[CHAPTER_WINDOWS.length - 1];
 
-    if (s < firstCh.start) {
+    // Multi-angle static interior verification presets (?camAngle=wide|diagonal|lounge)
+    const camPreset =
+      typeof window !== 'undefined'
+        ? new URLSearchParams(window.location.search).get('camAngle')
+        : null;
+
+    if (camPreset === 'diagonal') {
+      workPos.set(-2.38, 1.38, 3.05);
+      workLook.set(0.76, 0.94, -1.92);
+      targetFov = 40;
+    } else if (camPreset === 'lounge') {
+      workPos.set(2.42, 1.34, 2.75);
+      workLook.set(-0.78, 0.88, -1.68);
+      targetFov = 40;
+    } else if (s < firstCh.start) {
       // Completed wide room composition hold
       const u = smoothstep01(s / Math.max(0.001, firstCh.start));
       workPos.copy(anchors.masterPos);
@@ -142,17 +156,17 @@ export function RoomCameraDirector() {
       }
     }
 
-    // Gate C: At p = 0, angle gently toward the West structural daylight bay so the unfinished
-    // architectural steel-and-concrete shell is immediately spatial & intelligible, then sweep into hero view!
-    if (p < 1.0) {
-      const revealEase = evalStageProgress(p, 0.0, 1.0);
+    // Stage C -> Stage D: Frame the structural shell & incoming assembly paths cleanly at p = 0..0.65,
+    // then execute a deliberate architectural reveal into the master residential hero view across p = 0.55..1.00!
+    if (p < 1.0 && !camPreset) {
+      const revealEase = evalStageProgress(p, 0.18, 1.0);
       const inv = 1 - revealEase;
-      workPos.x += inv * 0.55;
-      workPos.y -= inv * 0.18;
-      workPos.z -= inv * 0.55;
-      workLook.x -= inv * 0.85;
-      workLook.y += inv * 0.18;
-      targetFov += inv * 3.5;
+      workPos.x -= inv * 0.72;
+      workPos.y -= inv * 0.14;
+      workPos.z += inv * 0.22;
+      workLook.x -= inv * 0.28;
+      workLook.y += inv * 0.12;
+      targetFov += inv * 3.0;
     }
 
     // Portrait mobile FOV adaptation so room context & upper-stage product breathe naturally

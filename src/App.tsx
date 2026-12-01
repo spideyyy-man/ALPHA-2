@@ -3,30 +3,35 @@ import {
   CATALOG_PRODUCTS,
   CatalogProduct,
   FinishId,
+  PRODUCT_MAP,
 } from './catalog/products';
+import { CollectionsPage } from './collections/CollectionsPage';
 import { useCommerce } from './commerce/useCommerce';
+import {
+  scrollToStop,
+  setScrollProgress,
+  startIntroAndAssembly,
+  useTimelineSnapshot,
+} from './homepage/timeline/assemblyController';
+import { EditorialFallbackView } from './homepage/ui/EditorialFallbackView';
+import { FutureDestinationId, HeaderBar } from './homepage/ui/HeaderBar';
+import { HomepageClosing } from './homepage/ui/HomepageClosing';
+import {
+  DestinationPreviewModal,
+  ProductSpecsModal,
+} from './homepage/ui/ModalsAndSheets';
+import { OpeningSequence } from './homepage/ui/OpeningSequence';
+import { ProductFocusEditorial } from './homepage/ui/ProductFocusEditorial';
+import { ResidenceBagDrawer } from './homepage/ui/ResidenceBagDrawer';
+import { ScrollInvitationOverlay } from './homepage/ui/ScrollInvitationOverlay';
+import { ProductDestinationPage } from './product/ProductDestinationPage';
 import {
   detectInitialQualityTier,
   detectReducedMotion,
   detectWebGLAvailable,
   QUALITY_PRESETS,
 } from './rendering/quality';
-import {
-  setScrollProgress,
-  startIntroAndAssembly,
-  useTimelineSnapshot,
-} from './homepage/timeline/assemblyController';
-import { FutureDestinationId, HeaderBar } from './homepage/ui/HeaderBar';
-import { OpeningSequence } from './homepage/ui/OpeningSequence';
-import { ScrollInvitationOverlay } from './homepage/ui/ScrollInvitationOverlay';
-import { ProductFocusEditorial } from './homepage/ui/ProductFocusEditorial';
-import { HomepageClosing } from './homepage/ui/HomepageClosing';
-import { ResidenceBagDrawer } from './homepage/ui/ResidenceBagDrawer';
-import {
-  DestinationPreviewModal,
-  ProductSpecsModal,
-} from './homepage/ui/ModalsAndSheets';
-import { EditorialFallbackView } from './homepage/ui/EditorialFallbackView';
+import { useAppRouter } from './router/useAppRouter';
 
 const ListeningRoomCanvas = lazy(() =>
   import('./homepage/scene/ListeningRoomCanvas').then((m) => ({
@@ -34,7 +39,14 @@ const ListeningRoomCanvas = lazy(() =>
   }))
 );
 
+const StudioProductStage = lazy(() =>
+  import('./rendering/StudioProductStage').then((m) => ({
+    default: m.StudioProductStage,
+  }))
+);
+
 export function App() {
+  const { route, goHome, goCollections, goProduct } = useAppRouter();
   const timeline = useTimelineSnapshot();
   const commerce = useCommerce();
 
@@ -51,16 +63,29 @@ export function App() {
     setSelectedFinishes((prev) => ({ ...prev, [productId]: finish }));
   }, []);
 
+  // Initialize Homepage Opening + Room Assembly only when on the Homepage route
   useEffect(() => {
-    if (isFallback2D) return;
+    if (route.page !== 'home' || isFallback2D) return;
     const params = new URLSearchParams(window.location.search);
+    const hash = window.location.hash;
+    const hasStopHash = hash.startsWith('#stop-');
     const skipImmediately =
-      detectReducedMotion() || params.get('skipIntro') === '1';
-    startIntroAndAssembly(skipImmediately);
-  }, [isFallback2D]);
+      detectReducedMotion() || params.get('skipIntro') === '1' || hasStopHash;
 
+    startIntroAndAssembly(skipImmediately);
+
+    if (hasStopHash) {
+      const idx = Number(hash.replace('#stop-', ''));
+      if (!Number.isNaN(idx) && idx >= 0 && idx < 5) {
+        const timer = window.setTimeout(() => scrollToStop(idx), 120);
+        return () => window.clearTimeout(timer);
+      }
+    }
+  }, [route.page, isFallback2D]);
+
+  // Bind scroll listener strictly when on the Homepage 3D route (zero scroll listeners on Collections!)
   useEffect(() => {
-    if (isFallback2D) return;
+    if (route.page !== 'home' || isFallback2D) return;
     const syncScroll = () => {
       const maxScroll = Math.max(
         1,
@@ -76,7 +101,7 @@ export function App() {
       window.removeEventListener('scroll', syncScroll);
       window.removeEventListener('resize', syncScroll);
     };
-  }, [isFallback2D]);
+  }, [route.page, isFallback2D]);
 
   const { lastAddedToast, dismissToast } = commerce;
   useEffect(() => {
@@ -87,18 +112,77 @@ export function App() {
 
   const quality = QUALITY_PRESETS[qualityTier];
 
+  // Dedicated Studio Booth Route for deterministic 2K WebP GLB portrait rendering
+  if (route.page === 'studio-booth') {
+    const boothProduct = PRODUCT_MAP[route.productId] ?? CATALOG_PRODUCTS[0];
+    return (
+      <div className="fixed inset-0 bg-[#111316]">
+        <Suspense fallback={<div className="fixed inset-0 bg-[#111316]" />}>
+          <StudioProductStage
+            product={boothProduct}
+            finish={boothProduct.defaultFinish}
+            quality={QUALITY_PRESETS.high}
+            boothAngle={route.angle}
+            className="h-full w-full"
+          />
+        </Suspense>
+      </div>
+    );
+  }
+
+  const activeHeaderPage: 'home' | 'collections' | 'product' =
+    route.page === 'collections'
+      ? 'collections'
+      : route.page === 'product'
+        ? 'product'
+        : 'home';
+
   return (
     <div className="relative min-h-screen bg-[#0D0F11] text-[#F5F1E9]">
       <HeaderBar
+        activePage={activeHeaderPage}
         timeline={timeline}
         bagCount={commerce.totalCount}
         onOpenBag={() => commerce.setIsBagOpen(true)}
-        onOpenDestination={(dest) => setPreviewDest(dest)}
+        onNavigateHome={goHome}
+        onNavigateCollections={() => goCollections()}
+        onNavigateProduct={goProduct}
+        onOpenDestination={(dest) => {
+          if (dest === 'collections') {
+            goCollections();
+          } else {
+            setPreviewDest(dest);
+          }
+        }}
         isFallback2D={isFallback2D}
         onToggleFallback2D={() => setIsFallback2D((v) => !v)}
       />
 
-      {isFallback2D ? (
+      {route.page === 'collections' ? (
+        <CollectionsPage
+          initialCategory={route.initialCategory}
+          selectedFinishes={selectedFinishes}
+          onSelectFinish={handleSelectFinish}
+          onAddToBag={commerce.addItem}
+          onNavigateProduct={goProduct}
+          onNavigateHomeStop={goHome}
+        />
+      ) : route.page === 'product' ? (
+        <ProductDestinationPage
+          product={PRODUCT_MAP[route.productId] ?? CATALOG_PRODUCTS[0]}
+          selectedFinish={
+            selectedFinishes[route.productId] ??
+            (PRODUCT_MAP[route.productId] ?? CATALOG_PRODUCTS[0]).defaultFinish
+          }
+          onSelectFinish={handleSelectFinish}
+          onAddToBag={commerce.addItem}
+          onNavigateCollections={goCollections}
+          onNavigateProduct={goProduct}
+          onNavigateHomeStop={goHome}
+          isFallback2D={isFallback2D}
+          quality={quality}
+        />
+      ) : isFallback2D ? (
         <EditorialFallbackView
           selectedFinishes={selectedFinishes}
           onSelectFinish={handleSelectFinish}
@@ -124,11 +208,19 @@ export function App() {
             onSelectFinish={handleSelectFinish}
             onAddToBag={commerce.addItem}
             onOpenSpecs={(prod) => setSpecsProduct(prod)}
+            onNavigateProduct={goProduct}
           />
 
           <HomepageClosing
             timeline={timeline}
-            onOpenDestination={(dest) => setPreviewDest(dest)}
+            onNavigateCollections={() => goCollections()}
+            onOpenDestination={(dest) => {
+              if (dest === 'collections') {
+                goCollections();
+              } else {
+                setPreviewDest(dest);
+              }
+            }}
           />
 
           <main
