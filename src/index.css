@@ -29,12 +29,16 @@
 }
 
 :root {
-  --alpha-void: #0D0E10;
-  --alpha-obsidian: #121315;
-  --alpha-ivory: #F7F3EB;
-  --alpha-copy: #DDD5C8;
-  --alpha-muted: #A69C90;
-  --alpha-accent: #C7BCA9;
+  --alpha-obsidian-navy: #10152B;
+  --alpha-obsidian-deep: #090C1A;
+  --alpha-surface: #151C38;
+  --alpha-frost: #E8ECF5;
+  --alpha-copy: #BCC6DF;
+  --alpha-muted: #7885AB;
+  --alpha-ultramarine: #405CFF;
+  --alpha-cyan: #50D9E8;
+  --alpha-violet: #9875FF;
+  --alpha-lime: #D5F36A;
 
   --font-serif: 'Instrument Serif', Georgia, serif;
   --font-sans: 'General Sans', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -46,10 +50,11 @@
 }
 
 html {
-  background-color: var(--alpha-void);
-  color: var(--alpha-ivory);
+  background-color: var(--alpha-obsidian-navy);
+  color: var(--alpha-frost);
   font-family: var(--font-sans);
   scroll-behavior: auto;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -57,10 +62,10 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
-  background-color: var(--alpha-void);
-  color: var(--alpha-ivory);
+  background-color: var(--alpha-obsidian-navy);
+  color: var(--alpha-frost);
   font-family: var(--font-sans);
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 .font-editorial {
@@ -71,119 +76,120 @@ body {
   font-family: var(--font-sans);
 }
 
-.font-spec {
+.font-spec,
+.font-mono-tech {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
 /*
- * Refined Editorial Surface (Modals, Drawers & Closing Statement)
+ * Future Architectural Surface (Navigation Drawer, Specs & Reservation)
+ * Controlled solid obsidian-navy depth — zero overused blurry glassmorphism!
  */
 .alpha-editorial-plane {
   background: linear-gradient(
     165deg,
-    rgba(18, 18, 19, 0.92) 0%,
-    rgba(12, 13, 15, 0.95) 100%
+    rgba(20, 27, 56, 0.96) 0%,
+    rgba(11, 15, 32, 0.98) 100%
   );
-  box-shadow: 0 32px 90px rgba(0, 0, 0, 0.48);
+  box-shadow: 0 32px 96px rgba(5, 7, 18, 0.72);
 }
 
 /*
- * Seamless Non-Boxy Product Editorial Field (Section 8.3):
- * Softly feathered dark architectural tonal field — zero hard sidebar borders,
- * zero glassmorphism, zero widget rectangle!
+ * Seamless Non-Boxy Spatial Editorial Field:
+ * Feathered Obsidian-Navy tonal veil so large editorial typography floats in 3D space
+ * without dashboard cards, neon borders, or HUD boxes.
  */
 .alpha-editorial-field-right {
   background: linear-gradient(
     90deg,
-    rgba(11, 12, 14, 0.0) 0%,
-    rgba(11, 12, 14, 0.72) 22%,
-    rgba(11, 12, 14, 0.90) 62%,
-    rgba(11, 12, 14, 0.94) 100%
+    rgba(12, 16, 36, 0.0) 0%,
+    rgba(12, 16, 36, 0.74) 24%,
+    rgba(12, 16, 36, 0.91) 64%,
+    rgba(10, 14, 31, 0.96) 100%
   );
 }
 
 .alpha-editorial-field-left {
   background: linear-gradient(
     270deg,
-    rgba(11, 12, 14, 0.0) 0%,
-    rgba(11, 12, 14, 0.72) 22%,
-    rgba(11, 12, 14, 0.90) 62%,
-    rgba(11, 12, 14, 0.94) 100%
+    rgba(12, 16, 36, 0.0) 0%,
+    rgba(12, 16, 36, 0.74) 24%,
+    rgba(12, 16, 36, 0.91) 64%,
+    rgba(10, 14, 31, 0.96) 100%
   );
 }
 
-/* Subtle non-repeating organic SVG noise dither */
 .alpha-film-grain {
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
   background-size: 180px 180px;
 }
 
-/* Monumental Responsive Luxury Typography Scale */
+/* Substantially Enlarged ALPHA FUTURE Editorial Typography Scale (Section A3) */
 .alpha-opening-title {
   font-family: var(--font-serif);
-  font-size: clamp(3.15rem, 12.8vw, 4.4rem);
-  line-height: 0.95;
-  letter-spacing: -0.026em;
+  font-size: clamp(3.35rem, 13.4vw, 4.7rem);
+  line-height: 0.93;
+  letter-spacing: -0.028em;
   font-weight: 400;
 }
 
 @media (min-width: 768px) {
   .alpha-opening-title {
-    font-size: clamp(4.8rem, 10.6vw, 7.4rem);
+    font-size: clamp(5.2rem, 11.2vw, 8.0rem);
   }
 }
 
 @media (min-width: 1280px) {
   .alpha-opening-title {
-    font-size: clamp(6.2rem, 11.4vw, 11.4rem);
+    font-size: clamp(6.6rem, 12.0vw, 12.2rem);
   }
 }
 
 .alpha-editorial-headline {
   font-family: var(--font-serif);
-  font-size: clamp(2.25rem, 7.6vw, 2.75rem);
-  line-height: 0.99;
-  letter-spacing: -0.022em;
+  font-size: clamp(2.45rem, 8.2vw, 3.0rem);
+  line-height: 0.96;
+  letter-spacing: -0.024em;
   font-weight: 400;
 }
 
 @media (min-width: 768px) {
   .alpha-editorial-headline {
-    font-size: clamp(2.85rem, 4.5vw, 3.8rem);
+    font-size: clamp(3.1rem, 4.8vw, 4.2rem);
   }
 }
 
 @media (min-width: 1280px) {
   .alpha-editorial-headline {
-    font-size: clamp(3.5rem, 5.0vw, 5.2rem);
+    font-size: clamp(3.75rem, 5.3vw, 5.65rem);
   }
 }
 
 .alpha-closing-headline {
   font-family: var(--font-serif);
-  font-size: clamp(2.35rem, 8.2vw, 2.95rem);
-  line-height: 1.0;
-  letter-spacing: -0.022em;
+  font-size: clamp(2.55rem, 8.6vw, 3.2rem);
+  line-height: 0.97;
+  letter-spacing: -0.024em;
   font-weight: 400;
 }
 
 @media (min-width: 768px) {
   .alpha-closing-headline {
-    font-size: clamp(2.8rem, 5.0vw, 3.9rem);
+    font-size: clamp(3.1rem, 5.2vw, 4.3rem);
   }
 }
 
 @media (min-width: 1280px) {
   .alpha-closing-headline {
-    font-size: clamp(3.6rem, 5.6vw, 5.4rem);
+    font-size: clamp(3.9rem, 5.9vw, 5.9rem);
   }
 }
 
 button:focus-visible,
 a:focus-visible,
 [tabindex]:focus-visible {
-  outline: 1px solid var(--alpha-accent);
+  outline: 1.5px solid var(--alpha-cyan);
   outline-offset: 4px;
 }
 
@@ -192,11 +198,11 @@ a:focus-visible,
 }
 
 ::-webkit-scrollbar-track {
-  background: #0D0E10;
+  background: #090C1A;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(199, 188, 169, 0.24);
+  background: rgba(64, 92, 255, 0.42);
 }
 
 html[data-reduced-motion='true'] *,

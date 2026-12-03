@@ -1,54 +1,26 @@
-export type FinishId = 'carbon' | 'titanium' | 'olive' | 'vermilion' | 'brass';
+export type FinishId = 'ultramarine' | 'frost' | 'obsidian' | 'cyan' | 'violet' | 'lime';
 
-export type CollectionCategoryId =
-  | 'all'
-  | 'home-stereo'
-  | 'cinema-sub'
-  | 'portable-event'
-  | 'accessories';
-
-export interface CollectionCategoryMeta {
-  id: CollectionCategoryId;
-  label: string;
-  subtitle: string;
-}
-
-export const COLLECTION_CATEGORIES: CollectionCategoryMeta[] = [
-  {
-    id: 'all',
-    label: 'All Instruments',
-    subtitle: 'Complete eight-piece architectural & portable collection',
-  },
-  {
-    id: 'home-stereo',
-    label: 'Home & Stereo',
-    subtitle: 'Wireless reference speakers & phase-matched audiophile pairs',
-  },
-  {
-    id: 'cinema-sub',
-    label: 'Cinema & Sub-Bass',
-    subtitle: 'Spatial Dolby Atmos soundbar & force-cancelling low-end foundation',
-  },
-  {
-    id: 'portable-event',
-    label: 'Portable & High-SPL',
-    subtitle: 'Sealed IP67 field capsules & architectural event towers',
-  },
-  {
-    id: 'accessories',
-    label: 'Accessories',
-    subtitle: 'Precision CNC charging & acoustic decoupling hardware',
-  },
-];
+export type OrbitStageArchetype =
+  | 'portal-monolith'
+  | 'stereo-alcove'
+  | 'horizon-blade'
+  | 'seismic-well'
+  | 'tower-columns'
+  | 'terrace-steps'
+  | 'elevated-needle'
+  | 'atelier-vitrine';
 
 export interface FinishSwatch {
   id: FinishId;
   name: string;
   chassisHex: string;
+  secondaryHex: string;
   baffleHex: string;
   trimHex: string;
+  accentSlitHex: string;
   roughness: number;
   metalness: number;
+  clearcoat: number;
 }
 
 export interface CatalogProduct {
@@ -57,8 +29,8 @@ export interface CatalogProduct {
   name: string;
   shortTitle: string;
   editorialHeadline: string;
+  shortDiscoveryLine: string;
   categoryLabel: string;
-  collectionCategory: Exclude<CollectionCategoryId, 'all'>;
   price: number;
   defaultFinish: FinishId;
   availableFinishes: FinishId[];
@@ -67,32 +39,29 @@ export interface CatalogProduct {
     primary: string;
     alternate: string;
   };
-  studioScale: number;
-  studioCamPos: [number, number, number];
-  studioAltCamPos: [number, number, number];
-  studioTargetY: number;
+  /** Product-specific Orbit Stage architecture & spatial scale (Part D1 & D2) */
+  orbitIndex: number;
+  orbitStageArchetype: OrbitStageArchetype;
+  orbitProductScale: number;
+  orbitPlinthHeight: number;
+  orbitAccentHex: string;
+  orbitRimHex: string;
   description: string;
   essentialSpecs: { label: string; value: string }[];
   dimensions: string;
-  /** Physical envelope [width, height, depth] in mm for proportional comparison scale */
   dimensionsMm: [number, number, number];
   weight: string;
   weightKg: number;
   powerOutput: string;
-  /** Null when product is a non-transducer isolation/charging accessory */
   frequencyResponse: string;
   isAccessory: boolean;
   connectivity: string;
   powerSource: string;
-  powerType: 'cordless' | 'ac' | 'hybrid' | 'usb-pd';
   environmentalRating: string;
-  isWeatherproof: boolean;
   features: string[];
   compatibleIds: string[];
   inListeningRoom: boolean;
   listeningRoomStopIndex?: number;
-  /** Curated layout role in the asymmetric editorial Collections grid */
-  editorialSpan: 'feature-7' | 'tall-5' | 'panorama-8' | 'compact-4' | 'balanced-6';
 }
 
 export interface ProductLightingRig {
@@ -110,149 +79,147 @@ export interface RoomProductPlacement {
   stopIndex: number;
   productId: string;
   modelUrl: string;
-  /** Physical installed resting position [x, y, z] in room meters */
   position: [number, number, number];
-  /** Natural room resting Euler rotation [x, y, z] in radians */
   rotation: [number, number, number];
-  /** Calibrated residential scale matching physical dimensions & furniture */
   scale: number;
-  /** Visual center height above base in world meters */
   centerHeightOffset: number;
-  /** Contact shadow footprint [width, depth] in meters */
   shadowFootprint: [number, number];
-  /** Parallel room-assembly start offset [dx, dy, dz] from resting position */
   assemblyOffset: [number, number, number];
-  /** Starting Y rotation offset during room-assembly trajectory */
   assemblyRotY: number;
-  /** Normalized [start, end] window within parallel room assembly (0..1) */
   assemblyWindow: [number, number];
-  /** Distinct spatial camera transition waypoint [x, y, z] en route from previous stop */
   transitionViaPos: [number, number, number];
   transitionViaLookAt: [number, number, number];
-  /** Camera position [x, y, z] framing the product's architectural zone */
   focusCameraPos: [number, number, number];
-  /** Camera lookAt [x, y, z] framing the product's architectural zone */
   focusLookAt: [number, number, number];
-  /** Camera vertical FOV in degrees during inspection */
   focusFov: number;
-  /** Alternating foreground product hero position ('left' | 'right') */
   heroSide: StageSide;
-  /** Intentional editorial entrance origin ('left' | 'right') — matches product side */
   editorialEnterFrom: StageSide;
-  /** Intentional editorial resting side ('right' | 'left') — balances opposite product */
   editorialRestSide: StageSide;
-  /** Distance (meters) in front of focusCameraPos when departed to foreground hero stage */
   stageDistance: number;
-  /** Normalized horizontal screen placement (-1..+1 NDC-like fraction of half-frustum width) */
   stageHorizontalOffset: number;
-  /** Subtle vertical framing offset (fraction of half-frustum height) on hero stage */
   stageVerticalOffset: number;
-  /** Optional subtle forward base pitch (radians) on foreground stage (e.g. flat tabletop dock) */
   stageBasePitch: number;
-  /** Time-driven departure & rotation duration in seconds (bespoke per product mass/character) */
   departDuration: number;
-  /** Physical upward arc lift (meters) during departure from installed surface */
   departArcLift: number;
-  /** Curated sculptural three-quarter final yaw offset (radians) relative to camera sightline */
   sculpturalRestYaw: number;
-  /** Automated 360-degree spin direction (+1 or -1) */
   rotationDirection: 1 | -1;
-  /** Secondary X-axis pitch variation amplitude (radians) during middle inspection */
   maxPitchX: number;
-  /** Subtle sculptural Z-axis inclination amplitude (radians) during middle inspection */
   maxSlantZ: number;
-  /** Short automated detail zoom depth (fraction of stage distance, e.g. 0.18) */
   inspectionZoomDepth: number;
-  /** Subtle vertical focus shift (meters) during automated detail zoom */
   inspectionZoomFocusY: number;
-  /** Interaction cue copy */
   interactionHint: 'DRAG TO EXPLORE' | 'ROTATE TO DISCOVER';
-  /** Editorial surface tone */
-  editorialTone: 'obsidian' | 'warm-obsidian';
-  /** Dedicated product-photography softbox key + grazing rim light rig */
   lightingRig: ProductLightingRig;
 }
 
 /**
- * Calibrated industrial material finishes.
- * Machined trims default to raw satin titanium/stainless — never universal gold/copper.
+ * PART B1 & B2 — ALPHA FUTURE Industrial Material Finishes.
+ * Satin anodized alloys, ceramic frost mattes, deep obsidian enamels, and precision titanium details.
  */
 export const FINISH_SWATCHES: Record<FinishId, FinishSwatch> = {
-  carbon: {
-    id: 'carbon',
-    name: 'Anodized Slate',
-    chassisHex: '#282f34',
-    baffleHex: '#15191c',
-    trimHex: '#9ba4aa',
-    roughness: 0.33,
-    metalness: 0.86,
-  },
-  titanium: {
-    id: 'titanium',
-    name: 'Raw Titanium',
-    chassisHex: '#9ea5a9',
-    baffleHex: '#23292d',
-    trimHex: '#c5cacd',
-    roughness: 0.29,
-    metalness: 0.90,
-  },
-  olive: {
-    id: 'olive',
-    name: 'Field Olive',
-    chassisHex: '#3a473d',
-    baffleHex: '#171c18',
-    trimHex: '#969ea2',
-    roughness: 0.36,
-    metalness: 0.78,
-  },
-  vermilion: {
-    id: 'vermilion',
-    name: 'Signal Vermilion',
-    chassisHex: '#9c321c',
-    baffleHex: '#1b1413',
-    trimHex: '#949b9f',
+  ultramarine: {
+    id: 'ultramarine',
+    name: 'Electric Ultramarine',
+    chassisHex: '#334EE0',
+    secondaryHex: '#18245E',
+    baffleHex: '#0D1226',
+    trimHex: '#DCE3F2',
+    accentSlitHex: '#50D9E8',
     roughness: 0.34,
-    metalness: 0.78,
+    metalness: 0.84,
+    clearcoat: 0.16,
   },
-  brass: {
-    id: 'brass',
-    name: 'Brushed Brass',
-    chassisHex: '#9b845c',
-    baffleHex: '#1e1b16',
-    trimHex: '#b9a37c',
+  frost: {
+    id: 'frost',
+    name: 'Ceramic Frost',
+    chassisHex: '#D8E0F0',
+    secondaryHex: '#232D54',
+    baffleHex: '#131933',
+    trimHex: '#F0F4FC',
+    accentSlitHex: '#405CFF',
+    roughness: 0.36,
+    metalness: 0.42,
+    clearcoat: 0.24,
+  },
+  obsidian: {
+    id: 'obsidian',
+    name: 'Obsidian Enamel',
+    chassisHex: '#161E3F',
+    secondaryHex: '#2A356B',
+    baffleHex: '#0B0F21',
+    trimHex: '#9875FF',
+    accentSlitHex: '#50D9E8',
+    roughness: 0.26,
+    metalness: 0.72,
+    clearcoat: 0.52,
+  },
+  cyan: {
+    id: 'cyan',
+    name: 'Ion Cyan Alloy',
+    chassisHex: '#35B2C6',
+    secondaryHex: '#14203E',
+    baffleHex: '#0E152B',
+    trimHex: '#E4EAF6',
+    accentSlitHex: '#D5F36A',
     roughness: 0.33,
-    metalness: 0.86,
+    metalness: 0.82,
+    clearcoat: 0.14,
+  },
+  violet: {
+    id: 'violet',
+    name: 'Spectral Violet',
+    chassisHex: '#684FD1',
+    secondaryHex: '#DFDFFA',
+    baffleHex: '#11152E',
+    trimHex: '#E2E7F5',
+    accentSlitHex: '#50D9E8',
+    roughness: 0.32,
+    metalness: 0.80,
+    clearcoat: 0.22,
+  },
+  lime: {
+    id: 'lime',
+    name: 'Acid Lime Ceramic',
+    chassisHex: '#C6E65A',
+    secondaryHex: '#151C38',
+    baffleHex: '#10152B',
+    trimHex: '#E8ECF5',
+    accentSlitHex: '#405CFF',
+    roughness: 0.37,
+    metalness: 0.54,
+    clearcoat: 0.20,
   },
 };
 
 /**
- * Complete Verified Eight-Product ALPHA Catalogue Baseline.
- * Ordered deliberately for asymmetric editorial discovery rhythm when viewing "All Instruments".
+ * PART B2 & D2 — Complete Eight-Product ALPHA Catalogue with Distinct Product-Specific
+ * Future Material Identities & Bespoke Circular Orbit Stages.
  */
 export const CATALOG_PRODUCTS: CatalogProduct[] = [
-  // 1. ALPHA Monolith 01 ($599)
+  // 0. ALPHA Monolith 01 ($599) — Electric Ultramarine Anodized Billet
   {
     id: 'alpha-monolith-01',
     sku: 'ALP-MNL-01',
     name: 'ALPHA Monolith 01',
     shortTitle: 'Monolith 01',
-    editorialHeadline: 'Architectural presence, milled from solid billet.',
+    editorialHeadline: 'Sculptural acoustic mass, milled in ultramarine billet.',
+    shortDiscoveryLine: '320W bi-amplified flagship wireless monolith.',
     categoryLabel: 'Wireless Reference Speaker',
-    collectionCategory: 'home-stereo',
     price: 599,
-    defaultFinish: 'carbon',
-    availableFinishes: ['carbon', 'titanium', 'brass', 'vermilion'],
+    defaultFinish: 'ultramarine',
+    availableFinishes: ['ultramarine', 'frost', 'obsidian', 'violet'],
     modelUrl: '/models/monolith_01.glb',
     studioPortraits: {
       primary: '/images/catalog/alpha-monolith-01-primary.webp',
       alternate: '/images/catalog/alpha-monolith-01-alternate.webp',
     },
-    studioScale: 0.68,
-    studioCamPos: [-1.15, 1.18, 2.55],
-    studioAltCamPos: [1.35, 1.08, 2.25],
-    studioTargetY: 0.76,
+    orbitIndex: 0,
+    orbitStageArchetype: 'portal-monolith',
+    orbitProductScale: 0.72,
+    orbitPlinthHeight: 0.68,
+    orbitAccentHex: '#405CFF',
+    orbitRimHex: '#50D9E8',
     description:
-      'Extruded from a single block of aluminum with opposing force-cancelling bass radiators. Monolith 01 calibrates itself to room boundaries automatically, filling residential architecture without cabinet resonance.',
+      'Extruded from a single block of aluminum with opposing force-cancelling bass radiators. Monolith 01 maps spatial room boundaries automatically, projecting wide reference clarity with zero cabinet vibration.',
     essentialSpecs: [
       { label: 'Amplification', value: '320W Bi-Amplified Class-D' },
       { label: 'Frequency range', value: '36 Hz – 24,000 Hz' },
@@ -267,43 +234,42 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
     isAccessory: false,
     connectivity: 'Wi-Fi 6, AirPlay 2, Spotify Connect, Bluetooth 5.4, USB-C DAC',
     powerSource: '18 Hours Cordless / AC Mains',
-    powerType: 'hybrid',
     environmentalRating: 'IPX4 Splash Resistant',
-    isWeatherproof: true,
     features: [
-      'Automatic room boundary calibration via built-in microphone array',
-      'Stereo and multi-room AuraCast pairing up to 8 units',
-      'Weighted CNC rotary volume crown at base',
+      'Automatic spatial room boundary calibration via microphone array',
+      'Stereo and multi-zone AuraCast synchronization up to 8 units',
+      'Precision-weighted CNC rotary crown at base',
     ],
     compatibleIds: ['alpha-iso-dock', 'alpha-terra-sub'],
     inListeningRoom: true,
     listeningRoomStopIndex: 0,
-    editorialSpan: 'feature-7',
   },
 
-  // 2. ALPHA Reference Duo ($1,149)
+  // 1. ALPHA Reference Duo ($1,149) — Spectral Violet & Ceramic Frost Stereo Pair
   {
     id: 'alpha-studio-duo',
     sku: 'ALP-STD-DUO',
     name: 'ALPHA Reference Duo',
     shortTitle: 'Reference Duo',
-    editorialHeadline: 'Two phase-matched monoliths, calibrated as one stereo stage.',
+    editorialHeadline: 'Phase-locked stereo architecture across two matched towers.',
+    shortDiscoveryLine: '640W matched active stereo pair with Phono stage.',
     categoryLabel: 'Active Stereo System',
-    collectionCategory: 'home-stereo',
     price: 1149,
-    defaultFinish: 'brass',
-    availableFinishes: ['brass', 'carbon', 'titanium'],
+    defaultFinish: 'violet',
+    availableFinishes: ['violet', 'ultramarine', 'frost'],
     modelUrl: '/models/reference_duo.glb',
     studioPortraits: {
       primary: '/images/catalog/alpha-studio-duo-primary.webp',
       alternate: '/images/catalog/alpha-studio-duo-alternate.webp',
     },
-    studioScale: 0.62,
-    studioCamPos: [-0.95, 1.05, 2.75],
-    studioAltCamPos: [1.25, 0.98, 2.55],
-    studioTargetY: 0.48,
+    orbitIndex: 1,
+    orbitStageArchetype: 'stereo-alcove',
+    orbitProductScale: 0.60,
+    orbitPlinthHeight: 0.62,
+    orbitAccentHex: '#9875FF',
+    orbitRimHex: '#E8ECF5',
     description:
-      'Two acoustically matched ALPHA reference monitors pre-calibrated as a phase-coherent Left/Right audiophile system—featuring an integrated Moving Magnet turntable phono stage and uncompressed inter-speaker link.',
+      'Two acoustically matched ALPHA reference monitors pre-calibrated as a phase-coherent Left/Right audiophile stage—combining satin violet-anodized cheeks, ceramic frost waveguides, and an uncompressed 24-bit/192kHz link.',
     essentialSpecs: [
       { label: 'System power', value: '640W Combined Bi-Amplified' },
       { label: 'Frequency range', value: '32 Hz – 24,000 Hz' },
@@ -318,42 +284,41 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
     isAccessory: false,
     connectivity: 'Turntable Phono RCA, HDMI ARC, Optical, Wi-Fi, Bluetooth 5.4',
     powerSource: 'AC Mains + 18h Cordless Mode',
-    powerType: 'hybrid',
     environmentalRating: 'Indoor / Covered Terrace',
-    isWeatherproof: false,
     features: [
-      'Direct Moving Magnet turntable connection—no external receiver required',
-      'Wide holographic Left/Right stereo soundstage',
-      'Uncompressed 24-bit/192kHz wireless inter-speaker synchronization',
+      'Direct Moving Magnet turntable input—no external receiver required',
+      'Holographic three-dimensional stereo imaging',
+      'Uncompressed 24-bit/192kHz inter-speaker optical wireless link',
     ],
     compatibleIds: ['alpha-iso-dock'],
     inListeningRoom: false,
-    editorialSpan: 'tall-5',
   },
 
-  // 3. ALPHA Arc Cinema Bar ($749)
+  // 2. ALPHA Arc Cinema Bar ($749) — Ceramic Frost & Midnight Acoustic Span
   {
     id: 'alpha-arc-atmos',
     sku: 'ALP-ARC-712',
     name: 'ALPHA Arc Cinema Bar',
     shortTitle: 'Arc Cinema Bar',
-    editorialHeadline: 'Eleven discrete channels in one quiet horizontal span.',
+    editorialHeadline: 'Eleven spatial channels poised in one ceramic-frost blade.',
+    shortDiscoveryLine: '7.1.2 Dolby Atmos architectural soundbar.',
     categoryLabel: '7.1.2 Spatial Soundbar',
-    collectionCategory: 'cinema-sub',
     price: 749,
-    defaultFinish: 'carbon',
-    availableFinishes: ['carbon', 'titanium', 'brass'],
+    defaultFinish: 'frost',
+    availableFinishes: ['frost', 'obsidian', 'ultramarine'],
     modelUrl: '/models/arc_cinema_bar.glb',
     studioPortraits: {
       primary: '/images/catalog/alpha-arc-atmos-primary.webp',
       alternate: '/images/catalog/alpha-arc-atmos-alternate.webp',
     },
-    studioScale: 0.56,
-    studioCamPos: [-0.88, 0.72, 2.38],
-    studioAltCamPos: [1.18, 0.85, 2.08],
-    studioTargetY: 0.16,
+    orbitIndex: 2,
+    orbitStageArchetype: 'horizon-blade',
+    orbitProductScale: 1.62,
+    orbitPlinthHeight: 0.74,
+    orbitAccentHex: '#50D9E8',
+    orbitRimHex: '#405CFF',
     description:
-      'Designed to sit effortlessly along low architectural credenzas. Eleven angled transducers—including dual upward-firing height domes—project a three-dimensional soundstage with crystal-clear vocal focus.',
+      'Sculpted as a continuous ceramic-frost horizontal span. Eleven precision-angled transducers—including dual upward-firing height domes—project an enveloping spatial hemisphere with pinpoint dialogue focus.',
     essentialSpecs: [
       { label: 'Architecture', value: '7.1.2 Dolby Atmos · 11 Drivers' },
       { label: 'Amplification', value: '550W Total Output' },
@@ -368,43 +333,42 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
     isAccessory: false,
     connectivity: 'HDMI eARC, Optical, Wi-Fi 6, AirPlay 2, Bluetooth 5.4',
     powerSource: 'AC Powered',
-    powerType: 'ac',
     environmentalRating: 'Indoor Architectural',
-    isWeatherproof: false,
     features: [
-      'Dedicated center dialogue waveguide for articulate film speech',
-      'Wireless low-latency 5.8 GHz link with ALPHA Terra Sub',
-      'Includes flush-mount steel wall bracket',
+      'Dedicated center dialogue waveguide for articulate vocal projection',
+      'Zero-latency 5.8 GHz link with ALPHA Terra Sub',
+      'Includes flush-mount architectural steel wall bracket',
     ],
     compatibleIds: ['alpha-terra-sub'],
     inListeningRoom: true,
     listeningRoomStopIndex: 1,
-    editorialSpan: 'panorama-8',
   },
 
-  // 4. ALPHA Terra Sub ($499)
+  // 3. ALPHA Terra Sub ($499) — Deep Obsidian Enamel & Violet Core
   {
     id: 'alpha-terra-sub',
     sku: 'ALP-TRA-SUB',
     name: 'ALPHA Terra Sub',
     shortTitle: 'Terra Sub',
-    editorialHeadline: 'Seismic 22 Hz weight, mechanically still.',
+    editorialHeadline: 'Twenty-two hertz of silent infrasonic gravity.',
+    shortDiscoveryLine: '450W dual-opposing force-cancelling subwoofer.',
     categoryLabel: 'Force-Cancelling Subwoofer',
-    collectionCategory: 'cinema-sub',
     price: 499,
-    defaultFinish: 'carbon',
-    availableFinishes: ['carbon', 'titanium'],
+    defaultFinish: 'obsidian',
+    availableFinishes: ['obsidian', 'violet', 'frost'],
     modelUrl: '/models/terra_sub.glb',
     studioPortraits: {
       primary: '/images/catalog/alpha-terra-sub-primary.webp',
       alternate: '/images/catalog/alpha-terra-sub-alternate.webp',
     },
-    studioScale: 0.68,
-    studioCamPos: [-1.15, 0.96, 2.25],
-    studioAltCamPos: [1.22, 0.88, 2.15],
-    studioTargetY: 0.52,
+    orbitIndex: 3,
+    orbitStageArchetype: 'seismic-well',
+    orbitProductScale: 0.68,
+    orbitPlinthHeight: 0.42,
+    orbitAccentHex: '#9875FF',
+    orbitRimHex: '#50D9E8',
     description:
-      'Grounded on four machined isolation cones, dual opposing 10-inch long-throw drivers cancel internal cabinet motion—delivering visceral low-frequency foundation with zero floor rattle.',
+      'Finished in deep obsidian enamel on four machined titanium cones, dual opposing 10-inch long-throw drivers cancel internal reaction forces—delivering visceral 22 Hz weight while the enclosure stays completely motionless.',
     essentialSpecs: [
       { label: 'Low-end extension', value: '22 Hz – 160 Hz Variable' },
       { label: 'Amplification', value: '450W Continuous Class-D' },
@@ -419,144 +383,42 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
     isAccessory: false,
     connectivity: '5.8 GHz Wireless Link, RCA LFE Input',
     powerSource: 'AC Powered',
-    powerType: 'ac',
     environmentalRating: 'Indoor Architectural',
-    isWeatherproof: false,
     features: [
       'Zero-latency 5.8 GHz wireless sync with Arc Cinema Bar or Monolith 01',
-      'Phase and room-gain DSP tuning via physical rear rotary dial',
-      'Four CNC-machined floor isolation cones',
+      'Continuous phase and room-gain DSP calibration dial',
+      'Four CNC-machined titanium floor isolation cones',
     ],
     compatibleIds: ['alpha-arc-atmos', 'alpha-monolith-01'],
     inListeningRoom: true,
     listeningRoomStopIndex: 2,
-    editorialSpan: 'compact-4',
   },
 
-  // 5. ALPHA Nomad Pro ($229)
-  {
-    id: 'alpha-nomad-pro',
-    sku: 'ALP-NMD-PRO',
-    name: 'ALPHA Nomad Pro',
-    shortTitle: 'Nomad Pro',
-    editorialHeadline: 'Tactile portable acoustics built to leave the room.',
-    categoryLabel: 'IP67 Portable Instrument',
-    collectionCategory: 'portable-event',
-    price: 229,
-    defaultFinish: 'olive',
-    availableFinishes: ['olive', 'carbon', 'titanium', 'vermilion'],
-    modelUrl: '/models/nomad_pro.glb',
-    studioPortraits: {
-      primary: '/images/catalog/alpha-nomad-pro-primary.webp',
-      alternate: '/images/catalog/alpha-nomad-pro-alternate.webp',
-    },
-    studioScale: 0.78,
-    studioCamPos: [-0.96, 0.78, 2.05],
-    studioAltCamPos: [1.12, 0.72, 1.92],
-    studioTargetY: 0.34,
-    description:
-      'An anodized aluminum capsule sealed against rain, dust, and open air. Nomad Pro moves effortlessly from the living table to an exterior terrace with 24 hours of continuous playback.',
-    essentialSpecs: [
-      { label: 'Enclosure', value: 'IP67 Submersible Aluminum' },
-      { label: 'Autonomy', value: '24 Hours + USB-C Power Out' },
-      { label: 'Acoustic output', value: '80W Class-D · 48 Hz – 20 kHz' },
-    ],
-    dimensions: '215 × 88 × 88 mm',
-    dimensionsMm: [215, 88, 88],
-    weight: '1.15 kg',
-    weightKg: 1.15,
-    powerOutput: '80W Continuous Class-D',
-    frequencyResponse: '48 Hz — 20,000 Hz',
-    isAccessory: false,
-    connectivity: 'Bluetooth 5.4, AuraCast PartyChain, USB-C Fast Charge',
-    powerSource: '24 Hours + USB-C Powerbank Out',
-    powerType: 'cordless',
-    environmentalRating: 'IP67 Waterproof & Dustproof (1m / 30min)',
-    isWeatherproof: true,
-    features: [
-      'Fully sealed IP67 waterproof & sandproof aluminum housing',
-      'Dual end-cap passive radiators with vulcanized elastomer bumpers',
-      'Integrated machined alloy carry handle',
-    ],
-    compatibleIds: ['alpha-iso-dock'],
-    inListeningRoom: true,
-    listeningRoomStopIndex: 3,
-    editorialSpan: 'balanced-6',
-  },
-
-  // 6. ALPHA Pulse Go ($129)
-  {
-    id: 'alpha-pulse-mini',
-    sku: 'ALP-PLS-MN',
-    name: 'ALPHA Pulse Go',
-    shortTitle: 'Pulse Go',
-    editorialHeadline: 'Pocket-scale machined metal with surprising vocal authority.',
-    categoryLabel: 'Compact Portable Speaker',
-    collectionCategory: 'portable-event',
-    price: 129,
-    defaultFinish: 'vermilion',
-    availableFinishes: ['vermilion', 'carbon', 'titanium', 'olive'],
-    modelUrl: '/models/pulse_go.glb',
-    studioPortraits: {
-      primary: '/images/catalog/alpha-pulse-mini-primary.webp',
-      alternate: '/images/catalog/alpha-pulse-mini-alternate.webp',
-    },
-    studioScale: 0.84,
-    studioCamPos: [-0.86, 0.82, 1.88],
-    studioAltCamPos: [0.98, 0.76, 1.82],
-    studioTargetY: 0.46,
-    description:
-      'Engineered for everyday carry, studio desks, and travel without surrendering ALPHA’s solid anodized enclosure. Delivers 16 hours of articulate playback in a 480-gram IP67 waterproof cylinder.',
-    essentialSpecs: [
-      { label: 'Enclosure', value: 'IP67 Anodized · 0.48 kg' },
-      { label: 'Autonomy', value: '16 Hours + Rapid Charge' },
-      { label: 'Acoustic output', value: '40W Peak · 58 Hz – 20 kHz' },
-    ],
-    dimensions: '155 × 72 × 72 mm',
-    dimensionsMm: [72, 155, 72],
-    weight: '0.48 kg',
-    weightKg: 0.48,
-    powerOutput: '40W Peak',
-    frequencyResponse: '58 Hz — 20,000 Hz',
-    isAccessory: false,
-    connectivity: 'Bluetooth 5.4, Stereo Pair Mode, USB-C',
-    powerSource: '16 Hours Continuous',
-    powerType: 'cordless',
-    environmentalRating: 'IP67 Waterproof',
-    isWeatherproof: true,
-    features: [
-      'True Wireless Stereo (TWS) pairing with a second Pulse Go',
-      'Built-in noise-cancelling speakerphone microphone array',
-      '15-minute rapid USB-C charge delivers 4 hours of playback',
-    ],
-    compatibleIds: ['alpha-iso-dock'],
-    inListeningRoom: false,
-    editorialSpan: 'balanced-6',
-  },
-
-  // 7. ALPHA Titan 800 ($849)
+  // 4. ALPHA Titan 800 ($849) — Midnight Indigo & Spectral Violet Event Tower
   {
     id: 'alpha-titan-800',
     sku: 'ALP-TTN-800',
     name: 'ALPHA Titan 800',
     shortTitle: 'Titan 800',
-    editorialHeadline: 'Eight hundred watts of disciplined architectural scale.',
-    categoryLabel: 'High-SPL Event Tower',
-    collectionCategory: 'portable-event',
+    editorialHeadline: 'Eight hundred watts of monumental spatial projection.',
+    shortDiscoveryLine: '800W dual-8" architectural performance tower.',
+    categoryLabel: 'High-SPL Spatial Tower',
     price: 849,
-    defaultFinish: 'carbon',
-    availableFinishes: ['carbon', 'vermilion', 'titanium'],
+    defaultFinish: 'violet',
+    availableFinishes: ['violet', 'obsidian', 'ultramarine'],
     modelUrl: '/models/titan_800.glb',
     studioPortraits: {
       primary: '/images/catalog/alpha-titan-800-primary.webp',
       alternate: '/images/catalog/alpha-titan-800-alternate.webp',
     },
-    studioScale: 0.62,
-    studioCamPos: [-1.18, 1.18, 2.68],
-    studioAltCamPos: [1.32, 1.10, 2.52],
-    studioTargetY: 0.76,
+    orbitIndex: 4,
+    orbitStageArchetype: 'tower-columns',
+    orbitProductScale: 1.24,
+    orbitPlinthHeight: 0.28,
+    orbitAccentHex: '#405CFF',
+    orbitRimHex: '#9875FF',
     description:
-      'High-output acoustic tower engineered for expansive lofts, courtyard gatherings, and live performance sets. Dual 8-inch long-throw woofers reach down to 28 Hz with dedicated XLR/TRS instrument inputs.',
+      'Engineered for expansive galleries, open terraces, and live electronic performance. Dual 8-inch long-throw drivers reach 118 dB SPL down to 28 Hz with studio XLR/TRS instrument routing.',
     essentialSpecs: [
       { label: 'Amplification', value: '800W Peak · 118 dB SPL' },
       { label: 'Low-end extension', value: '28 Hz – 22,000 Hz' },
@@ -571,42 +433,140 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
     isAccessory: false,
     connectivity: 'Bluetooth 5.4, Dual XLR/TRS Mic/Guitar Inputs, DJ Aux, USB',
     powerSource: '15 Hours Battery / AC Club Mode',
-    powerType: 'hybrid',
     environmentalRating: 'IPX4 Splashproof',
-    isWeatherproof: true,
     features: [
-      'Dual 8-inch long-throw woofers with controlled halo studio presets',
-      'Dedicated low-latency 1/4" & XLR inputs for live instruments or DJ decks',
-      'Concealed telescopic handle and machined castor wheels',
+      'Dual 8-inch long-throw woofers with controlled optical ring presets',
+      'Low-latency balanced XLR and 1/4-inch inputs for live decks',
+      'Concealed telescopic handle and precision-machined castors',
     ],
     compatibleIds: [],
     inListeningRoom: false,
-    editorialSpan: 'feature-7',
   },
 
-  // 8. ALPHA Magnetic Iso-Dock & Strap ($79)
+  // 5. ALPHA Nomad Pro ($229) — Ion Cyan Anodized Field Capsule
+  {
+    id: 'alpha-nomad-pro',
+    sku: 'ALP-NMD-PRO',
+    name: 'ALPHA Nomad Pro',
+    shortTitle: 'Nomad Pro',
+    editorialHeadline: 'Ion-anodized portable acoustics sealed for open space.',
+    shortDiscoveryLine: 'IP67 submersible 80W anodized capsule · 24h autonomy.',
+    categoryLabel: 'IP67 Portable Instrument',
+    price: 229,
+    defaultFinish: 'cyan',
+    availableFinishes: ['cyan', 'ultramarine', 'lime', 'frost'],
+    modelUrl: '/models/nomad_pro.glb',
+    studioPortraits: {
+      primary: '/images/catalog/alpha-nomad-pro-primary.webp',
+      alternate: '/images/catalog/alpha-nomad-pro-alternate.webp',
+    },
+    orbitIndex: 5,
+    orbitStageArchetype: 'terrace-steps',
+    orbitProductScale: 0.66,
+    orbitPlinthHeight: 0.72,
+    orbitAccentHex: '#50D9E8',
+    orbitRimHex: '#E8ECF5',
+    description:
+      'An ion-cyan anodized aluminum capsule sealed against rain, dust, and open air. Nomad Pro transitions from interior architecture to open terrain with 24 hours of continuous high-excursion playback.',
+    essentialSpecs: [
+      { label: 'Enclosure', value: 'IP67 Submersible Aluminum' },
+      { label: 'Autonomy', value: '24 Hours + USB-C Power Out' },
+      { label: 'Acoustic output', value: '80W Class-D · 48 Hz – 20 kHz' },
+    ],
+    dimensions: '215 × 88 × 88 mm',
+    dimensionsMm: [215, 88, 88],
+    weight: '1.15 kg',
+    weightKg: 1.15,
+    powerOutput: '80W Continuous Class-D',
+    frequencyResponse: '48 Hz — 20,000 Hz',
+    isAccessory: false,
+    connectivity: 'Bluetooth 5.4, AuraCast PartyChain, USB-C Fast Charge',
+    powerSource: '24 Hours + USB-C Powerbank Out',
+    environmentalRating: 'IP67 Waterproof & Dustproof (1m / 30min)',
+    features: [
+      'Fully sealed IP67 waterproof & dustproof anodized housing',
+      'Dual end-cap passive radiators with matte elastomer shock rings',
+      'Machined frost-titanium carry handle',
+    ],
+    compatibleIds: ['alpha-iso-dock'],
+    inListeningRoom: true,
+    listeningRoomStopIndex: 3,
+  },
+
+  // 6. ALPHA Pulse Go ($129) — Acid Lime Experimental Pocket Edition
+  {
+    id: 'alpha-pulse-mini',
+    sku: 'ALP-PLS-MN',
+    name: 'ALPHA Pulse Go',
+    shortTitle: 'Pulse Go',
+    editorialHeadline: 'Compact kinetic form with unexpected vocal authority.',
+    shortDiscoveryLine: '40W IP67 pocket ceramic-alloy transducer · 480g.',
+    categoryLabel: 'Compact Portable Speaker',
+    price: 129,
+    defaultFinish: 'lime',
+    availableFinishes: ['lime', 'cyan', 'ultramarine', 'frost'],
+    modelUrl: '/models/pulse_go.glb',
+    studioPortraits: {
+      primary: '/images/catalog/alpha-pulse-mini-primary.webp',
+      alternate: '/images/catalog/alpha-pulse-mini-alternate.webp',
+    },
+    orbitIndex: 6,
+    orbitStageArchetype: 'elevated-needle',
+    orbitProductScale: 0.64,
+    orbitPlinthHeight: 0.88,
+    orbitAccentHex: '#D5F36A',
+    orbitRimHex: '#50D9E8',
+    description:
+      'Sculpted in tactile acid-lime ceramic-anodized alloy for studio desks, everyday carry, and travel. Delivers 16 hours of crisp dispersion inside a 480-gram waterproof housing.',
+    essentialSpecs: [
+      { label: 'Enclosure', value: 'IP67 Ceramic-Alloy · 0.48 kg' },
+      { label: 'Autonomy', value: '16 Hours + Rapid Charge' },
+      { label: 'Acoustic output', value: '40W Peak · 58 Hz – 20 kHz' },
+    ],
+    dimensions: '155 × 72 × 72 mm',
+    dimensionsMm: [72, 155, 72],
+    weight: '0.48 kg',
+    weightKg: 0.48,
+    powerOutput: '40W Peak',
+    frequencyResponse: '58 Hz — 20,000 Hz',
+    isAccessory: false,
+    connectivity: 'Bluetooth 5.4, Stereo Pair Mode, USB-C',
+    powerSource: '16 Hours Continuous',
+    environmentalRating: 'IP67 Waterproof',
+    features: [
+      'True Wireless Stereo (TWS) pairing with a second Pulse Go',
+      'Beamforming noise-cancelling microphone array',
+      '15-minute rapid USB-C charge yields 4 hours of playback',
+    ],
+    compatibleIds: ['alpha-iso-dock'],
+    inListeningRoom: false,
+  },
+
+  // 7. ALPHA Magnetic Iso-Dock & Strap ($79) — Machined Frost Plinth
   {
     id: 'alpha-iso-dock',
     sku: 'ALP-ACC-DCK',
     name: 'ALPHA Magnetic Iso-Dock & Strap',
     shortTitle: 'Iso-Dock & Strap',
-    editorialHeadline: 'Precision lathework, magnetic contact, silent decoupling.',
+    editorialHeadline: 'Precision frost lathework, magnetic power, zero resonance.',
+    shortDiscoveryLine: '45W magnetic charging & Sorbothane decoupling plinth.',
     categoryLabel: 'Charging & Isolation Plinth',
-    collectionCategory: 'accessories',
     price: 79,
-    defaultFinish: 'titanium',
-    availableFinishes: ['titanium', 'carbon', 'olive'],
+    defaultFinish: 'frost',
+    availableFinishes: ['frost', 'ultramarine', 'cyan'],
     modelUrl: '/models/room/iso_dock_residential.glb',
     studioPortraits: {
       primary: '/images/catalog/alpha-iso-dock-primary.webp',
       alternate: '/images/catalog/alpha-iso-dock-alternate.webp',
     },
-    studioScale: 0.92,
-    studioCamPos: [-0.72, 0.68, 1.32],
-    studioAltCamPos: [0.82, 0.56, 1.25],
-    studioTargetY: 0.10,
+    orbitIndex: 7,
+    orbitStageArchetype: 'atelier-vitrine',
+    orbitProductScale: 0.56,
+    orbitPlinthHeight: 0.90,
+    orbitAccentHex: '#D5F36A',
+    orbitRimHex: '#405CFF',
     description:
-      'Turned from solid aluminum above a high-density Sorbothane base pad that isolates low-frequency vibration from timber tables, paired with gold-plated magnetic pogo pins and a ballistic carry strap.',
+      'Turned from solid frost-anodized aluminum above a high-density Sorbothane acoustic pad that decouples low-frequency vibration from architectural surfaces, paired with magnetic pogo contacts and a technical carry strap.',
     essentialSpecs: [
       { label: 'Power delivery', value: '45W USB-C PD Magnetic Pogo' },
       { label: 'Isolation', value: 'Sorbothane Acoustic Base' },
@@ -621,18 +581,15 @@ export const CATALOG_PRODUCTS: CatalogProduct[] = [
     isAccessory: true,
     connectivity: 'Gold-Plated Magnetic Pogo Pins + Braided 2m USB-C Cable',
     powerSource: '45W USB-C PD Pass-Through',
-    powerType: 'usb-pd',
     environmentalRating: 'IPX4 Plinth / Weatherproof Strap',
-    isWeatherproof: true,
     features: [
-      'Decouples speaker bass resonance from stone and timber surfaces',
-      'Instant magnetic snap-on charging without cable wear',
+      'Decouples bass resonance from glass, stone, and metal surfaces',
+      'Instant magnetic pogo-pin alignment without cable wear',
       'Compatible with Monolith 01, Nomad Pro, and Pulse Go',
     ],
     compatibleIds: ['alpha-monolith-01', 'alpha-nomad-pro', 'alpha-pulse-mini'],
     inListeningRoom: true,
     listeningRoomStopIndex: 4,
-    editorialSpan: 'tall-5',
   },
 ];
 
@@ -641,7 +598,7 @@ export const PRODUCT_MAP: Record<string, CatalogProduct> = Object.fromEntries(
 );
 
 export const ROOM_PRODUCT_PLACEMENTS: RoomProductPlacement[] = [
-  // 01. MONOLITH 01 — Product Final: LEFT | Description Entrance: FROM LEFT -> Final: RIGHT
+  // 01. MONOLITH 01 (Ultramarine) — Product: LEFT | Editorial: FROM LEFT -> RIGHT
   {
     stopIndex: 0,
     productId: 'alpha-monolith-01',
@@ -651,8 +608,8 @@ export const ROOM_PRODUCT_PLACEMENTS: RoomProductPlacement[] = [
     scale: 0.26,
     centerHeightOffset: 0.29,
     shadowFootprint: [0.56, 0.38],
-    assemblyOffset: [-1.45, 1.55, 1.05],
-    assemblyRotY: -0.38,
+    assemblyOffset: [-1.85, 1.65, 1.15],
+    assemblyRotY: -0.46,
     assemblyWindow: [0.42, 0.84],
     transitionViaPos: [-0.36, 1.26, 1.52],
     transitionViaLookAt: [-1.62, 0.78, -1.72],
@@ -675,18 +632,17 @@ export const ROOM_PRODUCT_PLACEMENTS: RoomProductPlacement[] = [
     inspectionZoomDepth: 0.18,
     inspectionZoomFocusY: 0.05,
     interactionHint: 'DRAG TO EXPLORE',
-    editorialTone: 'obsidian',
     lightingRig: {
       keyOffset: [0.88, 1.22, 1.12],
-      keyColor: '#F7F2E8',
-      keyIntensity: 3.9,
+      keyColor: '#EEF2FA',
+      keyIntensity: 4.1,
       rimOffset: [-0.95, 0.68, -0.32],
-      rimColor: '#C8D6DE',
-      rimIntensity: 2.7,
+      rimColor: '#50D9E8',
+      rimIntensity: 3.4,
     },
   },
 
-  // 02. ARC CINEMA BAR — Product Final: RIGHT | Description Entrance: FROM RIGHT -> Final: LEFT
+  // 02. ARC CINEMA BAR (Ceramic Frost) — Product: RIGHT | Editorial: FROM RIGHT -> LEFT
   {
     stopIndex: 1,
     productId: 'alpha-arc-atmos',
@@ -696,8 +652,8 @@ export const ROOM_PRODUCT_PLACEMENTS: RoomProductPlacement[] = [
     scale: 0.38,
     centerHeightOffset: 0.09,
     shadowFootprint: [1.34, 0.30],
-    assemblyOffset: [0.0, 1.35, 1.45],
-    assemblyRotY: 0.14,
+    assemblyOffset: [0.45, 1.55, 1.65],
+    assemblyRotY: 0.22,
     assemblyWindow: [0.46, 0.86],
     transitionViaPos: [-0.74, 0.96, -0.18],
     transitionViaLookAt: [-0.72, 0.70, -2.32],
@@ -720,18 +676,17 @@ export const ROOM_PRODUCT_PLACEMENTS: RoomProductPlacement[] = [
     inspectionZoomDepth: 0.17,
     inspectionZoomFocusY: 0.01,
     interactionHint: 'ROTATE TO DISCOVER',
-    editorialTone: 'warm-obsidian',
     lightingRig: {
       keyOffset: [-0.68, 1.28, 1.18],
-      keyColor: '#F6F0E4',
-      keyIntensity: 3.8,
+      keyColor: '#EEF2FA',
+      keyIntensity: 3.9,
       rimOffset: [0.92, 0.88, -0.25],
-      rimColor: '#CEDAE0',
-      rimIntensity: 2.5,
+      rimColor: '#405CFF',
+      rimIntensity: 3.3,
     },
   },
 
-  // 03. TERRA SUB — Product Final: LEFT | Description Entrance: FROM LEFT -> Final: RIGHT
+  // 03. TERRA SUB (Obsidian Enamel + Violet) — Product: LEFT | Editorial: FROM LEFT -> RIGHT
   {
     stopIndex: 2,
     productId: 'alpha-terra-sub',
@@ -741,8 +696,8 @@ export const ROOM_PRODUCT_PLACEMENTS: RoomProductPlacement[] = [
     scale: 0.27,
     centerHeightOffset: 0.21,
     shadowFootprint: [0.54, 0.54],
-    assemblyOffset: [1.45, 1.15, 0.95],
-    assemblyRotY: 0.30,
+    assemblyOffset: [1.85, 1.25, 1.05],
+    assemblyRotY: 0.38,
     assemblyWindow: [0.44, 0.86],
     transitionViaPos: [0.96, 0.78, -0.45],
     transitionViaLookAt: [1.18, 0.40, -2.42],
@@ -765,18 +720,17 @@ export const ROOM_PRODUCT_PLACEMENTS: RoomProductPlacement[] = [
     inspectionZoomDepth: 0.17,
     inspectionZoomFocusY: -0.02,
     interactionHint: 'DRAG TO EXPLORE',
-    editorialTone: 'obsidian',
     lightingRig: {
       keyOffset: [-0.78, 0.96, 1.08],
-      keyColor: '#F5EFE4',
-      keyIntensity: 3.8,
+      keyColor: '#E8ECF5',
+      keyIntensity: 4.0,
       rimOffset: [0.78, 0.68, -0.42],
-      rimColor: '#B8CBD2',
-      rimIntensity: 3.1,
+      rimColor: '#9875FF',
+      rimIntensity: 3.6,
     },
   },
 
-  // 04. NOMAD PRO — Product Final: RIGHT | Description Entrance: FROM RIGHT -> Final: LEFT
+  // 04. NOMAD PRO (Ion Cyan Alloy) — Product: RIGHT | Editorial: FROM RIGHT -> LEFT
   {
     stopIndex: 3,
     productId: 'alpha-nomad-pro',
@@ -786,8 +740,8 @@ export const ROOM_PRODUCT_PLACEMENTS: RoomProductPlacement[] = [
     scale: 0.21,
     centerHeightOffset: 0.095,
     shadowFootprint: [0.42, 0.22],
-    assemblyOffset: [-1.15, 1.35, 1.15],
-    assemblyRotY: -0.45,
+    assemblyOffset: [-1.45, 1.45, 1.35],
+    assemblyRotY: -0.52,
     assemblyWindow: [0.54, 0.92],
     transitionViaPos: [0.82, 0.92, 0.62],
     transitionViaLookAt: [0.16, 0.42, -0.78],
@@ -810,18 +764,17 @@ export const ROOM_PRODUCT_PLACEMENTS: RoomProductPlacement[] = [
     inspectionZoomDepth: 0.18,
     inspectionZoomFocusY: 0.02,
     interactionHint: 'ROTATE TO DISCOVER',
-    editorialTone: 'warm-obsidian',
     lightingRig: {
       keyOffset: [-0.58, 0.92, 0.76],
-      keyColor: '#F7F3EA',
-      keyIntensity: 3.7,
+      keyColor: '#EEF2FA',
+      keyIntensity: 3.9,
       rimOffset: [0.68, 0.54, -0.36],
-      rimColor: '#C4D4DA',
-      rimIntensity: 2.6,
+      rimColor: '#50D9E8',
+      rimIntensity: 3.4,
     },
   },
 
-  // 05. MAGNETIC ISO-DOCK & STRAP — Product Final: LEFT | Description Entrance: FROM LEFT -> Final: RIGHT
+  // 05. MAGNETIC ISO-DOCK & STRAP (Machined Frost) — Product: LEFT | Editorial: FROM LEFT -> RIGHT
   {
     stopIndex: 4,
     productId: 'alpha-iso-dock',
@@ -831,8 +784,8 @@ export const ROOM_PRODUCT_PLACEMENTS: RoomProductPlacement[] = [
     scale: 0.19,
     centerHeightOffset: 0.035,
     shadowFootprint: [0.32, 0.32],
-    assemblyOffset: [1.10, 1.25, 0.95],
-    assemblyRotY: 0.52,
+    assemblyOffset: [1.35, 1.35, 1.15],
+    assemblyRotY: 0.58,
     assemblyWindow: [0.56, 0.94],
     transitionViaPos: [0.78, 0.96, 1.38],
     transitionViaLookAt: [0.92, 0.54, 0.38],
@@ -855,14 +808,13 @@ export const ROOM_PRODUCT_PLACEMENTS: RoomProductPlacement[] = [
     inspectionZoomDepth: 0.20,
     inspectionZoomFocusY: 0.01,
     interactionHint: 'DRAG TO EXPLORE',
-    editorialTone: 'obsidian',
     lightingRig: {
       keyOffset: [-0.52, 0.78, 0.58],
-      keyColor: '#F8F4EC',
-      keyIntensity: 3.7,
+      keyColor: '#F0F4FC',
+      keyIntensity: 3.9,
       rimOffset: [0.58, 0.38, -0.46],
-      rimColor: '#CAD8DC',
-      rimIntensity: 2.9,
+      rimColor: '#405CFF',
+      rimIntensity: 3.2,
     },
   },
 ];

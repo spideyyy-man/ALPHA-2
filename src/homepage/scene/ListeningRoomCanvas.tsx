@@ -1,4 +1,4 @@
-import { Component, ReactNode, Suspense, useRef } from 'react';
+import { Component, ReactNode, Suspense, useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useGLTF, useTexture } from '@react-three/drei';
@@ -110,8 +110,8 @@ function ListeningRoomWorld({
 
   return (
     <>
-      <color attach="background" args={['#0D0F11']} />
-      <fog attach="fog" args={['#0D0F11', 8.8, 19.5]} />
+      <color attach="background" args={['#10152B']} />
+      <fog attach="fog" args={['#10152B', 9.2, 20.5]} />
 
       <RendererDiagnosticsProbe />
       <RoomCameraDirector />
@@ -137,6 +137,18 @@ export function ListeningRoomCanvas({
   selectedFinishes,
   onContextLostFallback,
 }: ListeningRoomCanvasProps) {
+  const isMountedRef = useRef(true);
+  const cleanupLossRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      cleanupLossRef.current?.();
+      cleanupLossRef.current = null;
+    };
+  }, []);
+
   return (
     <SceneErrorBoundary onErrorFallback={onContextLostFallback}>
       <div className="fixed inset-0 z-0 select-none" aria-hidden="true">
@@ -153,17 +165,18 @@ export function ListeningRoomCanvas({
             antialias: quality.antialias,
             powerPreference: 'high-performance',
             toneMapping: THREE.ACESFilmicToneMapping,
-            toneMappingExposure: 1.12,
+            toneMappingExposure: 1.14,
           }}
           onCreated={({ gl }) => {
-            gl.domElement.addEventListener(
-              'webglcontextlost',
-              (e) => {
-                e.preventDefault();
-                onContextLostFallback();
-              },
-              false
-            );
+            const onLost = (e: Event) => {
+              if (!isMountedRef.current) return;
+              e.preventDefault();
+              onContextLostFallback();
+            };
+            gl.domElement.addEventListener('webglcontextlost', onLost, false);
+            cleanupLossRef.current = () => {
+              gl.domElement.removeEventListener('webglcontextlost', onLost, false);
+            };
           }}
         >
           <Suspense fallback={null}>

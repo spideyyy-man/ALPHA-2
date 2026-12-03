@@ -11,12 +11,12 @@ interface ListeningRoomLightingProps {
 }
 
 /**
- * Section 2.5 & Section 5.2 — Five-Layer Residential & Studio Photography Lighting Architecture:
- * - Layer A: Architectural Ambient Bounce (Hemisphere sky-to-oak bounce — reveals shadow detail without flattening)
- * - Layer B: Practical Lights (Warm alabaster floor lamp + recessed media niche linear wash)
- * - Layer C: Indirect Lighting (Subtle perimeter ceiling cove + West window courtyard bounce)
- * - Layer D: Product Photography Rig (Bespoke soft key + controlled fill + edge rim per ALPHA instrument)
- * - Layer E: Material Definition Grazing (Angled architectural grazing across smoked walnut, Pietra stone & bouclé)
+ * ALPHA 2.0 — FUTURE DESIGN SYSTEM Spatial & Product Stage Lighting Architecture (Part B3 & Part C4):
+ * - Layer A: Cool Frost-to-Obsidian-Navy Hemisphere Spatial Bounce (#CFD9F2 -> #141D42)
+ * - Layer B: Practical Architectural Light Channels (Ultramarine horizon alcove + Ion-Cyan Optical Halo totem)
+ * - Layer C: West Twilight Glazing Directional Key (sculpts contact shadows & Frost plinth contrast)
+ * - Layer D: Dedicated Product Photography Rig (Neutral Frost softbox key + colored Ultramarine/Cyan/Violet rim)
+ * - Layer E: Spectral-Violet Grazing Wash sculpting the angled acoustic diffuser blades
  */
 export function ListeningRoomLighting({ quality }: ListeningRoomLightingProps) {
   const hemiRef = useRef<THREE.HemisphereLight>(null);
@@ -37,64 +37,53 @@ export function ListeningRoomLighting({ quality }: ListeningRoomLightingProps) {
   const desiredKeyPos = useMemo(() => new THREE.Vector3(), []);
   const desiredKeyTarget = useMemo(() => new THREE.Vector3(), []);
   const desiredRimPos = useMemo(() => new THREE.Vector3(), []);
-  const workColorKey = useMemo(() => new THREE.Color('#F5EFE5'), []);
-  const workColorRim = useMemo(() => new THREE.Color('#C8D4DA'), []);
+  const workColorKey = useMemo(() => new THREE.Color('#EEF2FA'), []);
+  const workColorRim = useMemo(() => new THREE.Color('#50D9E8'), []);
 
   useFrame((_, delta) => {
     const p = liveTimeline.assemblyProgress;
     const damp = delta > 0.18 ? 1.0 : 1 - Math.exp(-delta * 6.5);
 
-    // At p = 0 (Gate C initial structural shell), natural twilight through the West opening makes
-    // the incomplete architectural space clearly legible (never a pitch-black screen!).
     const daylightBuild = evalStageProgress(p, 0.05, 0.58);
     const practicalActivation = evalStageProgress(p, 0.58, 0.98);
+    const stageFocusDim = 1 - (liveTimeline.activeDepartProgress ?? 0) * 0.28;
 
-    // Subtle interior focus attenuation when a product advances into the foreground stage
-    const stageFocusDim = 1 - (liveTimeline.activeDepartProgress ?? 0) * 0.26;
-
-    // Layer A — Restrained Architectural Ambient
     if (hemiRef.current) {
       hemiRef.current.intensity =
-        (0.24 + daylightBuild * 0.22 + practicalActivation * 0.10) * stageFocusDim;
+        (0.28 + daylightBuild * 0.24 + practicalActivation * 0.12) * stageFocusDim;
     }
 
-    // Layer C & E — West Glazing Architectural Daylight & Grazing Floor Sheen
     if (windowDirRef.current) {
       windowDirRef.current.intensity =
         (0.95 + daylightBuild * 1.45 + practicalActivation * 0.35) * stageFocusDim;
     }
 
-    // Layer B — Practical Recessed Walnut Media Niche Linear Wash
     if (practicalNicheRef.current) {
       practicalNicheRef.current.intensity =
-        (0.10 + practicalActivation * 1.35) * stageFocusDim;
+        (0.12 + practicalActivation * 1.55) * stageFocusDim;
     }
 
-    // Layer E — Material Grazing Across Right Smoked Walnut & Acoustic Textile Niche
     if (materialGrazeRightRef.current) {
       materialGrazeRightRef.current.intensity =
-        (0.10 + practicalActivation * 2.45) * stageFocusDim;
+        (0.12 + practicalActivation * 2.15) * stageFocusDim;
     }
 
-    // Layer C — Soft Indirect Lounge Bounce (reveals taupe bouclé seams without overexposing!)
     if (indirectSofaFillRef.current) {
       indirectSofaFillRef.current.intensity =
-        (0.08 + daylightBuild * 0.28 + practicalActivation * 0.24) * stageFocusDim;
+        (0.10 + daylightBuild * 0.32 + practicalActivation * 0.28) * stageFocusDim;
     }
 
-    // Layer B — Practical Alabaster Floor Lamp Pool
     if (practicalLampRef.current) {
       practicalLampRef.current.intensity =
-        (0.08 + practicalActivation * 2.25) * stageFocusDim;
+        (0.10 + practicalActivation * 2.35) * stageFocusDim;
     }
 
-    // Layer D — Dedicated Product Photography Rig (tracks active product's live world position)
     const stopIdx = liveTimeline.activeStopIndex;
     if (stopIdx >= 0 && stopIdx < ROOM_PRODUCT_PLACEMENTS.length) {
       const stop = ROOM_PRODUCT_PLACEMENTS[stopIdx];
       const rig = stop.lightingRig;
       const livePos = liveTimeline.activeProductWorldPos ?? stop.position;
-      const departBoost = 1 + (liveTimeline.activeDepartProgress ?? 0) * 0.38;
+      const departBoost = 1 + (liveTimeline.activeDepartProgress ?? 0) * 0.42;
 
       desiredKeyPos.set(
         livePos[0] + rig.keyOffset[0],
@@ -137,15 +126,15 @@ export function ListeningRoomLighting({ quality }: ListeningRoomLightingProps) {
       desiredKeyPos.set(-0.35, 3.02, 0.75);
       desiredKeyTarget.set(-0.45, 0.58, -1.85);
       desiredRimPos.set(-2.75, 1.75, -1.35);
-      workColorKey.set('#F5EFE4');
-      workColorRim.set('#C8D4DA');
+      workColorKey.set('#EEF2FA');
+      workColorRim.set('#50D9E8');
 
       if (productKeySpotRef.current) {
         productKeySpotRef.current.position.lerp(desiredKeyPos, damp);
         productKeySpotRef.current.color.lerp(workColorKey, damp);
         productKeySpotRef.current.intensity = THREE.MathUtils.lerp(
           productKeySpotRef.current.intensity,
-          0.35 + practicalActivation * 2.15,
+          0.38 + practicalActivation * 2.25,
           damp
         );
       }
@@ -154,7 +143,7 @@ export function ListeningRoomLighting({ quality }: ListeningRoomLightingProps) {
         productRimRef.current.color.lerp(workColorRim, damp);
         productRimRef.current.intensity = THREE.MathUtils.lerp(
           productRimRef.current.intensity,
-          0.25 + daylightBuild * 1.15,
+          0.30 + daylightBuild * 1.35,
           damp
         );
       }
@@ -168,20 +157,19 @@ export function ListeningRoomLighting({ quality }: ListeningRoomLightingProps) {
     <group name="layered-architectural-lighting">
       <primitive object={keyTargetObj} />
 
-      {/* Controlled softbox studio environment reflections */}
       <Environment
         files="/hdri/studio_small_09_1k.hdr"
-        environmentIntensity={quality.envIntensity * 1.05}
+        environmentIntensity={quality.envIntensity * 1.12}
       />
 
-      {/* Layer A: Restrained Sky-to-Smoked-Oak Architectural Ambient */}
-      <hemisphereLight ref={hemiRef} args={['#c8c4bc', '#4a3320', 0.56]} />
+      {/* Layer A: Frost-Sky to Obsidian-Navy Spatial Bounce */}
+      <hemisphereLight ref={hemiRef} args={['#CFD9F2', '#16204A', 0.62]} />
 
-      {/* Layer C & E: West Tall Glazing Natural Daylight (balanced neutral-warm 4700K) */}
+      {/* Layer C: West Light-Veil Glazing Clean Architectural Daylight */}
       <directionalLight
         ref={windowDirRef}
         position={[-6.6, 3.65, 0.55]}
-        color="#F4EEE3"
+        color="#DCE6FA"
         intensity={2.65}
         castShadow={quality.shadows}
         shadow-mapSize-width={quality.shadowMapSize}
@@ -195,67 +183,67 @@ export function ListeningRoomLighting({ quality }: ListeningRoomLightingProps) {
         shadow-bias={-0.0004}
       />
 
-      {/* Layer D: Large Softbox Product Key Light */}
+      {/* Layer D: Dedicated Product Softbox Key */}
       <spotLight
         ref={productKeySpotRef}
         position={[-0.35, 3.02, 0.75]}
         target={keyTargetObj}
-        color="#F5EFE4"
-        intensity={2.5}
+        color="#EEF2FA"
+        intensity={2.65}
         distance={9.5}
         angle={0.76}
         penumbra={0.92}
         decay={1.45}
       />
 
-      {/* Layer D: Controlled Product Edge Rim */}
+      {/* Layer D: Sculpted Colored Rim Light */}
       <pointLight
         ref={productRimRef}
         position={[-2.75, 1.75, -1.35]}
-        color="#C8D4DA"
-        intensity={1.45}
-        distance={5.4}
-        decay={1.65}
+        color="#50D9E8"
+        intensity={1.65}
+        distance={5.6}
+        decay={1.6}
       />
 
-      {/* Layer B: Practical Recessed Media Niche Linear Grazing Wash */}
+      {/* Layer B: Electric-Ultramarine Horizon Alcove Wash */}
       <pointLight
         ref={practicalNicheRef}
         position={[0.0, 2.08, -2.15]}
-        color="#F4E5CE"
-        intensity={1.45}
+        color="#6E85FF"
+        intensity={1.55}
         distance={5.8}
-        decay={1.7}
+        decay={1.65}
       />
 
-      {/* Layer E: Grazing Wash Revealing Smoked Walnut Panels & Kvadrat Acoustic Textile */}
+      {/* Layer E: Spectral-Violet Grazing Wash Across Right Diffuser Array */}
       <pointLight
         ref={materialGrazeRightRef}
         position={[2.35, 2.75, -2.52]}
-        color="#F5E3C8"
-        intensity={2.45}
+        color="#9875FF"
+        intensity={2.15}
         distance={6.8}
         decay={1.6}
       />
 
-      {/* Layer C: Soft Indirect Lounge Bounce */}
+      {/* Layer C: Soft Frost Lounge Fill */}
       <pointLight
         ref={indirectSofaFillRef}
         position={[1.85, 2.45, 2.35]}
-        color="#E8E0D4"
-        intensity={1.15}
+        color="#DCE5FA"
+        intensity={1.25}
         distance={7.5}
-        decay={1.75}
+        decay={1.7}
       />
 
-      {/* Layer B: Practical Alabaster Floor Lamp Intimate Pool */}
+      {/* Layer B: Ion-Cyan & Frost Optical Halo Floor Totem Pool */}
       <pointLight
         ref={practicalLampRef}
         position={[1.92, 1.82, 0.94]}
-        color="#F6DFBC"
-        intensity={2.3}
+        color="#64E0F0"
+        intensity={2.35}
         distance={5.6}
-        decay={1.7}
+        decay={1.65}
       />
     </group>
   );

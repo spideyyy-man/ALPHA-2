@@ -63,7 +63,6 @@ export function App() {
     setSelectedFinishes((prev) => ({ ...prev, [productId]: finish }));
   }, []);
 
-  // Initialize Homepage Opening + Room Assembly only when on the Homepage route
   useEffect(() => {
     if (route.page !== 'home' || isFallback2D) return;
     const params = new URLSearchParams(window.location.search);
@@ -83,7 +82,6 @@ export function App() {
     }
   }, [route.page, isFallback2D]);
 
-  // Bind scroll listener strictly when on the Homepage 3D route (zero scroll listeners on Collections!)
   useEffect(() => {
     if (route.page !== 'home' || isFallback2D) return;
     const syncScroll = () => {
@@ -112,12 +110,11 @@ export function App() {
 
   const quality = QUALITY_PRESETS[qualityTier];
 
-  // Dedicated Studio Booth Route for deterministic 2K WebP GLB portrait rendering
   if (route.page === 'studio-booth') {
     const boothProduct = PRODUCT_MAP[route.productId] ?? CATALOG_PRODUCTS[0];
     return (
-      <div className="fixed inset-0 bg-[#111316]">
-        <Suspense fallback={<div className="fixed inset-0 bg-[#111316]" />}>
+      <div className="fixed inset-0 bg-[#10152B]">
+        <Suspense fallback={<div className="fixed inset-0 bg-[#10152B]" />}>
           <StudioProductStage
             product={boothProduct}
             finish={boothProduct.defaultFinish}
@@ -138,7 +135,7 @@ export function App() {
         : 'home';
 
   return (
-    <div className="relative min-h-screen bg-[#0D0F11] text-[#F5F1E9]">
+    <div className="relative min-h-screen bg-[#10152B] text-[#E8ECF5]">
       <HeaderBar
         activePage={activeHeaderPage}
         timeline={timeline}
@@ -166,6 +163,8 @@ export function App() {
           onAddToBag={commerce.addItem}
           onNavigateProduct={goProduct}
           onNavigateHomeStop={goHome}
+          isFallback2D={isFallback2D}
+          onOpenSpecs={(prod) => setSpecsProduct(prod)}
         />
       ) : route.page === 'product' ? (
         <ProductDestinationPage
@@ -191,7 +190,7 @@ export function App() {
         />
       ) : (
         <>
-          <Suspense fallback={<div className="fixed inset-0 bg-[#0D0F11]" aria-hidden="true" />}>
+          <Suspense fallback={<div className="fixed inset-0 bg-[#10152B]" aria-hidden="true" />}>
             <ListeningRoomCanvas
               quality={quality}
               selectedFinishes={selectedFinishes}
@@ -249,7 +248,7 @@ export function App() {
         selectedFinish={
           specsProduct
             ? selectedFinishes[specsProduct.id] ?? specsProduct.defaultFinish
-            : 'carbon'
+            : 'ultramarine'
         }
         onClose={() => setSpecsProduct(null)}
         onAddToBag={commerce.addItem}

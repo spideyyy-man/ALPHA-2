@@ -22,8 +22,7 @@ export function OpeningSequence({ timeline }: OpeningSequenceProps) {
 
   const retract = timeline.openingRetract;
   const textVisible = retract < 0.99;
-  // Stage A dark architectural environment with subtle environmental depth, parting cleanly during Stage B
-  const veilOpacity = Math.max(0, (1 - retract) * 0.78);
+  const veilOpacity = Math.max(0, (1 - retract) * 0.82);
 
   return (
     <div
@@ -36,29 +35,29 @@ export function OpeningSequence({ timeline }: OpeningSequenceProps) {
         style={{
           opacity: veilOpacity,
           background:
-            'linear-gradient(112deg, rgba(9, 10, 12, 0.62) 0%, rgba(14, 15, 17, 0.42) 44%, rgba(9, 10, 12, 0.84) 100%)',
+            'linear-gradient(118deg, rgba(11, 15, 36, 0.88) 0%, rgba(22, 33, 82, 0.56) 46%, rgba(10, 14, 32, 0.94) 100%)',
         }}
       />
       <div
         aria-hidden="true"
         className="alpha-film-grain pointer-events-none absolute inset-0 mix-blend-overlay"
-        style={{ opacity: veilOpacity * 0.05 }}
+        style={{ opacity: veilOpacity * 0.04 }}
       />
 
       <div className="h-5" />
 
       {/* Monumental Centered Campaign Phrase: HEAR THE UNSEEN. */}
       {textVisible && (
-        <div className="relative z-10 mx-auto my-auto w-full max-w-[1540px] px-2 text-center">
-          <div className="overflow-hidden py-5">
+        <div className="relative z-10 mx-auto my-auto w-full max-w-[1620px] px-2 text-center">
+          <div className="overflow-hidden py-6">
             <h1
               data-testid="campaign-headline"
               aria-label={CAMPAIGN_LINE}
-              className="alpha-opening-title text-[#F7F3EB] will-change-transform"
+              className="alpha-opening-title text-[#E8ECF5] will-change-transform"
               style={{
-                transform: `translate3d(0, ${retract * -110}%, 0) scale(${1 + retract * 0.02})`,
+                transform: `translate3d(0, ${retract * -112}%, 0) scale(${1 + retract * 0.025})`,
                 opacity: Math.max(0, 1 - retract * 1.12),
-                textShadow: '0 22px 64px rgba(0, 0, 0, 0.72)',
+                textShadow: '0 24px 72px rgba(7, 10, 26, 0.82)',
               }}
             >
               {CAMPAIGN_LINE.split('').map((ch, idx) => {
@@ -73,9 +72,9 @@ export function OpeningSequence({ timeline }: OpeningSequenceProps) {
                       opacity: revealed ? 1 : 0,
                       transform: revealed
                         ? 'translate3d(0, 0%, 0)'
-                        : 'translate3d(0, 42%, 0)',
+                        : 'translate3d(0, 44%, 0)',
                       filter: revealed ? 'blur(0px)' : 'blur(3px)',
-                      color: isFresh ? '#FFFDF9' : '#F7F3EB',
+                      color: isFresh ? '#50D9E8' : '#E8ECF5',
                     }}
                   >
                     {ch === ' ' ? '\u00A0' : ch}
@@ -87,7 +86,7 @@ export function OpeningSequence({ timeline }: OpeningSequenceProps) {
 
           <div className="mt-4 overflow-hidden py-1">
             <p
-              className="font-sans-brand text-[14px] font-normal tracking-[0.14em] uppercase text-[#C7BCA9]/90 transition-all duration-600 ease-out md:text-[15px]"
+              className="font-sans-brand text-[14px] font-normal tracking-[0.18em] uppercase text-[#9AA9CE] transition-all duration-600 ease-out md:text-[15.5px]"
               style={{
                 opacity: timeline.showSecondaryLine
                   ? Math.max(0, 1 - retract * 1.45)
@@ -103,13 +102,13 @@ export function OpeningSequence({ timeline }: OpeningSequenceProps) {
         </div>
       )}
 
-      <div className="relative z-10 flex items-center justify-between text-[14px] font-normal text-[#A69C90]">
+      <div className="relative z-10 flex items-center justify-between text-[14px] font-normal text-[#8E9DC4]">
         <div className="pointer-events-auto">
           {!installationSound.isEnabled() && (
             <button
               type="button"
               onClick={() => installationSound.setEnabled(true)}
-              className="transition-colors hover:text-[#F7F3EB]"
+              className="transition-colors hover:text-[#E8ECF5]"
             >
               Enable sound
             </button>
@@ -121,7 +120,7 @@ export function OpeningSequence({ timeline }: OpeningSequenceProps) {
             type="button"
             data-testid="skip-intro-btn"
             onClick={() => skipIntroAndCompleteRoom()}
-            className="transition-colors hover:text-[#F7F3EB]"
+            className="transition-colors hover:text-[#E8ECF5]"
           >
             Skip intro
           </button>

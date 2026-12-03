@@ -10,7 +10,7 @@ interface ListeningRoomFurnitureProps {
   textures: RoomTextureSet;
 }
 
-function applyResidentialFurnitureMaterials(
+function applyFutureFurnitureMaterials(
   root: THREE.Object3D,
   textures: RoomTextureSet
 ): THREE.Object3D {
@@ -28,144 +28,208 @@ function applyResidentialFurnitureMaterials(
       const src = oldMat as THREE.MeshStandardMaterial;
       const matName = (src.name || mesh.name || '').toLowerCase();
 
-      // 1. Hand-loomed Tibetan Wool & Raw Silk Mélange Rug
+      // 1. Technical Indigo-Frost Acoustic Rug
       if (matName.includes('rug_pile')) {
         return applyArchitecturalAmbience(
           new THREE.MeshStandardMaterial({
             map: textures.rugWeaveColor,
             bumpMap: textures.rugWeaveBump,
-            bumpScale: 0.0045, // Subtle tactile wool weave — zero exaggerated bump!
-            roughness: 0.95,
-            metalness: 0.0,
-            envMapIntensity: 0.30,
+            bumpScale: 0.004,
+            roughness: 0.92,
+            metalness: 0.02,
+            envMapIntensity: 0.34,
           }),
-          { aoStrength: 0.52, giStrength: 0.16, cacheKey: 'furn_rug_pile' }
+          { aoStrength: 0.48, giStrength: 0.16, cacheKey: 'future_furn_rug_pile' }
         );
       }
 
       if (matName.includes('rug_selvedge')) {
         return applyArchitecturalAmbience(
           new THREE.MeshStandardMaterial({
-            color: '#2c2621',
+            color: '#17214A',
             normalMap: textures.fabricNormal,
-            normalScale: new THREE.Vector2(0.35, 0.35),
-            roughness: 0.93,
-            metalness: 0.0,
-            envMapIntensity: 0.28,
+            normalScale: new THREE.Vector2(0.32, 0.32),
+            roughness: 0.88,
+            metalness: 0.04,
+            envMapIntensity: 0.32,
           }),
-          { aoStrength: 0.50, giStrength: 0.14, cacheKey: 'furn_rug_border' }
+          { aoStrength: 0.46, giStrength: 0.14, cacheKey: 'future_furn_rug_border' }
         );
       }
 
-      // 2. Oiled Smoked Walnut Cabinetmaking (Credenza, Coffee Table Plinth, Side Table, Chair Arms)
-      if (matName.includes('walnut') || matName.includes('oak') || matName.includes('shell')) {
-        return applyArchitecturalAmbience(
-          new THREE.MeshStandardMaterial({
-            color: '#85583c',
-            map: textures.walnutColor,
-            normalMap: textures.walnutNormal,
-            normalScale: new THREE.Vector2(0.30, 0.30),
-            roughnessMap: textures.walnutRoughness,
-            roughness: 0.42,
-            metalness: 0.03,
-            envMapIntensity: 0.74,
-          }),
-          { aoStrength: 0.44, giStrength: 0.15, cacheKey: 'furn_walnut' }
-        );
+      // 2. Selective Electric-Ultramarine Horizon Slit under Cantilevered Console
+      if (matName.includes('console_slit')) {
+        return new THREE.MeshStandardMaterial({
+          color: '#E8ECF5',
+          emissive: '#405CFF',
+          emissiveIntensity: 1.15,
+          roughness: 0.25,
+          metalness: 0.10,
+        });
       }
 
       if (matName.includes('joinery_gap')) {
         return new THREE.MeshStandardMaterial({
-          color: '#0b0c0d',
-          roughness: 0.96,
-          metalness: 0.0,
+          color: '#080B1C',
+          roughness: 0.94,
+          metalness: 0.05,
         });
       }
 
-      // 3. Designer Bouclé & Woven Upholstery w/ Cloth Sheen (Sofa, Cushions, Lounge Chair)
+      // 3. Satin Anodized Electric-Ultramarine Monolith Beam (Coffee Table Base)
+      if (matName.includes('ultramarine_beam')) {
+        return applyArchitecturalAmbience(
+          new THREE.MeshPhysicalMaterial({
+            color: '#3550E6',
+            normalMap: textures.anodizedMicroNormal,
+            roughnessMap: textures.anodizedRoughness,
+            normalScale: new THREE.Vector2(0.12, 0.12),
+            roughness: 0.32,
+            metalness: 0.84,
+            clearcoat: 0.28,
+            clearcoatRoughness: 0.24,
+            envMapIntensity: 0.95,
+          }),
+          { aoStrength: 0.40, giStrength: 0.16, cacheKey: 'future_furn_ultramarine' }
+        );
+      }
+
+      // 4. Honed Ceramic-Frost Architectural Stone (Console Deck, Side Table Top, Coffee Drum)
+      if (
+        matName.includes('frost_stone') ||
+        matName.includes('pietra_top') ||
+        matName.includes('pietra_drum')
+      ) {
+        return applyArchitecturalAmbience(
+          new THREE.MeshStandardMaterial({
+            color: '#D8E0F0',
+            map: textures.travertineColor,
+            normalMap: textures.stoneNormal,
+            normalScale: new THREE.Vector2(0.16, 0.16),
+            roughness: 0.34,
+            metalness: 0.14,
+            envMapIntensity: 0.72,
+          }),
+          { aoStrength: 0.42, giStrength: 0.15, cacheKey: 'future_furn_frost_stone' }
+        );
+      }
+
+      // 5. Sculpted Capsule Upholstery & Coordinated Future Cushions
       if (
         matName.includes('upholstery') ||
         matName.includes('cushion') ||
         matName.includes('fabric') ||
         matName.includes('boucle')
       ) {
-        let baseHex = '#574e46'; // Sumptuous dark taupe bouclé body
-        if (matName.includes('warmgrey')) baseHex = '#62584f';
-        else if (matName.includes('seam')) baseHex = '#433b34';
-        else if (matName.includes('charcoal')) baseHex = '#292827';
-        else if (matName.includes('umber')) baseHex = '#4c372a';
-        else if (matName.includes('chair_boucle')) baseHex = '#5f554c';
+        let baseHex = '#202E63'; // Deep Ultramarine-Navy technical bouclé capsule sofa
+        let sheenHex = '#405CFF';
+        if (matName.includes('warmgrey')) {
+          baseHex = '#D2DCF0'; // Crisp Frost center lumbar bolster
+          sheenHex = '#E8ECF5';
+        } else if (matName.includes('umber')) {
+          baseHex = '#7254DE'; // Spectral Violet asymmetric accent cushion
+          sheenHex = '#9875FF';
+        } else if (matName.includes('chair_boucle') || matName.includes('charcoal')) {
+          baseHex = '#233669'; // Ion-Indigo lounge chair upholstery
+          sheenHex = '#50D9E8';
+        } else if (matName.includes('seam')) {
+          baseHex = '#151F47';
+          sheenHex = '#405CFF';
+        }
 
         return applyArchitecturalAmbience(
           new THREE.MeshPhysicalMaterial({
             color: baseHex,
             normalMap: textures.fabricNormal,
-            normalScale: new THREE.Vector2(0.45, 0.45),
-            roughness: 0.94,
-            metalness: 0.0,
-            sheen: 0.36,
-            sheenRoughness: 0.88,
-            sheenColor: new THREE.Color('#7d7266'),
-            envMapIntensity: 0.30,
-          }),
-          { aoStrength: 0.50, giStrength: 0.16, cacheKey: 'furn_upholstery' }
-        );
-      }
-
-      // 4. Natural Honed Warm-Dark Stone & Travertine (Coffee Table Slab & Corner Vessel)
-      if (matName.includes('warmdark') || matName.includes('travertine') || matName.includes('urn') || matName.includes('planter')) {
-        return applyArchitecturalAmbience(
-          new THREE.MeshStandardMaterial({
-            color: matName.includes('urn') || matName.includes('planter') ? '#6e6459' : '#85796c',
-            map: textures.travertineColor,
-            normalMap: textures.stoneNormal,
-            normalScale: new THREE.Vector2(0.24, 0.24),
-            roughness: 0.66,
+            normalScale: new THREE.Vector2(0.42, 0.42),
+            roughness: 0.88,
             metalness: 0.02,
-            envMapIntensity: 0.50,
+            sheen: 0.46,
+            sheenRoughness: 0.80,
+            sheenColor: new THREE.Color(sheenHex),
+            envMapIntensity: 0.36,
           }),
-          { aoStrength: 0.46, giStrength: 0.15, cacheKey: 'furn_warm_stone' }
+          { aoStrength: 0.48, giStrength: 0.16, cacheKey: 'future_furn_upholstery' }
         );
       }
 
-      // 5. Honed Pietra Dark Stone (Credenza Inset Tray, Side Table & Floor Lamp Base)
-      if (matName.includes('pietra') || matName.includes('stone')) {
-        return applyArchitecturalAmbience(
-          new THREE.MeshStandardMaterial({
-            map: textures.pietraMarbleColor,
-            normalMap: textures.stoneNormal,
-            normalScale: new THREE.Vector2(0.24, 0.24),
-            roughness: 0.56,
-            metalness: 0.05,
-            envMapIntensity: 0.64,
-          }),
-          { aoStrength: 0.44, giStrength: 0.14, cacheKey: 'furn_pietra' }
-        );
-      }
-
-      // 6. Warm Translucent Honed Alabaster / Parchment Floor Lamp Shade (never clipped pure white!)
-      if (matName.includes('alabaster') || matName.includes('shade')) {
+      // 6. Luminous Optical Torus Halo on Twin-Blade Floor Lamp Totem
+      if (matName.includes('alabaster') || matName.includes('shade') || matName.includes('halo')) {
         return new THREE.MeshStandardMaterial({
-          color: '#ddd0bc',
-          emissive: '#dba96c',
-          emissiveIntensity: 0.34,
-          roughness: 0.84,
-          metalness: 0.0,
-          envMapIntensity: 0.22,
+          color: '#E8ECF5',
+          emissive: '#50D9E8',
+          emissiveIntensity: 0.92,
+          roughness: 0.24,
+          metalness: 0.05,
+          envMapIntensity: 0.35,
         });
       }
 
-      // 7. Brushed Satin Gunmetal-Bronze Details
-      if (matName.includes('gunmetal') || matName.includes('bronze') || matName.includes('alloy') || matName.includes('steel') || matName.includes('brass')) {
+      // 7. Precision Brushed Frost-Titanium Sleds, Blades & Spines
+      if (
+        matName.includes('titanium') ||
+        matName.includes('gunmetal') ||
+        matName.includes('blade') ||
+        matName.includes('stem') ||
+        matName.includes('spine') ||
+        matName.includes('bronze') ||
+        matName.includes('alloy') ||
+        matName.includes('steel') ||
+        matName.includes('brass')
+      ) {
         return new THREE.MeshStandardMaterial({
-          color: '#3c3e40',
+          color: '#9BA8C7',
           normalMap: textures.brushedAlloyNormal,
           roughnessMap: textures.brushedAlloyRoughness,
           normalScale: new THREE.Vector2(0.08, 0.08),
-          roughness: 0.34,
-          metalness: 0.86,
-          envMapIntensity: 0.90,
+          roughness: 0.26,
+          metalness: 0.88,
+          envMapIntensity: 0.96,
         });
+      }
+
+      // 8. Sculptural Glazed Indigo-Cyan Architectural Vessel (Corner Urn)
+      if (matName.includes('urn') || matName.includes('planter')) {
+        return applyArchitecturalAmbience(
+          new THREE.MeshPhysicalMaterial({
+            color: '#263875',
+            normalMap: textures.stoneNormal,
+            normalScale: new THREE.Vector2(0.18, 0.18),
+            roughness: 0.34,
+            metalness: 0.26,
+            clearcoat: 0.42,
+            clearcoatRoughness: 0.22,
+            envMapIntensity: 0.82,
+          }),
+          { aoStrength: 0.44, giStrength: 0.15, cacheKey: 'future_furn_vessel' }
+        );
+      }
+
+      // 9. Satin Midnight-Indigo Polymer & Honed Sapphire Slab (Console Body, Sofa Cradle, Coffee Top)
+      if (
+        matName.includes('polymer') ||
+        matName.includes('travertine') ||
+        matName.includes('warmdark') ||
+        matName.includes('pietra') ||
+        matName.includes('stone') ||
+        matName.includes('walnut') ||
+        matName.includes('oak') ||
+        matName.includes('shell')
+      ) {
+        return applyArchitecturalAmbience(
+          new THREE.MeshPhysicalMaterial({
+            color: '#19244F',
+            map: textures.pietraMarbleColor,
+            normalMap: textures.anodizedMicroNormal,
+            normalScale: new THREE.Vector2(0.10, 0.10),
+            roughness: 0.36,
+            metalness: 0.38,
+            clearcoat: 0.26,
+            clearcoatRoughness: 0.28,
+            envMapIntensity: 0.78,
+          }),
+          { aoStrength: 0.44, giStrength: 0.15, cacheKey: 'future_furn_midnight_polymer' }
+        );
       }
 
       return src.clone();
@@ -197,14 +261,14 @@ export function ListeningRoomFurniture({ textures }: ListeningRoomFurnitureProps
 
   const scenes = useMemo(
     () => ({
-      rug: applyResidentialFurnitureMaterials(rugGltf.scene, textures),
-      sofa: applyResidentialFurnitureMaterials(sofaGltf.scene, textures),
-      console: applyResidentialFurnitureMaterials(consoleGltf.scene, textures),
-      coffee: applyResidentialFurnitureMaterials(coffeeGltf.scene, textures),
-      sideTable: applyResidentialFurnitureMaterials(sideTableGltf.scene, textures),
-      floorLamp: applyResidentialFurnitureMaterials(floorLampGltf.scene, textures),
-      loungeChair: applyResidentialFurnitureMaterials(loungeChairGltf.scene, textures),
-      planterUrn: applyResidentialFurnitureMaterials(planterUrnGltf.scene, textures),
+      rug: applyFutureFurnitureMaterials(rugGltf.scene, textures),
+      sofa: applyFutureFurnitureMaterials(sofaGltf.scene, textures),
+      console: applyFutureFurnitureMaterials(consoleGltf.scene, textures),
+      coffee: applyFutureFurnitureMaterials(coffeeGltf.scene, textures),
+      sideTable: applyFutureFurnitureMaterials(sideTableGltf.scene, textures),
+      floorLamp: applyFutureFurnitureMaterials(floorLampGltf.scene, textures),
+      loungeChair: applyFutureFurnitureMaterials(loungeChairGltf.scene, textures),
+      planterUrn: applyFutureFurnitureMaterials(planterUrnGltf.scene, textures),
     }),
     [
       rugGltf.scene,
@@ -238,7 +302,7 @@ export function ListeningRoomFurniture({ textures }: ListeningRoomFurnitureProps
     };
   }, [shadowMat]);
 
-  // Stage C: Authored Collision-Free Overlapping Furniture Installation w/ Orientation & Physical Settling
+  // Part C3: Multi-Vector Collision-Free Overlapping Furniture Assembly w/ Physical Settling
   useFrame(() => {
     const p = liveTimeline.assemblyProgress;
 
@@ -319,12 +383,10 @@ export function ListeningRoomFurniture({ textures }: ListeningRoomFurnitureProps
 
   return (
     <group name="listening-room-furniture">
-      {/* 1. Sculpted 18mm Hand-Loomed Tibetan Wool Rug */}
       <group ref={rugRef} position={[0.0, 0, 0.46]}>
         <primitive object={scenes.rug} />
       </group>
 
-      {/* 2. Integrated 2.80m Smoked Walnut 4-Panel Joinery Credenza (top exact y = 0.54m) */}
       <group ref={consoleRef} position={[0.0, 0, -2.62]}>
         <primitive object={scenes.console} />
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.003, 0]} material={shadowMat}>
@@ -332,7 +394,6 @@ export function ListeningRoomFurniture({ textures }: ListeningRoomFurnitureProps
         </mesh>
       </group>
 
-      {/* 3. Designer Tailored Taupe Bouclé Sofa w/ Welt Seams & Coordinated Cushions */}
       <group ref={sofaRef} position={[0.05, 0, 1.58]} rotation={[0, Math.PI, 0]}>
         <primitive object={scenes.sofa} />
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.019, 0]} material={shadowMat}>
@@ -340,7 +401,6 @@ export function ListeningRoomFurniture({ textures }: ListeningRoomFurnitureProps
         </mesh>
       </group>
 
-      {/* 4. Uncluttered Honed Warm-Dark Stone & Smoked Walnut Coffee Table (top exact y = 0.35m) */}
       <group ref={coffeeRef} position={[-0.18, 0, -0.22]}>
         <primitive object={scenes.coffee} />
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.019, 0]} material={shadowMat}>
@@ -348,7 +408,6 @@ export function ListeningRoomFurniture({ textures }: ListeningRoomFurnitureProps
         </mesh>
       </group>
 
-      {/* 5. Turned Smoked Walnut & Pietra Stone Side Pedestal (top exact y = 0.52m) */}
       <group ref={sideTableRef} position={[1.78, 0, 0.72]}>
         <primitive object={scenes.sideTable} />
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.019, 0]} material={shadowMat}>
@@ -356,7 +415,6 @@ export function ListeningRoomFurniture({ textures }: ListeningRoomFurnitureProps
         </mesh>
       </group>
 
-      {/* 6. Tailored Taupe Bouclé & Smoked Walnut Accent Lounge Chair */}
       <group ref={chairRef} position={[-1.92, 0, 0.38]} rotation={[0, 0.88, 0]} scale={0.84}>
         <primitive object={scenes.loungeChair} />
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.019, 0]} material={shadowMat}>
@@ -364,7 +422,6 @@ export function ListeningRoomFurniture({ textures }: ListeningRoomFurnitureProps
         </mesh>
       </group>
 
-      {/* 7. Practical Brushed Gunmetal & Warm Alabaster Architectural Floor Lamp */}
       <group ref={lampRef} position={[2.14, 0, -0.36]} rotation={[0, 0.42, 0]} scale={0.88}>
         <primitive object={scenes.floorLamp} />
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.004, 0]} material={shadowMat}>
@@ -372,7 +429,6 @@ export function ListeningRoomFurniture({ textures }: ListeningRoomFurnitureProps
         </mesh>
       </group>
 
-      {/* 8. Honed Stone Architectural Corner Vessel */}
       <group ref={planterRef} position={[3.18, 0, -2.48]} scale={0.84}>
         <primitive object={scenes.planterUrn} />
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.004, 0]} material={shadowMat}>

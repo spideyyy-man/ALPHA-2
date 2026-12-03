@@ -52,30 +52,30 @@ function StudioProductWorld({
     applyProductFinishToMaterials(rig, finish, product.id);
   }, [rig, finish, product.id]);
 
-  // Honed Pietra Grey Stone & Smoked Walnut studio plinth materials
+  // Honed Ceramic-Frost & Anodized Ultramarine Future Studio Plinth
   const plinthMaterials = useMemo(() => {
     const stone = new THREE.MeshStandardMaterial({
-      map: textures.pietraMarbleColor,
+      color: '#D4DEF2',
+      map: textures.travertineColor,
       normalMap: textures.stoneNormal,
-      normalScale: new THREE.Vector2(0.24, 0.24),
-      roughness: 0.56,
-      metalness: 0.05,
-      envMapIntensity: 0.62,
+      normalScale: new THREE.Vector2(0.16, 0.16),
+      roughness: 0.34,
+      metalness: 0.14,
+      envMapIntensity: 0.72,
     });
     const walnut = new THREE.MeshStandardMaterial({
-      color: '#2e1e14',
-      map: textures.walnutColor,
-      roughnessMap: textures.walnutRoughness,
-      roughness: 0.74,
-      metalness: 0.01,
-      envMapIntensity: 0.20,
+      color: '#19244F',
+      map: textures.pietraMarbleColor,
+      roughness: 0.42,
+      metalness: 0.36,
+      envMapIntensity: 0.65,
     });
     const bronze = new THREE.MeshStandardMaterial({
-      color: '#6e6050',
+      color: '#405CFF',
       normalMap: textures.brushedAlloyNormal,
-      roughness: 0.34,
+      roughness: 0.28,
       metalness: 0.86,
-      envMapIntensity: 0.90,
+      envMapIntensity: 0.92,
     });
     const shadow = new THREE.MeshBasicMaterial({
       map: textures.contactShadowDisc,
@@ -100,7 +100,6 @@ function StudioProductWorld({
     [isStereoPair, rig.clonedScene]
   );
 
-  // Normalize product so its bottom rests cleanly at y = 0.00m on the studio plinth!
   const normalizedScale = useMemo(() => {
     const [sx, sy, sz] = rig.localSize;
     const maxDim = Math.max(0.01, sx, sy, sz);
@@ -130,7 +129,6 @@ function StudioProductWorld({
     const persp = camera as THREE.PerspectiveCamera;
     const fovDeg = 32;
     const fovRad = THREE.MathUtils.degToRad(fovDeg);
-    // Compute exact framing distance with generous ~34% studio headroom & lateral margin so ZERO product ever crops!
     const diagWidth = Math.hypot(scaledWidth, scaledDepth);
     const distForH = (scaledHeight * 1.72) / (2 * Math.tan(fovRad * 0.5));
     const distForW = (diagWidth * 1.52) / (2 * Math.tan(fovRad * 0.5) * 1.28);
@@ -204,17 +202,16 @@ function StudioProductWorld({
 
   return (
     <>
-      <color attach="background" args={['#111316']} />
-      <fog attach="fog" args={['#111316', 4.8, 10.5]} />
+      <color attach="background" args={['#10152B']} />
+      <fog attach="fog" args={['#10152B', 4.8, 10.5]} />
 
-      <Environment files="/hdri/studio_small_09_1k.hdr" environmentIntensity={0.82} />
+      <Environment files="/hdri/studio_small_09_1k.hdr" environmentIntensity={0.88} />
 
-      {/* 3-Point Architectural Product Studio Photography Rig */}
-      <hemisphereLight args={['#d4d0c8', '#3c2b1e', 0.48]} />
+      <hemisphereLight args={['#CFD9F2', '#151E45', 0.56]} />
       <directionalLight
         position={[-2.6, 3.6, 2.4]}
-        color="#F8F3EA"
-        intensity={2.95}
+        color="#EEF2FA"
+        intensity={3.05}
         castShadow
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
@@ -222,21 +219,19 @@ function StudioProductWorld({
       />
       <spotLight
         position={[2.4, 2.6, -1.6]}
-        color="#CAD8E0"
-        intensity={3.2}
+        color={product.orbitRimHex || '#50D9E8'}
+        intensity={3.4}
         angle={0.75}
         penumbra={0.9}
         decay={1.4}
       />
-      <pointLight position={[1.8, 1.2, 2.2]} color="#F2E2CC" intensity={1.35} distance={6.5} />
+      <pointLight position={[1.8, 1.2, 2.2]} color="#405CFF" intensity={1.45} distance={6.5} />
 
-      {/* Architectural Studio Backdrop Wall */}
       <mesh position={[0, 1.4, -2.2]} receiveShadow>
         <planeGeometry args={[9, 6]} />
-        <meshStandardMaterial color="#16181c" roughness={0.92} metalness={0.02} />
+        <meshStandardMaterial color="#131B3B" roughness={0.84} metalness={0.08} />
       </mesh>
 
-      {/* Architectural Pietra Grey Stone & Oiled Walnut Studio Plinth */}
       <group position={[0, 0, 0]}>
         <mesh position={[0, -0.055, 0]} receiveShadow castShadow material={plinthMaterials.stone}>
           <boxGeometry args={[plinthWidth, 0.11, plinthDepth]} />
@@ -248,7 +243,6 @@ function StudioProductWorld({
           <boxGeometry args={[plinthWidth * 0.88, 0.78, plinthDepth * 0.88]} />
         </mesh>
 
-        {/* Grounded Contact Shadow */}
         <mesh
           rotation={[-Math.PI / 2, 0, 0]}
           position={[0, 0.002, 0]}
@@ -258,7 +252,6 @@ function StudioProductWorld({
         </mesh>
       </group>
 
-      {/* Centered Manufactured Hardware Actor (Single Unit or Phase-Matched Stereo Pair) */}
       <group ref={actorRef} position={[0, 0, 0]}>
         {isStereoPair && twinScene ? (
           <>
@@ -326,7 +319,7 @@ export function StudioProductStage({
   return (
     <div
       data-testid="studio-3d-stage"
-      className={`relative overflow-hidden bg-[#111316] select-none ${
+      className={`relative overflow-hidden bg-[#10152B] select-none ${
         boothAngle ? '' : 'cursor-grab active:cursor-grabbing'
       } ${className}`}
       style={{ touchAction: boothAngle ? 'auto' : 'none' }}
@@ -381,7 +374,7 @@ export function StudioProductStage({
       </Canvas>
 
       {!boothAngle && (
-        <div className="pointer-events-none absolute inset-x-6 bottom-5 flex items-center justify-between text-[11.5px] tracking-[0.18em] uppercase text-[#C7BCA9]/80">
+        <div className="pointer-events-none absolute inset-x-6 bottom-5 flex items-center justify-between text-[11.5px] tracking-[0.18em] uppercase text-[#9AA9CE]/85">
           <span>Drag to inspect 360°</span>
           {hasRotated && (
             <button
@@ -392,7 +385,7 @@ export function StudioProductStage({
                 setPitchOffset(0);
                 setHasRotated(false);
               }}
-              className="pointer-events-auto text-[#F7F3EB] underline underline-offset-4"
+              className="pointer-events-auto text-[#50D9E8] underline underline-offset-4"
             >
               Reset angle
             </button>
