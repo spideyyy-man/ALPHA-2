@@ -2,6 +2,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, useGLTF } from '@react-three/drei';
+import { Plus, Minus, RotateCcw } from 'lucide-react';
 import { CatalogProduct, FinishId } from '../catalog/products';
 import {
   applyProductFinishToMaterials,
@@ -24,12 +25,14 @@ function StudioProductWorld({
   boothAngle,
   targetYaw,
   targetPitch,
+  zoomFactor,
 }: {
   product: CatalogProduct;
   finish: FinishId;
   boothAngle?: 'primary' | 'alternate';
   targetYaw: number;
   targetPitch: number;
+  zoomFactor: number;
 }) {
   const gltf = useGLTF(product.modelUrl);
   const textures = useRoomTextures();
@@ -37,6 +40,9 @@ function StudioProductWorld({
   const actorRef = useRef<THREE.Group>(null);
   const currentYaw = useRef(0);
   const currentPitch = useRef(0);
+  const currentZoom = useRef(1);
+  const baseDistRef = useRef(2.4);
+  const lookYRef = useRef(0.5);
   const warmFrames = useRef(0);
 
   const rig = useMemo(
@@ -52,43 +58,53 @@ function StudioProductWorld({
     applyProductFinishToMaterials(rig, finish, product.id);
   }, [rig, finish, product.id]);
 
-  // Honed Warm Limestone, Oiled Smoked Walnut & Brushed Champagne-Bronze Architectural Studio Plinth
+  // Contrast-aware plinth: light finishes (Frost / Acid Lime) rest on Honed Soft Graphite;
+  // dark/saturated finishes rest on Honed Ceramic Frost for 100% silhouette separation.
+  const useDarkDeck = finish === 'frost' || finish === 'lime';
+
   const plinthMaterials = useMemo(() => {
-    const stone = new THREE.MeshStandardMaterial({
-      color: '#D2CABE',
+    const frostDeck = new THREE.MeshStandardMaterial({
+      color: '#E9EDF5',
       map: textures.travertineColor,
       normalMap: textures.stoneNormal,
-      normalScale: new THREE.Vector2(0.18, 0.18),
-      roughness: 0.56,
-      metalness: 0.04,
-      envMapIntensity: 0.54,
+      normalScale: new THREE.Vector2(0.10, 0.10),
+      roughness: 0.42,
+      metalness: 0.06,
+      envMapIntensity: 0.78,
     });
-    const walnut = new THREE.MeshStandardMaterial({
-      color: '#6E4C36',
-      map: textures.walnutColor,
-      normalMap: textures.walnutNormal,
-      roughnessMap: textures.walnutRoughness,
-      normalScale: new THREE.Vector2(0.18, 0.18),
+    const graphiteDeck = new THREE.MeshStandardMaterial({
+      color: '#2B3548',
+      map: textures.pietraMarbleColor,
+      normalMap: textures.stoneNormal,
+      normalScale: new THREE.Vector2(0.12, 0.12),
       roughness: 0.44,
-      metalness: 0.04,
-      envMapIntensity: 0.52,
+      metalness: 0.14,
+      envMapIntensity: 0.72,
     });
-    const bronze = new THREE.MeshStandardMaterial({
-      color: '#B69F83',
+    const titaniumTrim = new THREE.MeshStandardMaterial({
+      color: '#DCE3F0',
       normalMap: textures.brushedAlloyNormal,
-      roughness: 0.28,
-      metalness: 0.86,
-      envMapIntensity: 0.88,
+      roughness: 0.24,
+      metalness: 0.88,
+      envMapIntensity: 1.15,
+    });
+    const pedestalBase = new THREE.MeshStandardMaterial({
+      color: '#1E2738',
+      normalMap: textures.anodizedMicroNormal,
+      normalScale: new THREE.Vector2(0.05, 0.05),
+      roughness: 0.52,
+      metalness: 0.24,
+      envMapIntensity: 0.62,
     });
     const shadow = new THREE.MeshBasicMaterial({
       map: textures.contactShadowDisc,
       transparent: true,
-      opacity: 0.80,
+      opacity: 0.68,
       depthWrite: false,
       polygonOffset: true,
       polygonOffsetFactor: -1,
     });
-    return { stone, walnut, bronze, shadow };
+    return { frostDeck, graphiteDeck, titaniumTrim, pedestalBase, shadow };
   }, [textures]);
 
   useEffect(() => {
@@ -106,83 +122,121 @@ function StudioProductWorld({
   const normalizedScale = useMemo(() => {
     const [sx, sy, sz] = rig.localSize;
     const maxDim = Math.max(0.01, sx, sy, sz);
-    if (product.id === 'alpha-arc-atmos') return 1.85 / maxDim;
-    if (product.id === 'alpha-studio-duo') return 1.05 / maxDim;
-    if (product.id === 'alpha-titan-800') return 1.48 / maxDim;
-    if (product.id === 'alpha-iso-dock') return 0.88 / maxDim;
-    if (product.id === 'alpha-pulse-mini') return 0.96 / maxDim;
-    if (product.id === 'alpha-nomad-pro') return 1.12 / maxDim;
-    return 1.32 / maxDim;
+    if (product.id === 'alpha-arc-atmos') return 1.92 / maxDim;
+    if (product.id === 'alpha-studio-duo') return 1.12 / maxDim;
+    if (product.id === 'alpha-titan-800') return 1.54 / maxDim;
+    if (product.id === 'alpha-iso-dock') return 0.96 / maxDim;
+    if (product.id === 'alpha-pulse-mini') return 1.04 / maxDim;
+    if (product.id === 'alpha-nomad-pro') return 1.20 / maxDim;
+    return 1.40 / maxDim;
   }, [rig.localSize, product.id]);
 
   const singleUnitWidth = rig.localSize[0] * normalizedScale;
-  const stereoOffset = singleUnitWidth * 0.66;
-  const scaledWidth = isStereoPair ? singleUnitWidth * 2.35 : singleUnitWidth;
+  const stereoOffset = singleUnitWidth * 0.68;
+  const scaledWidth = isStereoPair ? singleUnitWidth * 2.38 : singleUnitWidth;
   const scaledHeight = rig.localSize[1] * normalizedScale;
   const scaledDepth = rig.localSize[2] * normalizedScale;
   const plinthWidth =
     product.id === 'alpha-arc-atmos'
-      ? 2.35
+      ? 2.42
       : product.id === 'alpha-studio-duo'
-        ? 2.20
-        : Math.max(1.35, scaledWidth * 1.65);
-  const plinthDepth = Math.max(1.05, scaledDepth * 1.75);
+        ? 2.28
+        : Math.max(1.42, scaledWidth * 1.68);
+  const plinthDepth = Math.max(1.10, scaledDepth * 1.78);
 
   useEffect(() => {
     const persp = camera as THREE.PerspectiveCamera;
-    const fovDeg = 32;
+    const fovDeg = 31;
     const fovRad = THREE.MathUtils.degToRad(fovDeg);
     const diagWidth = Math.hypot(scaledWidth, scaledDepth);
-    const distForH = (scaledHeight * 1.72) / (2 * Math.tan(fovRad * 0.5));
-    const distForW = (diagWidth * 1.52) / (2 * Math.tan(fovRad * 0.5) * 1.28);
-    const dist = Math.max(1.85, distForH, distForW);
+    const distMult = product.studioFraming.cameraDistanceMultiplier;
+    const distForH = ((scaledHeight * 1.62) / (2 * Math.tan(fovRad * 0.5))) * distMult;
+    const distForW = ((diagWidth * 1.44) / (2 * Math.tan(fovRad * 0.5) * 1.28)) * distMult;
+    const dist = Math.max(1.72, distForH, distForW);
 
+    baseDistRef.current = dist;
     const lookY = scaledHeight * 0.48;
-    const camY = lookY + dist * 0.22;
+    lookYRef.current = lookY;
+    const camY = lookY + dist * (0.19 + product.studioFraming.cameraElevationOffset * 0.5);
 
     if (boothAngle === 'alternate') {
-      persp.position.set(dist * 0.52, camY, dist * 0.88);
+      persp.position.set(dist * 0.50, camY, dist * 0.88);
     } else if (boothAngle === 'primary') {
-      persp.position.set(-dist * 0.44, camY, dist * 0.92);
+      persp.position.set(-dist * 0.42, camY, dist * 0.92);
     } else {
-      persp.position.set(-dist * 0.42, camY, dist * 0.94);
+      persp.position.set(-dist * 0.38, camY, dist * 0.94);
     }
     persp.fov = fovDeg;
     persp.lookAt(0, lookY, 0);
     persp.updateProjectionMatrix();
+    currentZoom.current = 1;
     warmFrames.current = 0;
     if (typeof window !== 'undefined') {
       (window as unknown as { __ALPHA2_BOOTH_READY__?: boolean }).__ALPHA2_BOOTH_READY__ = false;
     }
-  }, [camera, boothAngle, scaledWidth, scaledHeight, scaledDepth, product.id]);
+  }, [
+    camera,
+    boothAngle,
+    scaledWidth,
+    scaledHeight,
+    scaledDepth,
+    product.id,
+    product.studioFraming,
+  ]);
 
   useFrame((state, delta) => {
     const damp = 1 - Math.exp(-delta * 8.5);
     const basePoseYaw =
       boothAngle === 'alternate'
-        ? -0.52
+        ? -0.50
         : boothAngle === 'primary'
-          ? 0.24
-          : 0.22;
+          ? product.studioFraming.baseYaw
+          : product.studioFraming.baseYaw;
 
-    const subtleIdle =
-      !boothAngle && !detectReducedMotion()
-        ? Math.sin(state.clock.elapsedTime * 0.45) * 0.035
-        : 0;
+    const t = state.clock.elapsedTime;
+    const motionMode = product.studioFraming.idleMotion;
+    let idleYaw = 0;
+    let idlePitch = 0;
+
+    if (!boothAngle && !detectReducedMotion()) {
+      if (motionMode === 'horizon-sweep') {
+        idleYaw = Math.sin(t * 0.38) * 0.095;
+      } else if (motionMode === 'top-tilt') {
+        idleYaw = Math.sin(t * 0.46) * 0.065;
+        idlePitch = Math.cos(t * 0.36) * 0.025;
+      } else if (motionMode === 'portal-turn') {
+        idleYaw = Math.sin(t * 0.42) * 0.075;
+      } else {
+        idleYaw = Math.sin(t * 0.44) * 0.06;
+      }
+    }
 
     currentYaw.current = THREE.MathUtils.lerp(
       currentYaw.current,
-      basePoseYaw + targetYaw + subtleIdle,
+      basePoseYaw + targetYaw + idleYaw,
       boothAngle ? 1 : damp
     );
     currentPitch.current = THREE.MathUtils.lerp(
       currentPitch.current,
-      (product.id === 'alpha-iso-dock' ? 0.16 : 0) + targetPitch,
+      product.studioFraming.basePitch + targetPitch + idlePitch,
       boothAngle ? 1 : damp
     );
 
     if (actorRef.current) {
+      const tiltClearance =
+        Math.abs(Math.sin(currentPitch.current)) * (scaledDepth * 0.55);
+      actorRef.current.position.y = tiltClearance;
       actorRef.current.rotation.set(currentPitch.current, currentYaw.current, 0);
+    }
+
+    if (!boothAngle) {
+      currentZoom.current = THREE.MathUtils.lerp(currentZoom.current, zoomFactor, damp);
+      const persp = camera as THREE.PerspectiveCamera;
+      const dist = baseDistRef.current / currentZoom.current;
+      const lookY = lookYRef.current;
+      const camY = lookY + dist * (0.19 + product.studioFraming.cameraElevationOffset * 0.5);
+      persp.position.set(-dist * 0.38, camY, dist * 0.94);
+      persp.lookAt(0, lookY, 0);
     }
 
     if (boothAngle) {
@@ -191,7 +245,7 @@ function StudioProductWorld({
         try {
           gl.compile(scene, camera);
         } catch {
-          // Ignore
+          // Ignore shader pre-compile error
         }
       }
       if (warmFrames.current >= 6 && typeof window !== 'undefined') {
@@ -205,45 +259,52 @@ function StudioProductWorld({
 
   return (
     <>
-      <color attach="background" args={['#141312']} />
-      <fog attach="fog" args={['#141312', 4.8, 10.5]} />
+      <color attach="background" args={['#151E2E']} />
+      <fog attach="fog" args={['#151E2E', 6.2, 13.5]} />
 
-      <Environment files="/hdri/studio_small_09_1k.hdr" environmentIntensity={0.86} />
+      <Environment files="/hdri/studio_small_09_1k.hdr" environmentIntensity={1.08} />
 
-      <hemisphereLight args={['#DFD9CE', '#2A2521', 0.58]} />
+      <hemisphereLight args={['#E9EDF5', '#283347', 0.96]} />
       <directionalLight
-        position={[-2.6, 3.6, 2.4]}
-        color="#FAF5EC"
-        intensity={3.05}
+        position={[-2.6, 3.8, 2.6]}
+        color="#F4F7FC"
+        intensity={3.35}
         castShadow
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
         shadow-bias={-0.0003}
       />
       <spotLight
-        position={[2.4, 2.6, -1.6]}
-        color={product.orbitRimHex || '#E8C99B'}
-        intensity={3.1}
-        angle={0.75}
+        position={[2.5, 2.8, -1.8]}
+        color={product.orbitRimHex || '#26C6DA'}
+        intensity={3.45}
+        angle={0.78}
         penumbra={0.9}
-        decay={1.4}
+        decay={1.3}
       />
-      <pointLight position={[1.8, 1.2, 2.2]} color="#E8CFA8" intensity={1.35} distance={6.5} />
+      <pointLight position={[1.9, 1.4, 2.4]} color="#DCE5F5" intensity={1.65} distance={7.5} />
 
-      <mesh position={[0, 1.4, -2.2]} receiveShadow>
-        <planeGeometry args={[9, 6]} />
-        <meshStandardMaterial color="#1E1C1A" roughness={0.86} metalness={0.04} />
+      {/* Sculptural Soft-Graphite studio backdrop plane */}
+      <mesh position={[0, 1.4, -2.35]} receiveShadow>
+        <planeGeometry args={[10, 6.5]} />
+        <meshStandardMaterial color="#1F293D" roughness={0.78} metalness={0.08} />
       </mesh>
 
+      {/* Contrast-paired architectural exhibition plinth */}
       <group position={[0, 0, 0]}>
-        <mesh position={[0, -0.055, 0]} receiveShadow castShadow material={plinthMaterials.stone}>
+        <mesh
+          position={[0, -0.055, 0]}
+          receiveShadow
+          castShadow
+          material={useDarkDeck ? plinthMaterials.graphiteDeck : plinthMaterials.frostDeck}
+        >
           <boxGeometry args={[plinthWidth, 0.11, plinthDepth]} />
         </mesh>
-        <mesh position={[0, -0.118, 0]} material={plinthMaterials.bronze}>
-          <boxGeometry args={[plinthWidth * 0.96, 0.014, plinthDepth * 0.96]} />
+        <mesh position={[0, -0.118, 0]} material={plinthMaterials.titaniumTrim}>
+          <boxGeometry args={[plinthWidth * 0.97, 0.014, plinthDepth * 0.97]} />
         </mesh>
-        <mesh position={[0, -0.52, 0]} receiveShadow material={plinthMaterials.walnut}>
-          <boxGeometry args={[plinthWidth * 0.88, 0.78, plinthDepth * 0.88]} />
+        <mesh position={[0, -0.52, 0]} receiveShadow material={plinthMaterials.pedestalBase}>
+          <boxGeometry args={[plinthWidth * 0.90, 0.78, plinthDepth * 0.90]} />
         </mesh>
 
         <mesh
@@ -309,23 +370,33 @@ export function StudioProductStage({
 }: StudioProductStageProps) {
   const [yawOffset, setYawOffset] = useState(0);
   const [pitchOffset, setPitchOffset] = useState(0);
-  const [hasRotated, setHasRotated] = useState(false);
+  const [zoomFactor, setZoomFactor] = useState(1);
+  const [hasInteracted, setHasInteracted] = useState(false);
 
   const dragRef = useRef({ active: false, pointerId: -1, lastX: 0, lastY: 0 });
 
   useEffect(() => {
     setYawOffset(0);
     setPitchOffset(0);
-    setHasRotated(false);
+    setZoomFactor(1);
+    setHasInteracted(false);
   }, [product.id]);
 
   return (
     <div
       data-testid="studio-3d-stage"
-      className={`relative overflow-hidden bg-[#141312] select-none ${
+      className={`relative overflow-hidden bg-[#151E2E] select-none ${
         boothAngle ? '' : 'cursor-grab active:cursor-grabbing'
       } ${className}`}
       style={{ touchAction: boothAngle ? 'auto' : 'none' }}
+      onWheel={(e) => {
+        if (boothAngle) return;
+        e.preventDefault();
+        setHasInteracted(true);
+        setZoomFactor((prev) =>
+          Math.max(0.80, Math.min(1.34, prev - e.deltaY * 0.0006))
+        );
+      }}
       onPointerDown={(e) => {
         if (boothAngle) return;
         dragRef.current = {
@@ -343,7 +414,7 @@ export function StudioProductStage({
         dragRef.current.lastX = e.clientX;
         dragRef.current.lastY = e.clientY;
         if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
-          setHasRotated(true);
+          setHasInteracted(true);
           setYawOffset((prev) => prev + dx * 0.0085);
           setPitchOffset((prev) => Math.max(-0.24, Math.min(0.32, prev + dy * 0.0055)));
         }
@@ -357,12 +428,12 @@ export function StudioProductStage({
       <Canvas
         dpr={boothAngle ? 1.5 : quality.dpr}
         shadows
-        camera={{ position: [-1.05, 0.85, 2.42], fov: 31, near: 0.05, far: 20 }}
+        camera={{ position: [-1.05, 0.85, 2.38], fov: 31, near: 0.05, far: 22 }}
         gl={{
           antialias: true,
           preserveDrawingBuffer: Boolean(boothAngle),
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.12,
+          toneMappingExposure: 1.18,
         }}
       >
         <Suspense fallback={null}>
@@ -372,27 +443,59 @@ export function StudioProductStage({
             boothAngle={boothAngle}
             targetYaw={yawOffset}
             targetPitch={pitchOffset}
+            zoomFactor={zoomFactor}
           />
         </Suspense>
       </Canvas>
 
       {!boothAngle && (
-        <div className="pointer-events-none absolute inset-x-6 bottom-5 flex items-center justify-between text-[11.5px] tracking-[0.18em] uppercase text-[#BFB6A8]/85">
-          <span>Drag to inspect 360°</span>
-          {hasRotated && (
+        <div className="pointer-events-none absolute inset-x-5 bottom-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="rounded-full border border-[#E9EDF5]/14 bg-[#111827]/78 px-3.5 py-1.5 font-mono-tech text-[11px] text-[#AEB8CA] backdrop-blur-md">
+            Drag 360° · Scroll to zoom
+          </div>
+
+          <div className="pointer-events-auto flex items-center gap-1.5">
             <button
               type="button"
+              aria-label="Zoom out"
               onClick={(e) => {
                 e.stopPropagation();
-                setYawOffset(0);
-                setPitchOffset(0);
-                setHasRotated(false);
+                setHasInteracted(true);
+                setZoomFactor((z) => Math.max(0.80, Number((z - 0.12).toFixed(2))));
               }}
-              className="pointer-events-auto text-[#D6BC96] underline underline-offset-4"
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E9EDF5]/16 bg-[#111827]/82 text-[#E9EDF5] transition-colors hover:border-[#26C6DA] hover:text-[#26C6DA]"
             >
-              Reset angle
+              <Minus className="h-3.5 w-3.5" />
             </button>
-          )}
+            <button
+              type="button"
+              aria-label="Zoom in"
+              onClick={(e) => {
+                e.stopPropagation();
+                setHasInteracted(true);
+                setZoomFactor((z) => Math.min(1.34, Number((z + 0.12).toFixed(2))));
+              }}
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E9EDF5]/16 bg-[#111827]/82 text-[#E9EDF5] transition-colors hover:border-[#26C6DA] hover:text-[#26C6DA]"
+            >
+              <Plus className="h-3.5 w-3.5" />
+            </button>
+            {hasInteracted && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setYawOffset(0);
+                  setPitchOffset(0);
+                  setZoomFactor(1);
+                  setHasInteracted(false);
+                }}
+                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#26C6DA]/50 bg-[#111827]/88 px-3 font-mono-tech text-[11px] text-[#26C6DA] transition-colors hover:bg-[#26C6DA]/14"
+              >
+                <RotateCcw className="h-3 w-3" />
+                <span>Reset</span>
+              </button>
+            )}
+          </div>
         </div>
       )}
     </div>

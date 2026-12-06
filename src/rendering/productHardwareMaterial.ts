@@ -17,190 +17,177 @@ export interface BuiltHardwareRig {
 }
 
 /**
- * ALPHA 2.0 — Marshall / JBL / Klipsch / Sonos Authentic Speaker Material Pipeline:
- * - `chassisMat`: Pebbled Tolex leatherette vinyl (`Monolith 01`, `Pulse Go`, `Iso-Dock`),
- *                 rugged matte stage polymer (`Titan 800`, `Nomad Pro`), or satin architectural shell (`Arc`, `Terra Sub`)
- * - `secondaryMat`: Oiled Smoked Walnut cabinet veneer / tactile silicone handle grip accent
- * - `fretGrilleMat`: Salt-and-pepper woven amplifier fret cloth (`Monolith 01`, `Nomad Pro`)
- * - `perfGrilleMat`: Micro-perforated hexagonal acoustic steel mesh (`Arc Cinema Bar`, `Titan 800`, `Pulse Go`)
- * - `trimMat`: Cold-rolled Brushed Marshall Brass / Champagne-Gold (`#CCA662`) for control plates, knobs, piping & badges
- * - `spunCopperMat`: Ribbed spun-copper / cerametallic woofer cone (`Reference Duo`, `Titan 800`, `Nomad Pro` radiators)
+ * ALPHA 2.0 — Future-Facing Engineered Audio Hardware Material Pipeline:
+ * - `chassisMat`: Satin Anodized Aluminum, Honed Ceramic Matte Frost, or Precision Colored Industrial Enamel
+ * - `secondaryMat`: Soft Graphite (#30394B) / Muted Silver (#AEB8CA) / Ion Cyan (#26C6DA) secondary structural shells & grips
+ * - `fretGrilleMat`: Technical Soft-Graphite & Silver acoustic weave (`Monolith 01`, `Nomad Pro`)
+ * - `perfGrilleMat`: CNC Micro-perforated satin anodized alloy mesh (`Arc Cinema Bar`, `Titan 800`, `Pulse Go`)
+ * - `trimMat`: CNC-Brushed Titanium & Muted Silver (`#DCE3F0` / `#AEB8CA`) for control decks, rotary dials, bezels & badges
+ * - `spunCopperMat`: Brushed Titanium-Silver Cerametallic Alloy woofer cone & passive radiator (`#CFD8E8`)
+ * - `slitMat` / `contactPinMat`: Selective Ion Cyan (`#26C6DA`), Electric Blue (`#4263FF`), and Acid Lime (`#C9EF69`) indicators
  */
 export function buildManufacturedProductScene(
   sourceScene: THREE.Group,
   productId: string,
   textures: RoomTextureSet
 ): BuiltHardwareRig {
-  const isTolexCabinet =
-    productId === 'alpha-monolith-01' ||
-    productId === 'alpha-pulse-mini' ||
-    productId === 'alpha-iso-dock';
-  const isSmoothSubOrBar =
-    productId === 'alpha-terra-sub' || productId === 'alpha-arc-atmos';
-  const isWoodMonitor = productId === 'alpha-studio-duo';
   const isWovenPortable = productId === 'alpha-nomad-pro';
+  const isCeramicOrEnamel =
+    productId === 'alpha-arc-atmos' ||
+    productId === 'alpha-terra-sub' ||
+    productId === 'alpha-iso-dock';
 
-  // 1. Primary Speaker Enclosure (Pebbled Tolex vs Wood Veneer vs Ballistic Mesh vs Satin Shell)
+  // 1. Primary Engineered Enclosure (Satin Anodized Aluminum / Ceramic Matte / Industrial Enamel)
   const chassis = new THREE.MeshPhysicalMaterial({
-    color: '#1C1B1A',
-    map: isWoodMonitor ? textures.walnutColor : undefined,
-    normalMap: isWoodMonitor
-      ? textures.walnutNormal
-      : isWovenPortable
-        ? textures.fretGrilleNormal
-        : isTolexCabinet
-          ? textures.tolexNormal
-          : textures.anodizedMicroNormal,
-    roughnessMap: isWoodMonitor
-      ? textures.walnutRoughness
-      : isTolexCabinet || isWovenPortable
-        ? undefined
-        : textures.anodizedRoughness,
+    color: '#1B2436',
+    normalMap: isWovenPortable ? textures.fretGrilleNormal : textures.anodizedMicroNormal,
+    roughnessMap: isWovenPortable ? undefined : textures.anodizedRoughness,
     normalScale: new THREE.Vector2(
-      isWovenPortable ? 0.56 : isTolexCabinet ? 0.34 : isWoodMonitor ? 0.22 : 0.06,
-      isWovenPortable ? 0.56 : isTolexCabinet ? 0.34 : isWoodMonitor ? 0.22 : 0.06
+      isWovenPortable ? 0.36 : 0.05,
+      isWovenPortable ? 0.36 : 0.05
     ),
-    roughness: isWovenPortable ? 0.80 : isTolexCabinet ? 0.68 : isSmoothSubOrBar ? 0.32 : 0.46,
-    metalness: isWovenPortable || isTolexCabinet || isWoodMonitor ? 0.05 : 0.16,
-    clearcoat: productId === 'alpha-terra-sub' ? 0.28 : isWoodMonitor ? 0.12 : 0.06,
-    clearcoatRoughness: 0.32,
-    envMapIntensity: isWovenPortable ? 0.42 : isTolexCabinet ? 0.58 : 0.82,
+    roughness: isWovenPortable ? 0.56 : isCeramicOrEnamel ? 0.28 : 0.32,
+    metalness: isWovenPortable ? 0.18 : 0.42,
+    clearcoat: productId === 'alpha-terra-sub' ? 0.32 : 0.16,
+    clearcoatRoughness: 0.24,
+    envMapIntensity: 1.08,
   });
 
-  // 2. Oiled Walnut Studio Cabinet Veneer / Tactile Grip Accent
+  // 2. Secondary Architectural Shell / Precision Polymer Grip Accent
   const secondary = new THREE.MeshPhysicalMaterial({
-    color: '#6E4C36',
-    map: productId === 'alpha-nomad-pro' ? undefined : textures.walnutColor,
+    color: '#30394B',
     normalMap:
-      productId === 'alpha-nomad-pro' ? textures.tolexNormal : textures.walnutNormal,
+      productId === 'alpha-nomad-pro'
+        ? textures.tolexNormal
+        : textures.anodizedMicroNormal,
     roughnessMap:
-      productId === 'alpha-nomad-pro' ? undefined : textures.walnutRoughness,
-    normalScale: new THREE.Vector2(0.24, 0.24),
-    roughness: productId === 'alpha-nomad-pro' ? 0.64 : 0.44,
-    metalness: 0.06,
-    clearcoat: 0.10,
-    clearcoatRoughness: 0.38,
+      productId === 'alpha-nomad-pro' ? undefined : textures.anodizedRoughness,
+    normalScale: new THREE.Vector2(0.08, 0.08),
+    roughness: productId === 'alpha-nomad-pro' ? 0.50 : 0.36,
+    metalness: productId === 'alpha-nomad-pro' ? 0.14 : 0.34,
+    clearcoat: 0.12,
+    clearcoatRoughness: 0.28,
+    envMapIntensity: 0.94,
+  });
+
+  // 3. Deep-Space Matte Anodized Acoustic Baffle, Waveguide Throat & Amplifier Backplate
+  const baffle = new THREE.MeshPhysicalMaterial({
+    color: '#141C2B',
+    normalMap: textures.anodizedMicroNormal,
+    roughnessMap: textures.anodizedRoughness,
+    normalScale: new THREE.Vector2(0.05, 0.05),
+    roughness: 0.54,
+    metalness: 0.28,
+    clearcoat: 0.06,
     envMapIntensity: 0.68,
   });
 
-  // 3. Matte-Black Acoustic Baffle, Horn Throat & Rear Amplifier Plate
-  const baffle = new THREE.MeshPhysicalMaterial({
-    color: '#151413',
-    normalMap: textures.anodizedMicroNormal,
-    roughnessMap: textures.anodizedRoughness,
-    normalScale: new THREE.Vector2(0.06, 0.06),
-    roughness: 0.68,
-    metalness: 0.18,
-    clearcoat: 0.04,
-    envMapIntensity: 0.44,
-  });
-
-  // 4. Cold-Rolled Brushed Marshall Brass / Champagne-Gold Hardware (Control Decks, Knurled Knobs, Piping, Badges)
+  // 4. CNC-Brushed Titanium & Muted Silver Hardware (Control Decks, Knobs, Bezels, Waveguide Rings)
   const trim = new THREE.MeshPhysicalMaterial({
-    color: '#CFA968',
+    color: '#DCE3F0',
     normalMap: textures.brushedAlloyNormal,
     roughnessMap: textures.brushedAlloyRoughness,
-    normalScale: new THREE.Vector2(0.11, 0.11),
-    roughness: 0.25,
-    metalness: 0.91,
-    clearcoat: 0.10,
-    clearcoatRoughness: 0.24,
-    envMapIntensity: 1.18,
+    normalScale: new THREE.Vector2(0.09, 0.09),
+    roughness: 0.22,
+    metalness: 0.88,
+    clearcoat: 0.12,
+    clearcoatRoughness: 0.20,
+    envMapIntensity: 1.28,
   });
 
-  // 5. Salt-and-Pepper Woven Amplifier Fret Grille Cloth (Marshall / JBL Ballistic Mesh)
+  // 5. Technical Soft-Graphite & Silver Acoustic Weave (Monolith 01 / Nomad Pro)
   const fretGrilleMat = new THREE.MeshPhysicalMaterial({
-    color: '#B8B0A2',
+    color: '#8D9AB2',
     map: textures.fretGrilleColor,
     normalMap: textures.fretGrilleNormal,
-    normalScale: new THREE.Vector2(0.62, 0.62),
-    roughness: 0.86,
-    metalness: 0.06,
-    sheen: 0.34,
-    sheenRoughness: 0.80,
-    sheenColor: new THREE.Color('#D8CEBE'),
-    envMapIntensity: 0.38,
+    normalScale: new THREE.Vector2(0.48, 0.48),
+    roughness: 0.72,
+    metalness: 0.14,
+    sheen: 0.28,
+    sheenRoughness: 0.72,
+    sheenColor: new THREE.Color('#DCE3F0'),
+    envMapIntensity: 0.56,
   });
 
-  // 6. Micro-Perforated Acoustic Steel Speaker Grille (Arc Cinema Bar / PartyBox Titan 800 / Emberton Pulse Go)
+  // 6. CNC Micro-Perforated Satin Anodized Acoustic Mesh (Arc Cinema Bar / Titan 800 / Pulse Go)
   const perfGrilleMat = new THREE.MeshPhysicalMaterial({
-    color: '#484643',
+    color: '#6C7A94',
     map: textures.perfGrilleColor,
     normalMap: textures.perfGrilleNormal,
-    normalScale: new THREE.Vector2(0.58, 0.58),
-    roughness: 0.46,
-    metalness: 0.68,
-    envMapIntensity: 0.76,
-  });
-
-  // 7. Spun-Copper / Cerametallic Ribbed Woofer Cone & Passive Radiator Disc
-  const spunCopperMat = new THREE.MeshPhysicalMaterial({
-    color: '#C88954',
-    normalMap: textures.driverConeNormal,
-    roughnessMap: textures.driverConeRoughness,
-    normalScale: new THREE.Vector2(0.24, 0.24),
-    roughness: 0.28,
-    metalness: 0.88,
-    clearcoat: 0.10,
-    envMapIntensity: 1.12,
-    side: THREE.DoubleSide,
-  });
-
-  // 8. Pressed Carbon-Pulp Acoustic Woofer Cone
-  const coneMat = new THREE.MeshPhysicalMaterial({
-    color: '#1E1D1C',
-    normalMap: textures.driverConeNormal,
-    roughnessMap: textures.driverConeRoughness,
-    normalScale: new THREE.Vector2(0.22, 0.22),
-    roughness: 0.54,
-    metalness: 0.18,
-    envMapIntensity: 0.52,
-    side: THREE.DoubleSide,
-  });
-
-  // 9. Molded Silicone Bumper Caps, Elastomer Surrounds & Non-Slip Feet
-  const rubberMat = new THREE.MeshStandardMaterial({
-    color: '#161514',
-    normalMap: textures.anodizedMicroNormal,
-    normalScale: new THREE.Vector2(0.08, 0.08),
-    roughness: 0.86,
-    metalness: 0.03,
-    envMapIntensity: 0.24,
-  });
-
-  // 10. Brushed Forged Gunmetal / Aluminum Structural Handle & Bolts
-  const forgedMetalMat = new THREE.MeshStandardMaterial({
-    color: '#7A756E',
-    normalMap: textures.brushedAlloyNormal,
-    roughnessMap: textures.brushedAlloyRoughness,
-    normalScale: new THREE.Vector2(0.10, 0.10),
-    roughness: 0.30,
-    metalness: 0.88,
+    normalScale: new THREE.Vector2(0.48, 0.48),
+    roughness: 0.38,
+    metalness: 0.74,
     envMapIntensity: 0.96,
   });
 
-  // 11. Gold-Plated Pogo Contacts
-  const contactPinMat = new THREE.MeshPhysicalMaterial({
-    color: '#E5C16C',
-    normalMap: textures.brushedAlloyNormal,
-    roughness: 0.20,
-    metalness: 0.95,
-    envMapIntensity: 1.2,
+  // 7. Brushed Titanium-Silver Cerametallic Ribbed Woofer Cone & Passive Radiator Disc
+  const cerametallicConeMat = new THREE.MeshPhysicalMaterial({
+    color: '#CFD8E8',
+    normalMap: textures.driverConeNormal,
+    roughnessMap: textures.driverConeRoughness,
+    normalScale: new THREE.Vector2(0.22, 0.22),
+    roughness: 0.24,
+    metalness: 0.86,
+    clearcoat: 0.12,
+    envMapIntensity: 1.24,
+    side: THREE.DoubleSide,
   });
 
-  // 12. Warm Amber Power Jewel / PartyBox Figure-8 Light-Guide Ring / Battery LEDs
-  const slitMat = new THREE.MeshStandardMaterial({
-    color: '#FBE3B8',
-    emissive: '#EEAD52',
-    emissiveIntensity: 0.95,
+  // 8. Woven Carbon-Graphite Acoustic Driver Cone
+  const coneMat = new THREE.MeshPhysicalMaterial({
+    color: '#1E2738',
+    normalMap: textures.driverConeNormal,
+    roughnessMap: textures.driverConeRoughness,
+    normalScale: new THREE.Vector2(0.20, 0.20),
+    roughness: 0.46,
+    metalness: 0.26,
+    envMapIntensity: 0.72,
+    side: THREE.DoubleSide,
+  });
+
+  // 9. Precision Molded Soft-Graphite Elastomer Surrounds, Bumpers & Isolation Pads
+  const rubberMat = new THREE.MeshStandardMaterial({
+    color: '#20293A',
+    normalMap: textures.anodizedMicroNormal,
+    normalScale: new THREE.Vector2(0.06, 0.06),
+    roughness: 0.78,
+    metalness: 0.06,
+    envMapIntensity: 0.36,
+  });
+
+  // 10. Bead-Blasted Titanium Structural Handle & Precision Fasteners
+  const forgedMetalMat = new THREE.MeshStandardMaterial({
+    color: '#AEB8CA',
+    normalMap: textures.brushedAlloyNormal,
+    roughnessMap: textures.brushedAlloyRoughness,
+    normalScale: new THREE.Vector2(0.08, 0.08),
     roughness: 0.26,
+    metalness: 0.88,
+    envMapIntensity: 1.15,
+  });
+
+  // 11. Selective Acid Lime / Satin Titanium Precision Pogo Contacts
+  const contactPinMat = new THREE.MeshPhysicalMaterial({
+    color: productId === 'alpha-iso-dock' ? '#C9EF69' : '#DCE3F0',
+    normalMap: textures.brushedAlloyNormal,
+    roughness: 0.20,
+    metalness: productId === 'alpha-iso-dock' ? 0.52 : 0.92,
+    envMapIntensity: 1.24,
+  });
+
+  // 12. Controlled Optical Status Indicator (Ion Cyan / Electric Blue / Acid Lime — never excessive neon)
+  const slitMat = new THREE.MeshStandardMaterial({
+    color: '#B8F2FA',
+    emissive: '#26C6DA',
+    emissiveIntensity: 1.05,
+    roughness: 0.22,
     metalness: 0.0,
   });
 
   const extraMats: THREE.Material[] = [
     fretGrilleMat,
     perfGrilleMat,
-    spunCopperMat,
+    cerametallicConeMat,
     coneMat,
     rubberMat,
     forgedMetalMat,
@@ -228,7 +215,7 @@ export function buildManufacturedProductScene(
       return perfGrilleMat;
     }
     if (tag.includes('spun_copper')) {
-      return spunCopperMat;
+      return cerametallicConeMat;
     }
     if (tag.includes('forged_metal') || tag.includes('bolt_hex')) {
       return forgedMetalMat;
@@ -315,32 +302,22 @@ export function applyProductFinishToMaterials(
   productId: string
 ): void {
   const swatch = FINISH_SWATCHES[finishId] ?? FINISH_SWATCHES.obsidian;
-  const isTolexCabinet =
-    productId === 'alpha-monolith-01' ||
-    productId === 'alpha-pulse-mini' ||
-    productId === 'alpha-iso-dock';
-  const isWoodMonitor = productId === 'alpha-studio-duo';
   const isWovenPortable = productId === 'alpha-nomad-pro';
 
-  if (isWoodMonitor && finishId === 'violet') {
-    // Rich Oiled Walnut Heritage Monitor finish (multiplied against walnutColor map)
-    rig.chassisMat.color.set('#B68A66');
-    rig.chassisMat.roughness = 0.44;
-    rig.chassisMat.metalness = 0.05;
-  } else if (isWovenPortable) {
-    rig.chassisMat.color.set(swatch.chassisHex);
-    rig.chassisMat.roughness = 0.80;
-    rig.chassisMat.metalness = 0.05;
-  } else {
-    rig.chassisMat.color.set(swatch.chassisHex);
-    rig.chassisMat.roughness = isTolexCabinet ? 0.68 : swatch.roughness;
-    rig.chassisMat.metalness = isTolexCabinet ? 0.05 : swatch.metalness;
-  }
+  rig.chassisMat.color.set(swatch.chassisHex);
+  rig.chassisMat.roughness = isWovenPortable
+    ? Math.max(0.46, swatch.roughness)
+    : swatch.roughness;
+  rig.chassisMat.metalness = isWovenPortable
+    ? Math.min(0.28, swatch.metalness)
+    : swatch.metalness;
   rig.chassisMat.clearcoat =
-    productId === 'alpha-terra-sub' ? 0.28 : isTolexCabinet ? 0.06 : swatch.clearcoat;
+    productId === 'alpha-terra-sub' ? Math.max(0.28, swatch.clearcoat) : swatch.clearcoat;
 
   rig.secondaryMat.color.set(
-    productId === 'alpha-nomad-pro' ? '#B85A3A' : swatch.secondaryHex
+    productId === 'alpha-nomad-pro' && finishId === 'cyan'
+      ? '#30394B'
+      : swatch.secondaryHex
   );
   rig.baffleMat.color.set(swatch.baffleHex);
   rig.trimMat.color.set(swatch.trimHex);

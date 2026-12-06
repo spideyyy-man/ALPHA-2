@@ -113,8 +113,8 @@ export function App() {
   if (route.page === 'studio-booth') {
     const boothProduct = PRODUCT_MAP[route.productId] ?? CATALOG_PRODUCTS[0];
     return (
-      <div className="fixed inset-0 bg-[#141312]">
-        <Suspense fallback={<div className="fixed inset-0 bg-[#141312]" />}>
+      <div className="fixed inset-0 bg-[#151E2E]">
+        <Suspense fallback={<div className="fixed inset-0 bg-[#151E2E]" />}>
           <StudioProductStage
             product={boothProduct}
             finish={boothProduct.defaultFinish}
@@ -135,7 +135,7 @@ export function App() {
         : 'home';
 
   return (
-    <div className="relative min-h-screen bg-[#141312] text-[#F4EFE6]">
+    <div className="relative min-h-screen bg-[#111827] text-[#E9EDF5]">
       <HeaderBar
         activePage={activeHeaderPage}
         timeline={timeline}
@@ -190,7 +190,7 @@ export function App() {
         />
       ) : (
         <>
-          <Suspense fallback={<div className="fixed inset-0 bg-[#141312]" aria-hidden="true" />}>
+          <Suspense fallback={<div className="fixed inset-0 bg-[#111827]" aria-hidden="true" />}>
             <ListeningRoomCanvas
               quality={quality}
               selectedFinishes={selectedFinishes}

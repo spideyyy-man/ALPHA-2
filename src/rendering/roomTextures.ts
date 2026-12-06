@@ -102,15 +102,15 @@ function createAnodizedMaps(): {
     for (let x = 0; x < size; x++) {
       const i = (y * size + x) * 4;
       const macro = valueNoise2D(x * 0.12, y * 0.12) - 0.5;
-      const nx = (rand() - 0.5) * 18 + macro * 10;
-      const ny = (rand() - 0.5) * 18 - macro * 10;
+      const nx = (rand() - 0.5) * 14 + macro * 8;
+      const ny = (rand() - 0.5) * 14 - macro * 8;
 
       normData[i] = Math.max(0, Math.min(255, Math.round(128 + nx)));
       normData[i + 1] = Math.max(0, Math.min(255, Math.round(128 + ny)));
-      normData[i + 2] = 252;
+      normData[i + 2] = 253;
       normData[i + 3] = 255;
 
-      const rv = Math.max(88, Math.min(126, Math.round(105 + macro * 22 + (rand() - 0.5) * 10)));
+      const rv = Math.max(82, Math.min(122, Math.round(100 + macro * 18 + (rand() - 0.5) * 8)));
       roughData[i] = rv;
       roughData[i + 1] = rv;
       roughData[i + 2] = rv;
@@ -143,17 +143,17 @@ function createBrushedAlloyMaps(): {
 
   for (let y = 0; y < size; y++) {
     const brushLine =
-      Math.sin(y * 1.8) * 11 + Math.cos(y * 4.3) * 6 + (hash2D(0, y) - 0.5) * 14;
-    const lineRough = Math.round(76 + (hash2D(3, y) - 0.5) * 24);
+      Math.sin(y * 1.8) * 10 + Math.cos(y * 4.3) * 5 + (hash2D(0, y) - 0.5) * 12;
+    const lineRough = Math.round(72 + (hash2D(3, y) - 0.5) * 20);
     for (let x = 0; x < size; x++) {
       const i = (y * size + x) * 4;
-      const streak = (valueNoise2D(x * 0.04, y * 0.85) - 0.5) * 10;
-      normData[i] = Math.round(128 + streak * 0.25);
+      const streak = (valueNoise2D(x * 0.04, y * 0.85) - 0.5) * 8;
+      normData[i] = Math.round(128 + streak * 0.22);
       normData[i + 1] = Math.max(0, Math.min(255, Math.round(128 + brushLine + streak)));
-      normData[i + 2] = 251;
+      normData[i + 2] = 252;
       normData[i + 3] = 255;
 
-      const rv = Math.max(60, Math.min(104, Math.round(lineRough + streak * 0.6)));
+      const rv = Math.max(56, Math.min(98, Math.round(lineRough + streak * 0.5)));
       roughData[i] = rv;
       roughData[i + 1] = rv;
       roughData[i + 2] = rv;
@@ -191,15 +191,15 @@ function createDriverConeMaps(): {
       const dy = (y - half) / half;
       const r = Math.sqrt(dx * dx + dy * dy) + 0.0001;
       const concentricRib = Math.sin(r * 52) * 13;
-      const microWeave = Math.sin(x * 1.5) * Math.cos(y * 1.5) * 6;
+      const microWeave = Math.sin(x * 1.5) * Math.cos(y * 1.5) * 5;
 
       const i = (y * size + x) * 4;
       normData[i] = Math.max(0, Math.min(255, Math.round(128 + (dx / r) * concentricRib + microWeave)));
       normData[i + 1] = Math.max(0, Math.min(255, Math.round(128 + (dy / r) * concentricRib - microWeave)));
-      normData[i + 2] = 249;
+      normData[i + 2] = 250;
       normData[i + 3] = 255;
 
-      const rv = Math.max(128, Math.min(176, Math.round(150 + microWeave * 2.2)));
+      const rv = Math.max(120, Math.min(168, Math.round(142 + microWeave * 2.0)));
       roughData[i] = rv;
       roughData[i + 1] = rv;
       roughData[i + 2] = rv;
@@ -220,7 +220,7 @@ function createDriverConeMaps(): {
   return { normal, roughness };
 }
 
-function createSmokedWalnutRoughnessMap(): THREE.CanvasTexture {
+function createLinearArchitecturalRoughnessMap(): THREE.CanvasTexture {
   const w = 512;
   const h = 512;
   const c = document.createElement('canvas');
@@ -228,24 +228,16 @@ function createSmokedWalnutRoughnessMap(): THREE.CanvasTexture {
   c.height = h;
   const ctx = c.getContext('2d')!;
 
-  ctx.fillStyle = '#727272';
+  ctx.fillStyle = '#6E6E6E';
   ctx.fillRect(0, 0, w, h);
 
-  for (let i = 0; i < 220; i++) {
-    const y = (i / 220) * h;
-    const pore = i % 3 === 0;
-    ctx.strokeStyle = pore ? 'rgba(148,148,148,0.24)' : 'rgba(92,92,92,0.20)';
-    ctx.lineWidth = pore ? 1.0 : 2.0;
+  for (let i = 0; i < 180; i++) {
+    const y = (i / 180) * h;
+    ctx.strokeStyle = i % 2 === 0 ? 'rgba(132,132,132,0.16)' : 'rgba(90,90,90,0.14)';
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.moveTo(0, y);
-    ctx.bezierCurveTo(
-      w * 0.33,
-      y + Math.sin(i * 0.7) * 5,
-      w * 0.66,
-      y - Math.cos(i * 0.5) * 5,
-      w,
-      y + Math.sin(i * 0.3) * 3
-    );
+    ctx.lineTo(w, y);
     ctx.stroke();
   }
 
@@ -258,10 +250,10 @@ function createSmokedWalnutRoughnessMap(): THREE.CanvasTexture {
 }
 
 /**
- * Wide-Plank Dinesen Smoked Oak Architectural Timber Flooring (Norm Architects Reference).
- * Grounded muted smoked-umber oak — warm, calm, organic, never orange and never cold grey.
+ * Precision Honed Soft-Graphite Architectural Floor Slabs (#262F42 .. #30394B).
+ * Clean futuristic gallery stone flooring with subtle expansion reveals — zero brown wood tones.
  */
-function createDarkSmokedOakPlankTextures(): {
+function createArchitecturalSlateFloorTextures(): {
   color: THREE.CanvasTexture;
   bump: THREE.CanvasTexture;
   roughness: THREE.CanvasTexture;
@@ -284,80 +276,72 @@ function createDarkSmokedOakPlankTextures(): {
   roughCanvas.height = h;
   const rctx = roughCanvas.getContext('2d')!;
 
-  ctx.fillStyle = '#181411';
+  ctx.fillStyle = '#141B29';
   ctx.fillRect(0, 0, w, h);
   bctx.fillStyle = '#808080';
   bctx.fillRect(0, 0, w, h);
-  rctx.fillStyle = '#929292';
+  rctx.fillStyle = '#888888';
   rctx.fillRect(0, 0, w, h);
 
-  const plankRows = 6;
-  const plankH = h / plankRows;
+  const slabRows = 4;
+  const slabH = h / slabRows;
 
-  for (let r = 0; r < plankRows; r++) {
-    const y = r * plankH;
-    const jointX = ((r * 353 + 190) % (w - 280)) + 140;
+  for (let r = 0; r < slabRows; r++) {
+    const y = r * slabH;
+    const jointX = ((r * 384 + 256) % (w - 320)) + 160;
     const segments: [number, number, number][] = [
-      [0, jointX - 2, ((r * 23) % 9) - 4],
-      [jointX + 2, w - jointX - 2, ((r * 41 + 5) % 9) - 4],
+      [0, jointX - 2, ((r * 19) % 7) - 3],
+      [jointX + 2, w - jointX - 2, ((r * 37 + 3) % 7) - 3],
     ];
 
     for (const [sx, sw, toneShift] of segments) {
-      // Muted Scandinavian Smoked Oak (#44362C .. #524236)
-      const baseR = 74 + toneShift * 2;
-      const baseG = 59 + Math.round(toneShift * 1.6);
-      const baseB = 47 + Math.round(toneShift * 1.2);
+      // Soft Graphite gallery stone (#283144 .. #323C50)
+      const baseR = 44 + toneShift * 2;
+      const baseG = 53 + Math.round(toneShift * 2.2);
+      const baseB = 71 + Math.round(toneShift * 2.5);
 
-      const grad = ctx.createLinearGradient(sx, y, sx + sw, y + plankH);
-      grad.addColorStop(0, `rgb(${baseR + 3}, ${baseG + 2}, ${baseB + 2})`);
+      const grad = ctx.createLinearGradient(sx, y, sx + sw, y + slabH);
+      grad.addColorStop(0, `rgb(${baseR + 3}, ${baseG + 3}, ${baseB + 4})`);
       grad.addColorStop(0.5, `rgb(${baseR}, ${baseG}, ${baseB})`);
-      grad.addColorStop(1, `rgb(${baseR - 3}, ${baseG - 2}, ${baseB - 2})`);
+      grad.addColorStop(1, `rgb(${baseR - 2}, ${baseG - 2}, ${baseB - 3})`);
       ctx.fillStyle = grad;
-      ctx.fillRect(sx, y, sw, plankH - 2);
+      ctx.fillRect(sx, y, sw, slabH - 2);
 
-      const roughVal = 132 + toneShift * 3;
+      const roughVal = 118 + toneShift * 3;
       rctx.fillStyle = `rgb(${roughVal}, ${roughVal}, ${roughVal})`;
-      rctx.fillRect(sx, y, sw, plankH - 2);
+      rctx.fillRect(sx, y, sw, slabH - 2);
 
-      for (let g = 0; g < 52; g++) {
-        const gy = y + 3 + ((g * 19 + r * 13) % (plankH - 6));
-        const waveAmp = 1.4 + (g % 5) * 0.8;
-        const isDarkPore = g % 3 !== 0;
-        ctx.strokeStyle = isDarkPore
-          ? `rgba(26, 20, 16, ${0.09 + (g % 4) * 0.02})`
-          : `rgba(108, 92, 78, ${0.055 + (g % 3) * 0.015})`;
-        ctx.lineWidth = isDarkPore ? 1.0 : 1.5;
+      // Subtle brushed mineral micro-grain
+      for (let g = 0; g < 36; g++) {
+        const gy = y + 4 + ((g * 23 + r * 17) % (slabH - 8));
+        ctx.strokeStyle =
+          g % 2 === 0 ? 'rgba(174, 184, 202, 0.035)' : 'rgba(17, 24, 39, 0.06)';
+        ctx.lineWidth = 1.0;
         ctx.beginPath();
         ctx.moveTo(sx, gy);
-        ctx.bezierCurveTo(
-          sx + sw * 0.33,
-          gy + waveAmp,
-          sx + sw * 0.66,
-          gy - waveAmp,
-          sx + sw,
-          gy + waveAmp * 0.35
-        );
+        ctx.lineTo(sx + sw, gy + (g % 3 - 1) * 1.2);
         ctx.stroke();
 
-        bctx.fillStyle = isDarkPore ? 'rgba(104,104,104,0.28)' : 'rgba(148,148,148,0.20)';
+        bctx.fillStyle = 'rgba(136,136,136,0.16)';
         bctx.fillRect(sx, gy, sw, 1);
       }
     }
 
-    ctx.fillStyle = '#14110e';
-    ctx.fillRect(0, y + plankH - 2, w, 2);
-    ctx.fillRect(jointX - 1.5, y, 2.2, plankH);
+    // Crisp architectural shadow reveal joint
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(0, y + slabH - 2, w, 2);
+    ctx.fillRect(jointX - 1.5, y, 2.2, slabH);
 
-    bctx.fillStyle = '#2e2e2e';
-    bctx.fillRect(0, y + plankH - 2, w, 2);
-    bctx.fillRect(jointX - 1.5, y, 2.2, plankH);
+    bctx.fillStyle = '#303030';
+    bctx.fillRect(0, y + slabH - 2, w, 2);
+    bctx.fillRect(jointX - 1.5, y, 2.2, slabH);
   }
 
   const configure = (c: HTMLCanvasElement, isColor: boolean) => {
     const t = new THREE.CanvasTexture(c);
     t.wrapS = THREE.RepeatWrapping;
     t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(3.0, 3.0);
+    t.repeat.set(2.6, 2.6);
     t.anisotropy = 8;
     t.colorSpace = isColor ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     return t;
@@ -371,10 +355,10 @@ function createDarkSmokedOakPlankTextures(): {
 }
 
 /**
- * Hand-Loomed Raw Oatmeal & Warm Cashmere Wool Rug (#B8AEA0).
- * Anchors the Oatmeal Bouclé sofa and dark basalt coffee table with calm organic tactility.
+ * Technical Frost-Silver Acoustic Bouclé Rug (#DCE3F0 / #E9EDF5).
+ * Creates bright architectural breathing room under the seating capsule and Terra Sub.
  */
-function createHandLoomedWoolRugTextures(): {
+function createTechnicalFrostRugTextures(): {
   color: THREE.CanvasTexture;
   bump: THREE.CanvasTexture;
 } {
@@ -402,19 +386,19 @@ function createHandLoomedWoolRugTextures(): {
       const tuft = hash2D(x, y);
 
       const edgeDist = Math.min(x, y, size - 1 - x, size - 1 - y) / size;
-      const inBorder = edgeDist < 0.028 ? 0.84 : edgeDist < 0.033 ? 1.05 : 1.0;
+      const inBorder = edgeDist < 0.024 ? 0.80 : edgeDist < 0.030 ? 0.94 : 1.0;
 
       const lum =
-        (156 + (cloud - 0.5) * 18 + (weftSlub - 0.5) * 10 + (warpSlub - 0.5) * 6 + (tuft - 0.5) * 8) *
+        (216 + (cloud - 0.5) * 14 + (weftSlub - 0.5) * 8 + (warpSlub - 0.5) * 5 + (tuft - 0.5) * 6) *
         inBorder;
 
       const idx = (y * size + x) * 4;
-      d[idx] = Math.max(60, Math.min(220, Math.round(lum * 1.04)));
-      d[idx + 1] = Math.max(56, Math.min(212, Math.round(lum * 0.99)));
-      d[idx + 2] = Math.max(50, Math.min(198, Math.round(lum * 0.91)));
+      d[idx] = Math.max(120, Math.min(242, Math.round(lum * 0.96)));
+      d[idx + 1] = Math.max(128, Math.min(245, Math.round(lum * 0.985)));
+      d[idx + 2] = Math.max(142, Math.min(252, Math.round(lum * 1.03)));
       d[idx + 3] = 255;
 
-      const bv = Math.max(88, Math.min(172, Math.round(128 + (weftSlub - 0.5) * 32 + (tuft - 0.5) * 24)));
+      const bv = Math.max(92, Math.min(168, Math.round(128 + (weftSlub - 0.5) * 28 + (tuft - 0.5) * 20)));
       bd[idx] = bv;
       bd[idx + 1] = bv;
       bd[idx + 2] = bv;
@@ -437,9 +421,9 @@ function createHandLoomedWoolRugTextures(): {
 }
 
 /**
- * Honed Warm Architectural Limestone / Roman Travertine (#D4CCC0).
+ * Honed Ceramic Frost Architectural Composite (#E2E7F2 / #E9EDF5).
  */
-function createWarmDarkTravertineTexture(): THREE.CanvasTexture {
+function createCeramicFrostStoneTexture(): THREE.CanvasTexture {
   const w = 512;
   const h = 512;
   const canvas = document.createElement('canvas');
@@ -451,13 +435,13 @@ function createWarmDarkTravertineTexture(): THREE.CanvasTexture {
   const d = img.data;
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
-      const strata = fbm2D(x * 0.007, y * 0.028 + Math.sin(x * 0.012) * 0.35, 4);
+      const strata = fbm2D(x * 0.008, y * 0.024 + Math.sin(x * 0.01) * 0.25, 4);
       const grain = hash2D(x, y);
-      const v = 204 + (strata - 0.5) * 24 + (grain - 0.5) * 6;
+      const v = 226 + (strata - 0.5) * 16 + (grain - 0.5) * 5;
       const i = (y * w + x) * 4;
-      d[i] = Math.max(150, Math.min(242, Math.round(v * 1.03)));
-      d[i + 1] = Math.max(145, Math.min(236, Math.round(v * 0.99)));
-      d[i + 2] = Math.max(136, Math.min(224, Math.round(v * 0.92)));
+      d[i] = Math.max(196, Math.min(246, Math.round(v * 0.975)));
+      d[i + 1] = Math.max(202, Math.min(249, Math.round(v * 0.992)));
+      d[i + 2] = Math.max(212, Math.min(254, Math.round(v * 1.022)));
       d[i + 3] = 255;
     }
   }
@@ -473,9 +457,9 @@ function createWarmDarkTravertineTexture(): THREE.CanvasTexture {
 }
 
 /**
- * Honed Dark Basalt / Pietra Grey Architectural Stone (#262422) w/ Warm Calcite Veins.
+ * Honed Soft-Graphite Architectural Stone (#2B3446 / #30394B) w/ Muted-Silver Quartz Veins.
  */
-function createPietraMarbleTexture(): THREE.CanvasTexture {
+function createSoftGraphiteStoneTexture(): THREE.CanvasTexture {
   const size = 512;
   const canvas = document.createElement('canvas');
   canvas.width = size;
@@ -487,11 +471,11 @@ function createPietraMarbleTexture(): THREE.CanvasTexture {
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const cloud = fbm2D(x * 0.01, y * 0.01, 4);
-      const v = 38 + (cloud - 0.5) * 14 + (hash2D(x, y) - 0.5) * 4;
+      const v = 46 + (cloud - 0.5) * 12 + (hash2D(x, y) - 0.5) * 4;
       const i = (y * size + x) * 4;
-      d[i] = Math.round(v * 1.03);
-      d[i + 1] = Math.round(v * 1.00);
-      d[i + 2] = Math.round(v * 0.96);
+      d[i] = Math.round(v * 0.88);
+      d[i + 1] = Math.round(v * 1.02);
+      d[i + 2] = Math.round(v * 1.28);
       d[i + 3] = 255;
     }
   }
@@ -502,19 +486,19 @@ function createPietraMarbleTexture(): THREE.CanvasTexture {
     seed = (seed * 16807) % 2147483647;
     return (seed - 1) / 2147483646;
   };
-  for (let v = 0; v < 9; v++) {
+  for (let v = 0; v < 7; v++) {
     ctx.strokeStyle =
-      v % 3 === 0 ? 'rgba(198, 186, 170, 0.075)' : 'rgba(130, 122, 112, 0.05)';
-    ctx.lineWidth = v % 4 === 0 ? 1.1 : 0.65;
+      v % 3 === 0 ? 'rgba(174, 184, 202, 0.08)' : 'rgba(110, 124, 148, 0.05)';
+    ctx.lineWidth = v % 4 === 0 ? 1.0 : 0.6;
     ctx.beginPath();
     let x = rand() * size;
     let y = 0;
     ctx.moveTo(x, y);
-    const steps = 22;
+    const steps = 20;
     for (let s = 1; s <= steps; s++) {
-      const nextX = x + (rand() - 0.48) * 20;
+      const nextX = x + (rand() - 0.48) * 18;
       const nextY = (s / steps) * size;
-      const midX = (x + nextX) * 0.5 + (rand() - 0.5) * 6;
+      const midX = (x + nextX) * 0.5 + (rand() - 0.5) * 5;
       const midY = (y + nextY) * 0.5;
       ctx.quadraticCurveTo(x, midY, midX, nextY);
       x = nextX;
@@ -533,7 +517,7 @@ function createPietraMarbleTexture(): THREE.CanvasTexture {
 }
 
 /**
- * Hand-Troweled Limewash / Tadelakt Architectural Plaster.
+ * Architectural Matte Mineral Coating (Cool-Neutral Frost or Deep Space).
  */
 function createMineralPlasterTexture(
   baseRgb: [number, number, number],
@@ -551,11 +535,11 @@ function createMineralPlasterTexture(
     for (let x = 0; x < size; x++) {
       const m = fbm2D(x * 0.022, y * 0.022, 3) - 0.5;
       const micro = hash2D(x, y) - 0.5;
-      const shift = m * variance + micro * 3.0;
+      const shift = m * variance + micro * 2.5;
       const i = (y * size + x) * 4;
-      d[i] = Math.max(10, Math.min(242, Math.round(baseRgb[0] + shift * 1.02)));
-      d[i + 1] = Math.max(10, Math.min(240, Math.round(baseRgb[1] + shift * 0.98)));
-      d[i + 2] = Math.max(10, Math.min(236, Math.round(baseRgb[2] + shift * 0.93)));
+      d[i] = Math.max(12, Math.min(248, Math.round(baseRgb[0] + shift * 0.96)));
+      d[i + 1] = Math.max(14, Math.min(250, Math.round(baseRgb[1] + shift * 0.99)));
+      d[i + 2] = Math.max(18, Math.min(254, Math.round(baseRgb[2] + shift * 1.03)));
       d[i + 3] = 255;
     }
   }
@@ -570,7 +554,7 @@ function createMineralPlasterTexture(
 }
 
 /**
- * Woven Kvadrat-Grade Charcoal-Taupe Acoustic Felt Backing.
+ * Woven Kvadrat-Grade Soft-Graphite Acoustic Felt Backing (#20283A).
  */
 function createAcousticTextileTexture(): THREE.CanvasTexture {
   const size = 256;
@@ -583,12 +567,12 @@ function createAcousticTextileTexture(): THREE.CanvasTexture {
 
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      const twill = ((x + y) % 3 === 0 ? 4 : -2) + (hash2D(x, y) - 0.5) * 7;
-      const cloud = (valueNoise2D(x * 0.08, y * 0.08) - 0.5) * 7;
+      const twill = ((x + y) % 3 === 0 ? 4 : -2) + (hash2D(x, y) - 0.5) * 6;
+      const cloud = (valueNoise2D(x * 0.08, y * 0.08) - 0.5) * 6;
       const i = (y * size + x) * 4;
-      d[i] = Math.max(18, Math.round(38 + twill + cloud));
-      d[i + 1] = Math.max(17, Math.round(35 + twill + cloud));
-      d[i + 2] = Math.max(15, Math.round(32 + twill + cloud));
+      d[i] = Math.max(16, Math.round(30 + twill + cloud));
+      d[i + 1] = Math.max(20, Math.round(38 + twill + cloud));
+      d[i + 2] = Math.max(28, Math.round(52 + twill + cloud));
       d[i + 3] = 255;
     }
   }
@@ -603,7 +587,7 @@ function createAcousticTextileTexture(): THREE.CanvasTexture {
 }
 
 /**
- * Calm Nordic Golden-Hour Courtyard Daylight Outside West Glazing.
+ * Crisp High-Altitude Architectural Daylight Outside Glazing (#DCE4F2 -> #EEF2FA).
  */
 function createArchitecturalDaylightTexture(): THREE.CanvasTexture {
   const w = 1024;
@@ -614,25 +598,25 @@ function createArchitecturalDaylightTexture(): THREE.CanvasTexture {
   const ctx = canvas.getContext('2d')!;
 
   const sky = ctx.createLinearGradient(0, 0, 0, h * 0.70);
-  sky.addColorStop(0.0, '#788084');
-  sky.addColorStop(0.46, '#a8a59d');
-  sky.addColorStop(0.82, '#d2c8b8');
-  sky.addColorStop(1.0, '#e8dcc8');
+  sky.addColorStop(0.0, '#96A6C4');
+  sky.addColorStop(0.45, '#BCC9E0');
+  sky.addColorStop(0.82, '#DCE4F2');
+  sky.addColorStop(1.0, '#EEF2FA');
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, w, h);
 
-  ctx.fillStyle = '#2b2d29';
+  ctx.fillStyle = '#2A3447';
   ctx.beginPath();
-  ctx.moveTo(0, h * 0.66);
-  ctx.bezierCurveTo(w * 0.28, h * 0.60, w * 0.64, h * 0.67, w, h * 0.61);
+  ctx.moveTo(0, h * 0.67);
+  ctx.bezierCurveTo(w * 0.28, h * 0.63, w * 0.64, h * 0.68, w, h * 0.64);
   ctx.lineTo(w, h);
   ctx.lineTo(0, h);
   ctx.closePath();
   ctx.fill();
 
   const wall = ctx.createLinearGradient(0, h * 0.72, 0, h);
-  wall.addColorStop(0, '#36322d');
-  wall.addColorStop(1, '#1d1b18');
+  wall.addColorStop(0, '#30394B');
+  wall.addColorStop(1, '#182132');
   ctx.fillStyle = wall;
   ctx.fillRect(0, h * 0.72, w, h * 0.28);
 
@@ -642,8 +626,8 @@ function createArchitecturalDaylightTexture(): THREE.CanvasTexture {
 }
 
 /**
- * Recessed Architectural Glass Art Study — Serene Sugimoto / Warm Dusk Horizon.
- * Calm, museum-grade tonal horizon with a whisper of warm champagne light — zero sci-fi neon waves!
+ * Recessed Architectural Dichroic Light-Plane Study — James Turrell / Future Gallery Datum.
+ * Controlled Deep Space & Soft Graphite field with a subtle Electric Blue / Ion Cyan optical horizon.
  */
 function createAmbientGlassArtTexture(): THREE.CanvasTexture {
   const w = 1024;
@@ -653,26 +637,26 @@ function createAmbientGlassArtTexture(): THREE.CanvasTexture {
   canvas.height = h;
   const ctx = canvas.getContext('2d')!;
 
-  const sky = ctx.createLinearGradient(0, 0, 0, h * 0.56);
-  sky.addColorStop(0.0, '#141312');
-  sky.addColorStop(0.55, '#25211d');
-  sky.addColorStop(0.88, '#4e4134');
-  sky.addColorStop(1.0, '#78634d');
-  ctx.fillStyle = sky;
+  const upper = ctx.createLinearGradient(0, 0, 0, h * 0.56);
+  upper.addColorStop(0.0, '#111827');
+  upper.addColorStop(0.54, '#1B253B');
+  upper.addColorStop(0.88, '#2C3F68');
+  upper.addColorStop(1.0, '#4263FF');
+  ctx.fillStyle = upper;
   ctx.fillRect(0, 0, w, h * 0.56);
 
-  const sea = ctx.createLinearGradient(0, h * 0.56, 0, h);
-  sea.addColorStop(0.0, '#44392e');
-  sea.addColorStop(0.28, '#221e1b');
-  sea.addColorStop(1.0, '#121110');
-  ctx.fillStyle = sea;
+  const lower = ctx.createLinearGradient(0, h * 0.56, 0, h);
+  lower.addColorStop(0.0, '#2E4674');
+  lower.addColorStop(0.32, '#1D283D');
+  lower.addColorStop(1.0, '#111827');
+  ctx.fillStyle = lower;
   ctx.fillRect(0, h * 0.56, w, h * 0.44);
 
-  // Subtle single warm-alabaster horizon filament
-  const glow = ctx.createRadialGradient(w * 0.5, h * 0.56, 8, w * 0.5, h * 0.56, w * 0.44);
-  glow.addColorStop(0.0, 'rgba(232, 206, 170, 0.28)');
-  glow.addColorStop(0.6, 'rgba(180, 148, 112, 0.08)');
-  glow.addColorStop(1.0, 'rgba(20, 19, 18, 0.0)');
+  // Subtle single Ion Cyan / Frost optical horizon datum
+  const glow = ctx.createRadialGradient(w * 0.5, h * 0.56, 8, w * 0.5, h * 0.56, w * 0.45);
+  glow.addColorStop(0.0, 'rgba(233, 237, 245, 0.34)');
+  glow.addColorStop(0.45, 'rgba(38, 198, 218, 0.14)');
+  glow.addColorStop(1.0, 'rgba(17, 24, 39, 0.0)');
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, w, h);
 
@@ -696,10 +680,10 @@ function createContactShadowTexture(): THREE.CanvasTexture {
     size * 0.5,
     size * 0.5
   );
-  g.addColorStop(0.0, 'rgba(8, 7, 6, 0.85)');
-  g.addColorStop(0.42, 'rgba(8, 7, 6, 0.48)');
-  g.addColorStop(0.76, 'rgba(8, 7, 6, 0.14)');
-  g.addColorStop(1.0, 'rgba(8, 7, 6, 0.0)');
+  g.addColorStop(0.0, 'rgba(11, 16, 27, 0.78)');
+  g.addColorStop(0.42, 'rgba(11, 16, 27, 0.42)');
+  g.addColorStop(0.76, 'rgba(11, 16, 27, 0.12)');
+  g.addColorStop(1.0, 'rgba(11, 16, 27, 0.0)');
 
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, size, size);
@@ -708,9 +692,9 @@ function createContactShadowTexture(): THREE.CanvasTexture {
 }
 
 /**
- * Authentic Pebbled Tolex Vinyl / Leatherette Normal Map (Marshall / JBL Authentics Cabinet Wrap).
+ * Fine Micro-Beaded Matte Polymer Normal Map (Precision Engineered Elastomer / Polymer Grip).
  */
-function createPebbledTolexNormalMap(): THREE.CanvasTexture {
+function createMicroPolymerNormalMap(): THREE.CanvasTexture {
   const size = 256;
   const canvas = document.createElement('canvas');
   canvas.width = size;
@@ -722,12 +706,9 @@ function createPebbledTolexNormalMap(): THREE.CanvasTexture {
   const hField = new Float32Array(size * size);
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      // Multi-scale pebble grain
-      const p1 = valueNoise2D(x * 0.34, y * 0.34);
-      const p2 = valueNoise2D(x * 0.72 + 17.3, y * 0.72 + 9.1);
-      const p3 = hash2D(x, y) * 0.14;
-      const cell = Math.sin(p1 * Math.PI) * 0.65 + p2 * 0.25 + p3;
-      hField[y * size + x] = cell;
+      const p1 = valueNoise2D(x * 0.45, y * 0.45);
+      const p2 = hash2D(x, y) * 0.18;
+      hField[y * size + x] = p1 * 0.5 + p2;
     }
   }
 
@@ -737,8 +718,8 @@ function createPebbledTolexNormalMap(): THREE.CanvasTexture {
     for (let x = 0; x < size; x++) {
       const xp = (x + 1) % size;
       const xm = (x - 1 + size) % size;
-      const dx = (hField[y * size + xp] - hField[y * size + xm]) * 2.2;
-      const dy = (hField[yp * size + x] - hField[ym * size + x]) * 2.2;
+      const dx = (hField[y * size + xp] - hMapAt(hField, size, xm, y)) * 1.3;
+      const dy = (hField[yp * size + x] - hMapAt(hField, size, x, ym)) * 1.3;
       const len = Math.hypot(dx, dy, 1.0);
       const i = (y * size + x) * 4;
       d[i] = Math.round(((-dx / len) * 0.5 + 0.5) * 255);
@@ -752,15 +733,19 @@ function createPebbledTolexNormalMap(): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(9, 9);
+  tex.repeat.set(12, 12);
   tex.anisotropy = 8;
   return tex;
 }
 
+function hMapAt(arr: Float32Array, size: number, x: number, y: number): number {
+  return arr[y * size + x];
+}
+
 /**
- * Salt-and-Pepper Woven Amplifier Fret Grille Cloth (Marshall Woburn / Stanmore / Middleton Reference).
+ * Technical Soft-Graphite & Muted-Silver Acoustic Weave (Monolith 01 & Nomad Pro).
  */
-function createMarshallFretGrilleTextures(): {
+function createTechnicalAcousticWeaveTextures(): {
   color: THREE.CanvasTexture;
   normal: THREE.CanvasTexture;
 } {
@@ -795,14 +780,17 @@ function createMarshallFretGrilleTextures(): {
       const height = Math.max(topThread, botThread);
       hMap[y * size + x] = height;
 
-      // Salt-and-pepper alternating dark charcoal & warm metallic-linen yarn strands
-      const isPepperYarn = overH ? gy % 3 === 0 : gx % 3 === 0;
-      const baseTone = isPepperYarn ? 76 : 24;
-      const lum = Math.max(8, Math.min(138, Math.round(baseTone * (0.35 + 0.78 * height) + (hash2D(x, y) - 0.5) * 6)));
+      // Cool-neutral Soft Graphite & Muted Silver technical acoustic yarn
+      const isSilverYarn = overH ? gy % 3 === 0 : gx % 3 === 0;
+      const baseTone = isSilverYarn ? 92 : 34;
+      const lum = Math.max(
+        14,
+        Math.min(156, Math.round(baseTone * (0.38 + 0.76 * height) + (hash2D(x, y) - 0.5) * 5))
+      );
       const i = (y * size + x) * 4;
-      cImg.data[i] = Math.min(255, Math.round(lum * 1.04));
-      cImg.data[i + 1] = lum;
-      cImg.data[i + 2] = Math.round(lum * 0.94);
+      cImg.data[i] = Math.round(lum * 0.90);
+      cImg.data[i + 1] = Math.round(lum * 0.98);
+      cImg.data[i + 2] = Math.min(255, Math.round(lum * 1.14));
       cImg.data[i + 3] = 255;
     }
   }
@@ -813,8 +801,8 @@ function createMarshallFretGrilleTextures(): {
     for (let x = 0; x < size; x++) {
       const xp = (x + 1) % size;
       const xm = (x - 1 + size) % size;
-      const dx = (hMap[y * size + xp] - hMap[y * size + xm]) * 2.8;
-      const dy = (hMap[yp * size + x] - hMap[ym * size + x]) * 2.8;
+      const dx = (hMap[y * size + xp] - hMap[y * size + xm]) * 2.4;
+      const dy = (hMap[yp * size + x] - hMap[ym * size + x]) * 2.4;
       const len = Math.hypot(dx, dy, 1.0);
       const i = (y * size + x) * 4;
       nImg.data[i] = Math.round(((-dx / len) * 0.5 + 0.5) * 255);
@@ -830,21 +818,21 @@ function createMarshallFretGrilleTextures(): {
   const color = new THREE.CanvasTexture(cCanv);
   color.wrapS = THREE.RepeatWrapping;
   color.wrapT = THREE.RepeatWrapping;
-  color.repeat.set(11, 11);
+  color.repeat.set(12, 12);
   color.colorSpace = THREE.SRGBColorSpace;
   color.anisotropy = 8;
 
   const normal = new THREE.CanvasTexture(nCanv);
   normal.wrapS = THREE.RepeatWrapping;
   normal.wrapT = THREE.RepeatWrapping;
-  normal.repeat.set(11, 11);
+  normal.repeat.set(12, 12);
   normal.anisotropy = 8;
 
   return { color, normal };
 }
 
 /**
- * Hexagonal-Staggered Micro-Perforated Speaker Metal Grille (JBL PartyBox / Bar / Sonos Arc / Emberton).
+ * Hexagonal-Staggered CNC Micro-Perforated Anodized Speaker Grille (Arc Cinema Bar / Titan 800 / Pulse Go).
  */
 function createMicroPerforatedGrilleTextures(): {
   color: THREE.CanvasTexture;
@@ -865,7 +853,7 @@ function createMicroPerforatedGrilleTextures(): {
 
   const cellW = 16;
   const cellH = 16;
-  const holeR = 5.2;
+  const holeR = 5.0;
   const hMap = new Float32Array(size * size);
 
   for (let y = 0; y < size; y++) {
@@ -881,11 +869,11 @@ function createMicroPerforatedGrilleTextures(): {
       const rim = Math.max(0, Math.min(1, (dist - holeR + 1.4) / 2.2));
       hMap[y * size + x] = rim;
 
-      const lum = inHole ? 12 : Math.round(62 + rim * 24 + (hash2D(x, y) - 0.5) * 4);
+      const lum = inHole ? 16 : Math.round(82 + rim * 28 + (hash2D(x, y) - 0.5) * 4);
       const i = (y * size + x) * 4;
-      cImg.data[i] = lum;
-      cImg.data[i + 1] = lum;
-      cImg.data[i + 2] = Math.round(lum * 1.02);
+      cImg.data[i] = Math.round(lum * 0.92);
+      cImg.data[i + 1] = Math.round(lum * 0.98);
+      cImg.data[i + 2] = Math.min(255, Math.round(lum * 1.10));
       cImg.data[i + 3] = 255;
     }
   }
@@ -896,8 +884,8 @@ function createMicroPerforatedGrilleTextures(): {
     for (let x = 0; x < size; x++) {
       const xp = (x + 1) % size;
       const xm = (x - 1 + size) % size;
-      const dx = (hMap[y * size + xp] - hMap[y * size + xm]) * 2.4;
-      const dy = (hMap[yp * size + x] - hMap[ym * size + x]) * 2.4;
+      const dx = (hMap[y * size + xp] - hMap[y * size + xm]) * 2.2;
+      const dy = (hMap[yp * size + x] - hMap[ym * size + x]) * 2.2;
       const len = Math.hypot(dx, dy, 1.0);
       const i = (y * size + x) * 4;
       nImg.data[i] = Math.round(((-dx / len) * 0.5 + 0.5) * 255);
@@ -936,23 +924,23 @@ let cachedProceduralMaps: ProceduralMapsCache | null = null;
 function getProceduralMapsSingleton(): ProceduralMapsCache {
   if (cachedProceduralMaps) return cachedProceduralMaps;
 
-  const oak = createDarkSmokedOakPlankTextures();
-  const rug = createHandLoomedWoolRugTextures();
+  const slateFloor = createArchitecturalSlateFloorTextures();
+  const rug = createTechnicalFrostRugTextures();
   const anodized = createAnodizedMaps();
   const brushed = createBrushedAlloyMaps();
   const cone = createDriverConeMaps();
-  const fret = createMarshallFretGrilleTextures();
+  const fret = createTechnicalAcousticWeaveTextures();
   const perf = createMicroPerforatedGrilleTextures();
 
   cachedProceduralMaps = {
-    walnutRoughness: createSmokedWalnutRoughnessMap(),
-    oakPlankColor: oak.color,
-    oakPlankBump: oak.bump,
-    oakPlankRoughness: oak.roughness,
-    travertineColor: createWarmDarkTravertineTexture(),
-    pietraMarbleColor: createPietraMarbleTexture(),
-    charcoalMineralColor: createMineralPlasterTexture([42, 39, 36], 10),
-    warmPlasterColor: createMineralPlasterTexture([172, 164, 152], 12),
+    walnutRoughness: createLinearArchitecturalRoughnessMap(),
+    oakPlankColor: slateFloor.color,
+    oakPlankBump: slateFloor.bump,
+    oakPlankRoughness: slateFloor.roughness,
+    travertineColor: createCeramicFrostStoneTexture(),
+    pietraMarbleColor: createSoftGraphiteStoneTexture(),
+    charcoalMineralColor: createMineralPlasterTexture([22, 30, 46], 8),
+    warmPlasterColor: createMineralPlasterTexture([226, 232, 242], 10),
     acousticTextileColor: createAcousticTextileTexture(),
     rugWeaveColor: rug.color,
     rugWeaveBump: rug.bump,
@@ -965,7 +953,7 @@ function getProceduralMapsSingleton(): ProceduralMapsCache {
     brushedAlloyRoughness: brushed.roughness,
     driverConeNormal: cone.normal,
     driverConeRoughness: cone.roughness,
-    tolexNormal: createPebbledTolexNormalMap(),
+    tolexNormal: createMicroPolymerNormalMap(),
     fretGrilleColor: fret.color,
     fretGrilleNormal: fret.normal,
     perfGrilleColor: perf.color,

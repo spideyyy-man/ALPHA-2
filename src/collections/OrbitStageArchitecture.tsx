@@ -14,7 +14,7 @@ import {
 import { detectReducedMotion } from '../rendering/quality';
 import { RoomTextureSet } from '../rendering/roomTextures';
 
-export const ORBIT_RADIUS = 6.35;
+export const ORBIT_RADIUS = 5.05;
 
 export function getOrbitStageAngle(index: number, total: number): number {
   return (index / Math.max(1, total)) * Math.PI * 2;
@@ -30,74 +30,90 @@ export function getOrbitStageWorldPos(
 }
 
 /**
- * Central Sculptural Architectural Focal Anchor at [0, 0, 0].
- * Crafted from Honed Dark Basalt, Honed Warm Limestone, Oiled Smoked Walnut monolith blades,
- * Brushed Champagne-Titanium radial joints, and a Warm Alabaster acoustic light core.
+ * Central Sculptural Architectural Focal Anchor & High-Contrast Circular Exhibition Floor.
+ * - Ceramic Frost concentric gallery ring at r = ORBIT_RADIUS makes circular spatial organization
+ *   unmistakable within 2 seconds.
+ * - Low-profile central datum (2.28m) never occludes products across the gallery ring.
  */
 export function CentralArchitecturalAnchor({
   textures,
   activeAccentHex,
+  stageCount = 8,
 }: {
   textures: RoomTextureSet;
   activeAccentHex: string;
+  stageCount?: number;
 }) {
   const coreRef = useRef<THREE.Mesh>(null);
   const coreMatRef = useRef<THREE.MeshPhysicalMaterial>(null);
   const targetColor = useMemo(() => new THREE.Color(activeAccentHex), [activeAccentHex]);
 
   const mats = useMemo(() => {
-    const obsidianBase = new THREE.MeshStandardMaterial({
-      color: '#262422',
+    const graphiteStone = new THREE.MeshStandardMaterial({
+      color: '#252F42',
       map: textures.pietraMarbleColor,
       normalMap: textures.stoneNormal,
-      normalScale: new THREE.Vector2(0.18, 0.18),
-      roughness: 0.54,
-      metalness: 0.06,
-      envMapIntensity: 0.58,
+      normalScale: new THREE.Vector2(0.12, 0.12),
+      roughness: 0.48,
+      metalness: 0.10,
+      envMapIntensity: 0.72,
     });
 
     const frostSlab = new THREE.MeshStandardMaterial({
-      color: '#D2CABE',
+      color: '#E9EDF5',
       map: textures.travertineColor,
       normalMap: textures.stoneNormal,
-      normalScale: new THREE.Vector2(0.16, 0.16),
-      roughness: 0.54,
-      metalness: 0.04,
-      envMapIntensity: 0.56,
+      normalScale: new THREE.Vector2(0.10, 0.10),
+      roughness: 0.44,
+      metalness: 0.05,
+      envMapIntensity: 0.80,
+    });
+
+    const frostTrackRing = new THREE.MeshStandardMaterial({
+      color: '#D8E0EE',
+      map: textures.travertineColor,
+      roughness: 0.50,
+      metalness: 0.06,
+      envMapIntensity: 0.72,
     });
 
     const titaniumFin = new THREE.MeshStandardMaterial({
-      color: '#A8967E',
+      color: '#DCE3F0',
       normalMap: textures.brushedAlloyNormal,
       roughnessMap: textures.brushedAlloyRoughness,
-      roughness: 0.28,
-      metalness: 0.86,
-      envMapIntensity: 0.90,
+      roughness: 0.24,
+      metalness: 0.88,
+      envMapIntensity: 1.15,
     });
 
-    const walnutPillar = new THREE.MeshStandardMaterial({
-      color: '#765139',
-      map: textures.walnutColor,
-      normalMap: textures.walnutNormal,
-      roughnessMap: textures.walnutRoughness,
-      normalScale: new THREE.Vector2(0.18, 0.18),
-      roughness: 0.44,
-      metalness: 0.04,
-      envMapIntensity: 0.56,
+    const structuralGraphite = new THREE.MeshStandardMaterial({
+      color: '#30394B',
+      normalMap: textures.anodizedMicroNormal,
+      normalScale: new THREE.Vector2(0.06, 0.06),
+      roughness: 0.40,
+      metalness: 0.30,
+      envMapIntensity: 0.82,
     });
 
     const rotundaFloor = new THREE.MeshStandardMaterial({
-      color: '#8C7560',
+      color: '#283246',
       map: textures.oakPlankColor,
       bumpMap: textures.oakPlankBump,
-      bumpScale: 0.008,
+      bumpScale: 0.005,
       roughnessMap: textures.oakPlankRoughness,
-      roughness: 0.56,
-      metalness: 0.03,
-      envMapIntensity: 0.38,
+      roughness: 0.50,
+      metalness: 0.08,
+      envMapIntensity: 0.62,
     });
 
-    return { obsidianBase, frostSlab, titaniumFin, walnutPillar, rotundaFloor };
+    return {
+      graphiteStone,
+      frostSlab,
+      frostTrackRing,
+      titaniumFin,
+      structuralGraphite,
+      rotundaFloor,
+    };
   }, [textures]);
 
   useEffect(() => {
@@ -112,93 +128,121 @@ export function CentralArchitecturalAnchor({
       coreMatRef.current.emissive.lerp(targetColor, 1 - Math.exp(-delta * 4.5));
     }
     if (coreRef.current && !detectReducedMotion()) {
-      coreRef.current.rotation.y = state.clock.elapsedTime * 0.22;
-      coreRef.current.position.y = 2.08 + Math.sin(state.clock.elapsedTime * 0.9) * 0.04;
+      coreRef.current.rotation.y = state.clock.elapsedTime * 0.24;
+      coreRef.current.position.y = 1.38 + Math.sin(state.clock.elapsedTime * 0.85) * 0.035;
     }
   });
 
+  const sectorIndices = useMemo(
+    () => Array.from({ length: stageCount }, (_, i) => i),
+    [stageCount]
+  );
+
   return (
     <group name="central-orbit-anchor">
-      {/* Wide-Plank Dinesen Smoked Oak Gallery Rotunda Floor */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.005, 0]} receiveShadow material={mats.rotundaFloor}>
-        <circleGeometry args={[18.5, 72]} />
+      {/* Honed Soft-Graphite Architectural Rotunda Floor */}
+      <mesh
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[0, -0.006, 0]}
+        receiveShadow
+        material={mats.rotundaFloor}
+      >
+        <circleGeometry args={[18.5, 84]} />
       </mesh>
 
-      {/* Architectural Radial Champagne-Titanium Joint Lines Connecting Center Datum to Stage Sectors */}
-      {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
-        const ang = (i / 8) * Math.PI * 2;
+      {/* High-Contrast Ceramic Frost Circular Exhibition Ring Under All Product Stages */}
+      <mesh
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[0, 0.001, 0]}
+        receiveShadow
+        material={mats.frostTrackRing}
+      >
+        <ringGeometry args={[3.95, 6.18, 96]} />
+      </mesh>
+
+      {/* Inner & Outer Precision Brushed Titanium Datum Rings */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.003, 0]} material={mats.titaniumFin}>
+        <ringGeometry args={[3.91, 3.95, 96]} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.003, 0]} material={mats.titaniumFin}>
+        <ringGeometry args={[6.18, 6.23, 96]} />
+      </mesh>
+
+      {/* Radial Brushed-Titanium Sector Lines Connecting Central Anchor to Every Product Stage */}
+      {sectorIndices.map((i) => {
+        const ang = (i / stageCount) * Math.PI * 2;
         return (
           <mesh
             key={i}
-            position={[Math.sin(ang) * 3.85, 0.002, Math.cos(ang) * 3.85]}
+            position={[Math.sin(ang) * 2.55, 0.003, Math.cos(ang) * 2.55]}
             rotation={[0, ang, 0]}
             material={mats.titaniumFin}
           >
-            <boxGeometry args={[0.014, 0.004, 4.3]} />
+            <boxGeometry args={[0.022, 0.005, 2.85]} />
           </mesh>
         );
       })}
 
-      {/* Central Stepped Basalt & Warm Limestone Anchor Plinth */}
-      <mesh position={[0, 0.09, 0]} receiveShadow castShadow material={mats.obsidianBase}>
-        <boxGeometry args={[2.35, 0.18, 2.35]} />
+      {/* Central Stepped Soft-Graphite & Ceramic-Frost Exhibition Datum */}
+      <mesh position={[0, 0.07, 0]} receiveShadow castShadow material={mats.graphiteStone}>
+        <cylinderGeometry args={[1.25, 1.34, 0.14, 48]} />
       </mesh>
-      <mesh position={[0, 0.22, 0]} receiveShadow castShadow material={mats.frostSlab}>
-        <boxGeometry args={[1.68, 0.08, 1.68]} />
+      <mesh position={[0, 0.18, 0]} receiveShadow castShadow material={mats.frostSlab}>
+        <cylinderGeometry args={[0.92, 0.96, 0.08, 48]} />
       </mesh>
 
-      {/* 4 Sculptural Vertical Oiled-Walnut Acoustic Monolith Blades Framing the Central Light Core */}
+      {/* 4 Sculptural Titanium & Soft-Graphite Acoustic Stanchions (Low-profile so rear stages stay clear) */}
       {[
-        [-0.44, -0.44, 0.25],
-        [0.44, -0.44, -0.25],
-        [-0.44, 0.44, -0.25],
-        [0.44, 0.44, 0.25],
+        [-0.38, -0.38, 0.25],
+        [0.38, -0.38, -0.25],
+        [-0.38, 0.38, -0.25],
+        [0.38, 0.38, 0.25],
       ].map(([px, pz, rot], idx) => (
         <mesh
           key={idx}
-          position={[px, 1.92, pz]}
+          position={[px, 1.22, pz]}
           rotation={[0, rot, 0]}
           castShadow
           receiveShadow
-          material={mats.walnutPillar}
+          material={mats.structuralGraphite}
         >
-          <boxGeometry args={[0.16, 3.32, 0.42]} />
+          <boxGeometry args={[0.11, 2.02, 0.28]} />
         </mesh>
       ))}
 
-      {/* Suspended Sculptural Warm Alabaster Polyhedral Light Core */}
-      <mesh ref={coreRef} position={[0, 2.08, 0]}>
-        <octahedronGeometry args={[0.38, 0]} />
+      {/* Suspended Sculptural Dichroic Frost / Ion-Cyan Core */}
+      <mesh ref={coreRef} position={[0, 1.38, 0]}>
+        <octahedronGeometry args={[0.32, 0]} />
         <meshPhysicalMaterial
           ref={coreMatRef}
-          color="#F4E8D4"
+          color="#E9EDF5"
           emissive={activeAccentHex}
-          emissiveIntensity={0.85}
-          roughness={0.34}
-          metalness={0.08}
-          clearcoat={0.45}
+          emissiveIntensity={0.95}
+          roughness={0.24}
+          metalness={0.12}
+          clearcoat={0.55}
         />
       </mesh>
 
-      {/* Upper Architectural Limestone Crown Cap */}
-      <mesh position={[0, 3.64, 0]} castShadow material={mats.frostSlab}>
-        <boxGeometry args={[1.54, 0.09, 1.54]} />
+      {/* Upper Ceramic-Frost Crown Ring */}
+      <mesh position={[0, 2.26, 0]} castShadow material={mats.frostSlab}>
+        <cylinderGeometry args={[0.84, 0.84, 0.06, 48]} />
       </mesh>
 
-      {/* Perimeter Architectural Columns Establishing Outer Spatial Depth (r = 10.6m) */}
+      {/* Outer Architectural Gallery Fins Establishing Spatial Perimeter (r = 11.8m) */}
       {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
         const ang = ((i + 0.5) / 8) * Math.PI * 2;
         return (
           <group
             key={i}
-            position={[Math.sin(ang) * 10.6, 0, Math.cos(ang) * 10.6]}
+            position={[Math.sin(ang) * 11.8, 0, Math.cos(ang) * 11.8]}
             rotation={[0, ang, 0]}
           >
-            <mesh position={[0, 2.2, 0]} material={mats.obsidianBase}>
-              <boxGeometry args={[0.52, 4.4, 0.16]} />
+            <mesh position={[0, 2.1, 0]} material={mats.structuralGraphite}>
+              <boxGeometry args={[0.58, 4.2, 0.14]} />
             </mesh>
-            <mesh position={[0, 2.2, -0.09]} material={mats.titaniumFin}>
-              <boxGeometry args={[0.024, 4.2, 0.03]} />
+            <mesh position={[0, 2.1, -0.08]} material={mats.frostSlab}>
+              <boxGeometry args={[0.08, 3.9, 0.03]} />
             </mesh>
           </group>
         );
@@ -208,13 +252,16 @@ export function CentralArchitecturalAnchor({
 }
 
 /**
- * Custom Architectural Stage Geometry Proportioned to Each Product's Archetype.
- * Top resting plane is strictly at y = plinthHeight so every speaker sits with physical contact!
+ * Custom Architectural Stage Geometry Proportioned & Contrast-Paired to Each Product.
+ * - Light finishes (`frost`, `lime`) sit on a Soft-Graphite top deck framed by Ceramic Frost.
+ * - Dark/colored finishes (`cobalt`, `obsidian`, `violet`, `cyan`) sit on a Ceramic Frost top deck
+ *   framed by Soft Graphite & Brushed Titanium — guaranteeing 100% silhouette legibility.
  */
 function StagePlinthGeometry({
   archetype,
   plinthHeight,
   accentHex,
+  useDarkDeck,
   isSelected,
   isHovered,
   mats,
@@ -222,6 +269,7 @@ function StagePlinthGeometry({
   archetype: OrbitStageArchetype;
   plinthHeight: number;
   accentHex: string;
+  useDarkDeck: boolean;
   isSelected: boolean;
   isHovered: boolean;
   mats: {
@@ -231,30 +279,33 @@ function StagePlinthGeometry({
     titanium: THREE.Material;
   };
 }) {
-  const emissiveStrength = isSelected ? 1.15 : isHovered ? 0.80 : 0.35;
+  const emissiveStrength = isSelected ? 1.35 : isHovered ? 0.95 : 0.45;
+  const topDeckMat = useDarkDeck ? mats.obsidian : mats.frost;
+  const bodySupportMat = useDarkDeck ? mats.frost : mats.indigo;
+  const backdropMat = useDarkDeck ? mats.obsidian : mats.frost;
 
   switch (archetype) {
     case 'portal-monolith': {
       return (
         <group>
-          <mesh position={[0, (plinthHeight - 0.08) * 0.5, -0.06]} castShadow receiveShadow material={mats.indigo}>
-            <boxGeometry args={[0.96, plinthHeight - 0.08, 0.78]} />
+          <mesh position={[0, (plinthHeight - 0.08) * 0.5, -0.04]} castShadow receiveShadow material={bodySupportMat}>
+            <boxGeometry args={[1.14, plinthHeight - 0.08, 0.92]} />
           </mesh>
-          <mesh position={[0, plinthHeight - 0.04, 0]} castShadow receiveShadow material={mats.frost}>
-            <boxGeometry args={[1.34, 0.08, 1.02]} />
+          <mesh position={[0, plinthHeight - 0.04, 0]} castShadow receiveShadow material={topDeckMat}>
+            <boxGeometry args={[1.48, 0.08, 1.14]} />
           </mesh>
-          <mesh position={[-0.64, 1.18, -0.46]} castShadow material={mats.obsidian}>
-            <boxGeometry args={[0.10, 2.36, 0.14]} />
+          <mesh position={[-0.70, 1.24, -0.52]} castShadow material={mats.titanium}>
+            <boxGeometry args={[0.08, 2.48, 0.12]} />
           </mesh>
-          <mesh position={[0.64, 1.18, -0.46]} castShadow material={mats.obsidian}>
-            <boxGeometry args={[0.10, 2.36, 0.14]} />
+          <mesh position={[0.70, 1.24, -0.52]} castShadow material={mats.titanium}>
+            <boxGeometry args={[0.08, 2.48, 0.12]} />
           </mesh>
-          <mesh position={[0, 2.32, -0.46]} castShadow material={mats.frost}>
-            <boxGeometry args={[1.38, 0.08, 0.16]} />
+          <mesh position={[0, 2.46, -0.52]} castShadow material={topDeckMat}>
+            <boxGeometry args={[1.48, 0.07, 0.14]} />
           </mesh>
-          <mesh position={[0, plinthHeight - 0.085, 0.48]}>
-            <boxGeometry args={[1.08, 0.012, 0.02]} />
-            <meshStandardMaterial color="#F6ECD8" emissive={accentHex} emissiveIntensity={emissiveStrength} />
+          <mesh position={[0, plinthHeight - 0.085, 0.56]}>
+            <boxGeometry args={[1.22, 0.016, 0.024]} />
+            <meshStandardMaterial color="#E9EDF5" emissive={accentHex} emissiveIntensity={emissiveStrength} />
           </mesh>
         </group>
       );
@@ -263,21 +314,21 @@ function StagePlinthGeometry({
     case 'stereo-alcove': {
       return (
         <group>
-          <mesh position={[-0.68, (plinthHeight - 0.07) * 0.5, 0]} castShadow receiveShadow material={mats.obsidian}>
-            <boxGeometry args={[0.24, plinthHeight - 0.07, 0.72]} />
+          <mesh position={[-0.72, (plinthHeight - 0.07) * 0.5, 0]} castShadow receiveShadow material={bodySupportMat}>
+            <boxGeometry args={[0.28, plinthHeight - 0.07, 0.80]} />
           </mesh>
-          <mesh position={[0.68, (plinthHeight - 0.07) * 0.5, 0]} castShadow receiveShadow material={mats.obsidian}>
-            <boxGeometry args={[0.24, plinthHeight - 0.07, 0.72]} />
+          <mesh position={[0.72, (plinthHeight - 0.07) * 0.5, 0]} castShadow receiveShadow material={bodySupportMat}>
+            <boxGeometry args={[0.28, plinthHeight - 0.07, 0.80]} />
           </mesh>
-          <mesh position={[0, plinthHeight - 0.035, 0]} castShadow receiveShadow material={mats.frost}>
-            <boxGeometry args={[1.92, 0.07, 0.92]} />
+          <mesh position={[0, plinthHeight - 0.035, 0]} castShadow receiveShadow material={topDeckMat}>
+            <boxGeometry args={[2.06, 0.07, 1.02]} />
           </mesh>
-          <mesh position={[0, 1.12, -0.48]} receiveShadow material={mats.indigo}>
-            <boxGeometry args={[1.86, 1.48, 0.08]} />
+          <mesh position={[0, 1.18, -0.52]} receiveShadow material={backdropMat}>
+            <boxGeometry args={[1.96, 1.56, 0.07]} />
           </mesh>
-          <mesh position={[0, plinthHeight - 0.075, 0.44]}>
-            <boxGeometry args={[1.64, 0.012, 0.02]} />
-            <meshStandardMaterial color="#F6ECD8" emissive={accentHex} emissiveIntensity={emissiveStrength} />
+          <mesh position={[0, plinthHeight - 0.075, 0.50]}>
+            <boxGeometry args={[1.76, 0.016, 0.024]} />
+            <meshStandardMaterial color="#E9EDF5" emissive={accentHex} emissiveIntensity={emissiveStrength} />
           </mesh>
         </group>
       );
@@ -286,18 +337,18 @@ function StagePlinthGeometry({
     case 'horizon-blade': {
       return (
         <group>
-          <mesh position={[0, (plinthHeight - 0.06) * 0.5, -0.06]} castShadow receiveShadow material={mats.obsidian}>
-            <boxGeometry args={[1.28, plinthHeight - 0.06, 0.52]} />
+          <mesh position={[0, (plinthHeight - 0.07) * 0.5, -0.04]} castShadow receiveShadow material={bodySupportMat}>
+            <boxGeometry args={[1.46, plinthHeight - 0.07, 0.62]} />
           </mesh>
-          <mesh position={[0, plinthHeight - 0.03, 0.04]} castShadow receiveShadow material={mats.frost}>
-            <boxGeometry args={[2.36, 0.06, 0.76]} />
+          <mesh position={[0, plinthHeight - 0.035, 0.04]} castShadow receiveShadow material={topDeckMat}>
+            <boxGeometry args={[2.46, 0.07, 0.88]} />
           </mesh>
-          <mesh position={[0, plinthHeight + 0.58, -0.34]} receiveShadow material={mats.indigo}>
-            <boxGeometry args={[2.24, 0.92, 0.06]} />
+          <mesh position={[0, plinthHeight + 0.52, -0.38]} receiveShadow material={backdropMat}>
+            <boxGeometry args={[2.32, 0.84, 0.06]} />
           </mesh>
-          <mesh position={[0, plinthHeight - 0.065, 0.40]}>
-            <boxGeometry args={[2.06, 0.012, 0.02]} />
-            <meshStandardMaterial color="#F6ECD8" emissive={accentHex} emissiveIntensity={emissiveStrength} />
+          <mesh position={[0, plinthHeight - 0.072, 0.47]}>
+            <boxGeometry args={[2.16, 0.016, 0.024]} />
+            <meshStandardMaterial color="#E9EDF5" emissive={accentHex} emissiveIntensity={emissiveStrength} />
           </mesh>
         </group>
       );
@@ -306,26 +357,26 @@ function StagePlinthGeometry({
     case 'seismic-well': {
       return (
         <group>
-          <mesh position={[0, plinthHeight * 0.5, 0]} castShadow receiveShadow material={mats.obsidian}>
-            <boxGeometry args={[1.48, plinthHeight, 1.24]} />
+          <mesh position={[0, plinthHeight * 0.5, 0]} castShadow receiveShadow material={bodySupportMat}>
+            <boxGeometry args={[1.56, plinthHeight, 1.32]} />
           </mesh>
-          <mesh position={[0, plinthHeight - 0.015, 0]} receiveShadow material={mats.frost}>
-            <boxGeometry args={[1.16, 0.032, 0.96]} />
+          <mesh position={[0, plinthHeight - 0.018, 0]} receiveShadow material={topDeckMat}>
+            <boxGeometry args={[1.28, 0.038, 1.08]} />
           </mesh>
-          {[-0.52, -0.26, 0, 0.26, 0.52].map((fx, idx) => (
+          {[-0.54, -0.27, 0, 0.27, 0.54].map((fx, idx) => (
             <mesh
               key={idx}
-              position={[fx, 1.05, -0.58]}
-              rotation={[0, 0.18 - idx * 0.08, 0]}
+              position={[fx, 1.08, -0.62]}
+              rotation={[0, 0.16 - idx * 0.08, 0]}
               castShadow
-              material={mats.indigo}
+              material={mats.titanium}
             >
-              <boxGeometry args={[0.04, 1.88, 0.14]} />
+              <boxGeometry args={[0.045, 1.92, 0.14]} />
             </mesh>
           ))}
-          <mesh position={[0, 0.02, 0.625]}>
-            <boxGeometry args={[1.18, 0.014, 0.02]} />
-            <meshStandardMaterial color="#F6ECD8" emissive={accentHex} emissiveIntensity={emissiveStrength} />
+          <mesh position={[0, 0.03, 0.66]}>
+            <boxGeometry args={[1.24, 0.016, 0.024]} />
+            <meshStandardMaterial color="#E9EDF5" emissive={accentHex} emissiveIntensity={emissiveStrength} />
           </mesh>
         </group>
       );
@@ -334,18 +385,18 @@ function StagePlinthGeometry({
     case 'tower-columns': {
       return (
         <group>
-          <mesh position={[0, plinthHeight * 0.5, 0]} castShadow receiveShadow material={mats.frost}>
-            <boxGeometry args={[1.36, plinthHeight, 1.12]} />
+          <mesh position={[0, plinthHeight * 0.5, 0]} castShadow receiveShadow material={topDeckMat}>
+            <boxGeometry args={[1.46, plinthHeight, 1.20]} />
           </mesh>
-          <mesh position={[-0.62, 1.24, -0.42]} castShadow material={mats.titanium}>
-            <boxGeometry args={[0.065, 2.48, 0.065]} />
+          <mesh position={[-0.66, 1.32, -0.46]} castShadow material={mats.titanium}>
+            <boxGeometry args={[0.075, 2.64, 0.075]} />
           </mesh>
-          <mesh position={[0.62, 1.24, -0.42]} castShadow material={mats.titanium}>
-            <boxGeometry args={[0.065, 2.48, 0.065]} />
+          <mesh position={[0.66, 1.32, -0.46]} castShadow material={mats.titanium}>
+            <boxGeometry args={[0.075, 2.64, 0.075]} />
           </mesh>
-          <mesh position={[0, plinthHeight - 0.02, 0.56]}>
-            <boxGeometry args={[1.04, 0.014, 0.02]} />
-            <meshStandardMaterial color="#F6ECD8" emissive={accentHex} emissiveIntensity={emissiveStrength} />
+          <mesh position={[0, plinthHeight - 0.02, 0.60]}>
+            <boxGeometry args={[1.14, 0.016, 0.024]} />
+            <meshStandardMaterial color="#E9EDF5" emissive={accentHex} emissiveIntensity={emissiveStrength} />
           </mesh>
         </group>
       );
@@ -354,18 +405,18 @@ function StagePlinthGeometry({
     case 'terrace-steps': {
       return (
         <group>
-          <mesh position={[0, 0.12, -0.06]} receiveShadow material={mats.obsidian}>
-            <boxGeometry args={[1.24, 0.24, 1.04]} />
+          <mesh position={[0, 0.12, -0.05]} receiveShadow material={mats.obsidian}>
+            <boxGeometry args={[1.34, 0.24, 1.10]} />
           </mesh>
-          <mesh position={[0, plinthHeight * 0.5 + 0.06, 0]} castShadow receiveShadow material={mats.indigo}>
-            <boxGeometry args={[0.78, plinthHeight - 0.12, 0.72]} />
+          <mesh position={[0, plinthHeight * 0.5 + 0.06, 0]} castShadow receiveShadow material={bodySupportMat}>
+            <boxGeometry args={[0.92, plinthHeight - 0.12, 0.84]} />
           </mesh>
-          <mesh position={[0, plinthHeight - 0.03, 0]} castShadow receiveShadow material={mats.frost}>
-            <boxGeometry args={[0.96, 0.06, 0.86]} />
+          <mesh position={[0, plinthHeight - 0.035, 0]} castShadow receiveShadow material={topDeckMat}>
+            <boxGeometry args={[1.12, 0.07, 0.96]} />
           </mesh>
-          <mesh position={[0, plinthHeight - 0.065, 0.42]}>
-            <boxGeometry args={[0.76, 0.012, 0.02]} />
-            <meshStandardMaterial color="#F6ECD8" emissive={accentHex} emissiveIntensity={emissiveStrength} />
+          <mesh position={[0, plinthHeight - 0.072, 0.47]}>
+            <boxGeometry args={[0.88, 0.016, 0.024]} />
+            <meshStandardMaterial color="#E9EDF5" emissive={accentHex} emissiveIntensity={emissiveStrength} />
           </mesh>
         </group>
       );
@@ -374,18 +425,18 @@ function StagePlinthGeometry({
     case 'elevated-needle': {
       return (
         <group>
-          <mesh position={[0, 0.05, 0]} receiveShadow material={mats.obsidian}>
-            <boxGeometry args={[0.88, 0.10, 0.88]} />
+          <mesh position={[0, 0.06, 0]} receiveShadow material={bodySupportMat}>
+            <boxGeometry args={[0.98, 0.12, 0.98]} />
           </mesh>
           <mesh position={[0, plinthHeight * 0.5, 0]} castShadow material={mats.titanium}>
-            <cylinderGeometry args={[0.075, 0.115, plinthHeight - 0.08, 32]} />
+            <cylinderGeometry args={[0.09, 0.13, plinthHeight - 0.08, 32]} />
           </mesh>
-          <mesh position={[0, plinthHeight - 0.025, 0]} castShadow receiveShadow material={mats.frost}>
-            <cylinderGeometry args={[0.42, 0.38, 0.05, 48]} />
+          <mesh position={[0, plinthHeight - 0.03, 0]} castShadow receiveShadow material={topDeckMat}>
+            <cylinderGeometry args={[0.52, 0.46, 0.06, 48]} />
           </mesh>
-          <mesh position={[0, plinthHeight - 0.052, 0]} rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[0.39, 0.007, 12, 48]} />
-            <meshStandardMaterial color="#F6ECD8" emissive={accentHex} emissiveIntensity={emissiveStrength} />
+          <mesh position={[0, plinthHeight - 0.06, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.48, 0.009, 12, 48]} />
+            <meshStandardMaterial color="#E9EDF5" emissive={accentHex} emissiveIntensity={emissiveStrength} />
           </mesh>
         </group>
       );
@@ -395,18 +446,18 @@ function StagePlinthGeometry({
     default: {
       return (
         <group>
-          <mesh position={[-0.38, (plinthHeight - 0.05) * 0.5, 0]} castShadow material={mats.titanium}>
-            <boxGeometry args={[0.04, plinthHeight - 0.05, 0.58]} />
+          <mesh position={[-0.44, (plinthHeight - 0.06) * 0.5, 0]} castShadow material={mats.titanium}>
+            <boxGeometry args={[0.055, plinthHeight - 0.06, 0.68]} />
           </mesh>
-          <mesh position={[0.38, (plinthHeight - 0.05) * 0.5, 0]} castShadow material={mats.titanium}>
-            <boxGeometry args={[0.04, plinthHeight - 0.05, 0.58]} />
+          <mesh position={[0.44, (plinthHeight - 0.06) * 0.5, 0]} castShadow material={mats.titanium}>
+            <boxGeometry args={[0.055, plinthHeight - 0.06, 0.68]} />
           </mesh>
-          <mesh position={[0, plinthHeight - 0.025, 0]} castShadow receiveShadow material={mats.frost}>
-            <boxGeometry args={[0.98, 0.05, 0.76]} />
+          <mesh position={[0, plinthHeight - 0.03, 0]} castShadow receiveShadow material={topDeckMat}>
+            <boxGeometry args={[1.14, 0.06, 0.88]} />
           </mesh>
-          <mesh position={[0, plinthHeight - 0.055, 0.36]}>
-            <boxGeometry args={[0.78, 0.012, 0.02]} />
-            <meshStandardMaterial color="#F6ECD8" emissive={accentHex} emissiveIntensity={emissiveStrength} />
+          <mesh position={[0, plinthHeight - 0.064, 0.43]}>
+            <boxGeometry args={[0.92, 0.016, 0.024]} />
+            <meshStandardMaterial color="#E9EDF5" emissive={accentHex} emissiveIntensity={emissiveStrength} />
           </mesh>
         </group>
       );
@@ -486,19 +537,22 @@ export function OrbitProductStageNode({
 
   const theta = getOrbitStageAngle(stageIndex, totalStages);
   const worldPos = getOrbitStageWorldPos(stageIndex, totalStages);
+  const useDarkDeck = finish === 'frost' || finish === 'lime';
 
   useFrame((state, delta) => {
     const damp = 1 - Math.exp(-delta * 8.0);
     const reduced = detectReducedMotion();
 
     let desiredYaw = 0;
-    let desiredPitch = product.id === 'alpha-iso-dock' ? 0.14 : 0;
+    let desiredPitch = 0;
 
     if (isSelected && isInspecting360) {
       desiredYaw = inspectYaw;
       desiredPitch += inspectPitch;
     } else if (isSelected && !reduced) {
-      desiredYaw = inspectYaw + Math.sin(state.clock.elapsedTime * 0.55) * 0.14;
+      const idleMode = product.studioFraming.idleMotion;
+      const amp = idleMode === 'horizon-sweep' ? 0.11 : 0.14;
+      desiredYaw = inspectYaw + Math.sin(state.clock.elapsedTime * 0.52) * amp;
       desiredPitch += inspectPitch;
     } else if (isHovered && !reduced) {
       desiredYaw = Math.sin(state.clock.elapsedTime * 0.9) * 0.08;
@@ -508,12 +562,15 @@ export function OrbitProductStageNode({
     currentPitch.current = THREE.MathUtils.lerp(currentPitch.current, desiredPitch, damp);
 
     if (productSpinRef.current) {
+      const tiltClearance =
+        Math.abs(Math.sin(currentPitch.current)) * (rig.localSize[2] * normalizedScale * 0.55);
+      productSpinRef.current.position.y = product.orbitPlinthHeight + tiltClearance;
       productSpinRef.current.rotation.set(currentPitch.current, currentYaw.current, 0);
     }
   });
 
-  const shadowW = Math.max(0.42, singleUnitWidth * (isStereoPair ? 2.4 : 1.3));
-  const shadowD = Math.max(0.38, rig.localSize[2] * normalizedScale * 1.35);
+  const shadowW = Math.max(0.44, singleUnitWidth * (isStereoPair ? 2.4 : 1.32));
+  const shadowD = Math.max(0.40, rig.localSize[2] * normalizedScale * 1.36);
 
   return (
     <group
@@ -537,6 +594,7 @@ export function OrbitProductStageNode({
         archetype={product.orbitStageArchetype}
         plinthHeight={product.orbitPlinthHeight}
         accentHex={product.orbitAccentHex}
+        useDarkDeck={useDarkDeck}
         isSelected={isSelected}
         isHovered={isHovered}
         mats={stageMats}

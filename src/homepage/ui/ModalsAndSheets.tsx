@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { X } from 'lucide-react';
+import { X, Check } from 'lucide-react';
 import {
   CatalogProduct,
   FinishId,
@@ -39,19 +39,27 @@ export function ProductSpecsModal({
       role="dialog"
       aria-modal="true"
       aria-label={`${product.name} Specifications`}
-      className="fixed inset-0 z-50 flex items-center justify-center p-5 md:p-10"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 md:p-10"
     >
-      <div onClick={onClose} className="absolute inset-0 bg-[#0D0C0B]/84 backdrop-blur-xs" />
+      <div
+        onClick={onClose}
+        className="absolute inset-0 bg-[#0B101B]/82 backdrop-blur-sm"
+      />
 
-      <div className="alpha-editorial-plane relative z-10 max-h-[86vh] w-full max-w-2xl overflow-y-auto border-l border-[#C8B294]/45 p-8 md:p-12">
-        <div className="flex items-start justify-between gap-4 border-b border-[#F4EFE6]/10 pb-5">
+      <div className="relative z-10 max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#30394B] bg-[#141D2E] p-6 text-[#E9EDF5] shadow-[0_28px_80px_rgba(5,9,18,0.68)] md:p-10">
+        <div className="flex items-start justify-between gap-4 border-b border-[#30394B] pb-5">
           <div>
-            <p className="text-[13px] font-medium tracking-[0.08em] uppercase text-[#D6BC96]">
-              {product.categoryLabel} · <span className="font-spec text-[12px] text-[#A89F92]">{product.sku}</span>
-            </p>
-            <h2 className="font-editorial mt-2 text-3xl text-[#F4EFE6] md:text-5xl">
+            <div className="flex items-center gap-2 font-mono-tech text-[12px] text-[#26C6DA]">
+              <span>{product.categoryLabel}</span>
+              <span className="text-[#30394B]">·</span>
+              <span className="text-[#AEB8CA]">{product.sku}</span>
+            </div>
+            <h2 className="alpha-product-title mt-1.5 text-[30px] text-[#E9EDF5] md:text-[38px]">
               {product.name}
             </h2>
+            <p className="mt-1 text-[15px] text-[#AEB8CA]">
+              {swatch.name} — {swatch.materialNote}
+            </p>
           </div>
 
           <button
@@ -59,46 +67,54 @@ export function ProductSpecsModal({
             data-testid="close-specs-btn"
             onClick={onClose}
             aria-label="Close specifications"
-            className="p-1.5 text-[#D8D0C3] hover:text-[#F4EFE6]"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-[#30394B] bg-[#1B253A] text-[#E9EDF5] transition-colors hover:border-[#26C6DA] hover:text-[#26C6DA]"
           >
-            <X className="h-4 w-4 stroke-[1.5]" />
+            <X className="h-4 w-4" />
           </button>
         </div>
 
-        <dl className="mt-6 divide-y divide-[#F4EFE6]/10 border-b border-[#F4EFE6]/10 text-[15px]">
-          {[
-            ['Amplification', product.powerOutput],
-            ['Frequency response', product.frequencyResponse],
-            ['Dimensions', product.dimensions],
-            ['Mass', product.weight],
-            ['Connectivity', product.connectivity],
-            ['Power', product.powerSource],
-            ['Environmental rating', product.environmentalRating],
-            ['Selected finish', swatch.name],
-          ].map(([label, val]) => (
-            <div key={label} className="flex flex-col justify-between gap-1 py-3 sm:flex-row sm:items-baseline">
-              <dt className="text-[#A89F92]">{label}</dt>
-              <dd className="font-spec text-[13.5px] text-[#F4EFE6]">{val}</dd>
+        <div className="mt-6 space-y-5">
+          {product.specGroups.map((group) => (
+            <div
+              key={group.groupTitle}
+              className="rounded-xl border border-[#30394B] bg-[#182236] p-5"
+            >
+              <h3 className="text-[14.5px] font-semibold text-[#26C6DA]">
+                {group.groupTitle}
+              </h3>
+              <dl className="mt-3 divide-y divide-[#30394B]/70 text-[14.5px]">
+                {group.items.map((row) => (
+                  <div
+                    key={row.label}
+                    className="flex flex-col justify-between gap-1 py-2.5 sm:flex-row sm:items-baseline"
+                  >
+                    <dt className="text-[#AEB8CA]">{row.label}</dt>
+                    <dd className="font-mono-tech text-[13.5px] text-[#E9EDF5]">
+                      {row.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
             </div>
           ))}
-        </dl>
+        </div>
 
         <div className="mt-6">
-          <p className="text-[13px] uppercase tracking-[0.08em] text-[#A89F92]">
-            Acoustic &amp; Industrial Architecture
-          </p>
-          <ul className="mt-3 space-y-2.5 text-[15px] text-[#D8D0C3]">
+          <h3 className="text-[14.5px] font-semibold text-[#E9EDF5]">
+            Engineered Hardware Architecture
+          </h3>
+          <ul className="mt-3 space-y-2 text-[14.5px] text-[#DCE3F0]">
             {product.features.map((feat) => (
-              <li key={feat} className="flex items-baseline gap-3">
-                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#C8B294]" />
+              <li key={feat} className="flex items-start gap-2.5">
+                <Check className="mt-1 h-4 w-4 shrink-0 text-[#26C6DA]" />
                 <span>{feat}</span>
               </li>
             ))}
           </ul>
         </div>
 
-        <div className="mt-8 flex items-center justify-between gap-4 border-t border-[#F4EFE6]/10 pt-6">
-          <span className="font-sans-brand text-2xl font-medium tabular-nums text-[#F4EFE6]">
+        <div className="mt-7 flex flex-wrap items-center justify-between gap-4 border-t border-[#30394B] pt-6">
+          <span className="text-[28px] font-semibold tracking-[-0.02em] tabular-nums text-[#E9EDF5]">
             ${product.price.toLocaleString()}
           </span>
 
@@ -108,9 +124,9 @@ export function ProductSpecsModal({
               onAddToBag(product.id, selectedFinish);
               onClose();
             }}
-            className="bg-[#EAE3D5] px-6 py-3 text-[14px] font-medium text-[#141312] transition-colors hover:bg-[#F7F2E9]"
+            className="rounded-xl bg-[#4263FF] px-7 py-3 text-[14.5px] font-semibold text-white shadow-[0_8px_24px_rgba(66,99,255,0.34)] transition-colors hover:bg-[#5472FF]"
           >
-            Reserve instrument
+            Reserve {product.shortTitle}
           </button>
         </div>
       </div>
@@ -123,32 +139,32 @@ const DESTINATION_COPY: Record<
   { eyebrow: string; title: string; summary: string; actionLabel: string }
 > = {
   collections: {
-    eyebrow: 'Collections',
-    title: 'The Circular ALPHA Product Orbit',
+    eyebrow: 'Spatial Exhibition',
+    title: 'Circular ALPHA Product Gallery',
     summary:
-      'Eight architectural sound systems inhabit a continuous 3D circular gallery, pairing sculptural stage lighting with full 360-degree product inspection.',
-    actionLabel: 'Return to Listening Room',
+      'Eight engineered audio instruments arranged around a bright circular 3D exhibition floor, each with an architectural stage, material study, and 360-degree inspection.',
+    actionLabel: 'Return to Listening Space',
   },
   studio: {
-    eyebrow: 'Material Atelier',
-    title: 'Contrast Collection Finishes',
+    eyebrow: 'Material Systems',
+    title: 'Engineered Finishes & Alloys',
     summary:
-      'Mineral Cobalt, Ceramic Alabaster, Anthracite Billet, Nordic Sage, Smoked Bronze, and Terracotta Clay pair CNC-anodized alloys with oiled smoked walnut and brushed champagne-titanium.',
+      'Electric Blue, Ceramic Frost, Deep Space, Ion Cyan, Spectral Violet, and Acid Lime pair satin anodized aluminum and matte ceramic surfaces with CNC-brushed titanium hardware.',
     actionLabel: 'Inspect Monolith 01',
   },
   engineering: {
-    eyebrow: 'Acoustic Engineering',
+    eyebrow: 'Acoustic Architecture',
     title: 'Mechanical Silence, Pure Excursion',
     summary:
-      'Every enclosure is CNC-milled to eliminate parasitic cabinet vibration, pairing radial waveguide lenses and opposing force-cancelling drivers with room-boundary DSP calibration.',
-    actionLabel: 'Explore Room Instruments',
+      'Rigid billet and polymer enclosures eliminate cabinet resonance, pairing precision dispersion waveguides and opposing force-cancelling drivers with room-boundary DSP calibration.',
+    actionLabel: 'Explore Installed Systems',
   },
   story: {
-    eyebrow: 'Brand Story',
+    eyebrow: 'ALPHA Identity',
     title: 'Hear the Unseen.',
     summary:
-      'ALPHA conceives architectural audio hardware as permanent residential design—sculptural instruments built with tactile warmth, natural materials, and acoustic discipline.',
-    actionLabel: 'Enter Listening Room',
+      'ALPHA designs future-facing acoustic instruments as sculptural architectural objects—uniting industrial precision, clear material contrast, and effortless spatial sound.',
+    actionLabel: 'Enter Listening Space',
   },
 };
 
@@ -179,31 +195,36 @@ export function DestinationPreviewModal({
       aria-label={info.title}
       className="fixed inset-0 z-50 flex items-center justify-center p-5"
     >
-      <div onClick={onClose} className="absolute inset-0 bg-[#0D0C0B]/84 backdrop-blur-xs" />
+      <div
+        onClick={onClose}
+        className="absolute inset-0 bg-[#0B101B]/82 backdrop-blur-sm"
+      />
 
-      <div className="alpha-editorial-plane relative z-10 w-full max-w-lg border-l border-[#C8B294]/45 p-8 md:p-11">
+      <div className="relative z-10 w-full max-w-lg rounded-2xl border border-[#30394B] bg-[#141D2E] p-8 text-[#E9EDF5] shadow-[0_28px_80px_rgba(5,9,18,0.68)] md:p-10">
         <div className="flex items-center justify-between">
-          <span className="text-[13px] font-medium tracking-[0.10em] uppercase text-[#D6BC96]">
+          <span className="font-mono-tech text-[12px] text-[#26C6DA]">
             {info.eyebrow}
           </span>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="p-1 text-[#D8D0C3] hover:text-[#F4EFE6]"
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-[#30394B] text-[#AEB8CA] hover:border-[#26C6DA] hover:text-[#E9EDF5]"
           >
-            <X className="h-4 w-4 stroke-[1.5]" />
+            <X className="h-4 w-4" />
           </button>
         </div>
 
-        <h2 className="font-editorial mt-3 text-3xl text-[#F4EFE6] md:text-4xl">{info.title}</h2>
-        <p className="mt-3 text-[16px] leading-[1.65] text-[#D8D0C3]">{info.summary}</p>
+        <h2 className="alpha-product-title mt-3 text-[28px] text-[#E9EDF5] md:text-[34px]">
+          {info.title}
+        </h2>
+        <p className="mt-3 text-[16px] leading-[1.65] text-[#AEB8CA]">{info.summary}</p>
 
-        <div className="mt-8 flex items-center justify-end gap-6 text-[14px]">
+        <div className="mt-8 flex items-center justify-end gap-4 text-[14px]">
           <button
             type="button"
             onClick={onClose}
-            className="text-[#A89F92] hover:text-[#F4EFE6]"
+            className="px-3 py-2 text-[#AEB8CA] hover:text-[#E9EDF5]"
           >
             Close
           </button>
@@ -213,7 +234,7 @@ export function DestinationPreviewModal({
               onClose();
               scrollToStop(0);
             }}
-            className="bg-[#EAE3D5] px-6 py-2.5 font-medium text-[#141312] hover:bg-[#F7F2E9]"
+            className="rounded-xl bg-[#4263FF] px-6 py-2.5 font-semibold text-white hover:bg-[#5472FF]"
           >
             {info.actionLabel}
           </button>

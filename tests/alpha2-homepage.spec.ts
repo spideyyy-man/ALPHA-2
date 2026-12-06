@@ -136,7 +136,7 @@ test.describe('ALPHA 2.0 — FUTURE DESIGN SYSTEM: Homepage + Circular Spatial C
     await expect(resetBtn).toBeHidden();
 
     await page.getByTestId('finish-swatch-frost').click();
-    await expect(page.getByTestId('active-finish-label')).toHaveText('Ceramic Alabaster');
+    await expect(page.getByTestId('active-finish-label')).toHaveText('Ceramic Frost');
 
     await page.getByTestId('open-specs-btn').click();
     await expect(page.getByTestId('product-specs-modal')).toContainText('320W Peak Bi-Amplified');
@@ -165,7 +165,7 @@ test.describe('ALPHA 2.0 — FUTURE DESIGN SYSTEM: Homepage + Circular Spatial C
 
     const closing = page.getByTestId('homepage-closing');
     await expect(closing).toBeVisible();
-    await expect(closing).toContainText('Sound conceived as spatial architecture.');
+    await expect(closing).toContainText('Engineered sound conceived as spatial architecture.');
     await expect(page.getByTestId('closing-collections-link')).toBeVisible();
 
     await page.setViewportSize({ width: 390, height: 844 });
@@ -240,7 +240,7 @@ test.describe('ALPHA 2.0 — FUTURE DESIGN SYSTEM: Homepage + Circular Spatial C
 
     // Live finish switch on focused stage
     await page.getByTestId('orbit-finish-cyan').click();
-    await expect(orbitRoot).toContainText('Nordic Sage');
+    await expect(orbitRoot).toContainText('Ion Cyan');
 
     // Enter 360° Stage Inspection & drag-rotate
     await page.getByTestId('enter-360-inspect-btn').click();
@@ -277,7 +277,11 @@ test.describe('ALPHA 2.0 — FUTURE DESIGN SYSTEM: Homepage + Circular Spatial C
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/products/alpha-studio-duo', { waitUntil: 'domcontentloaded' });
     await expect(page.getByTestId('product-destination-alpha-studio-duo')).toBeVisible();
+    await expect(page.getByTestId('destination-product-headline')).toHaveText('ALPHA Reference Duo');
     await expect(page.getByTestId('destination-product-price')).toHaveText('$1,149');
+    await expect(page.getByTestId('product-destination-alpha-studio-duo')).toContainText(
+      'Key Engineering Advantages'
+    );
 
     await page.getByTestId('back-to-collections-btn').click();
     await expect(page).toHaveURL(/\/collections$/);

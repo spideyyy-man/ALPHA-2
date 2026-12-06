@@ -76,7 +76,6 @@ function RendererDiagnosticsProbe() {
   }
 
   useFrame((_, delta) => {
-    // Frame-rate-independent silky damping on assemblyProgress so every 3D trajectory is 100% C2 smooth!
     const targetP = liveTimeline.assemblyProgress;
     if (targetP <= 0.0001 || Math.abs(targetP - liveTimeline.smoothedAssemblyProgress) > 0.65) {
       liveTimeline.smoothedAssemblyProgress = targetP;
@@ -120,8 +119,8 @@ function ListeningRoomWorld({
 
   return (
     <>
-      <color attach="background" args={['#141312']} />
-      <fog attach="fog" args={['#141312', 9.2, 20.5]} />
+      <color attach="background" args={['#141D2E']} />
+      <fog attach="fog" args={['#141D2E', 12.2, 26.5]} />
 
       <RendererDiagnosticsProbe />
       <RoomCameraDirector />
@@ -169,13 +168,13 @@ export function ListeningRoomCanvas({
             position: [0.38, 1.46, 4.18],
             fov: 38.5,
             near: 0.04,
-            far: 28,
+            far: 32,
           }}
           gl={{
             antialias: quality.antialias,
             powerPreference: 'high-performance',
             toneMapping: THREE.ACESFilmicToneMapping,
-            toneMappingExposure: 1.10,
+            toneMappingExposure: 1.18,
           }}
           onCreated={({ gl }) => {
             const onLost = (e: Event) => {
