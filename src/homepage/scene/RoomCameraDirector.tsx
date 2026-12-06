@@ -92,7 +92,7 @@ export function RoomCameraDirector() {
         liveTimeline.smoothedScroll;
     }
 
-    const p = liveTimeline.assemblyProgress;
+    const p = liveTimeline.smoothedAssemblyProgress;
     const s = liveTimeline.smoothedScroll;
 
     let targetFov = 38.5;
@@ -156,17 +156,16 @@ export function RoomCameraDirector() {
       }
     }
 
-    // Stage C -> Stage D: Frame the structural shell & incoming assembly paths cleanly at p = 0..0.65,
-    // then execute a deliberate architectural reveal into the master residential hero view across p = 0.55..1.00!
+    // Stage C -> Stage D: Continuous hydraulic camera glide across the assembly sequence (p = 0.04..1.00)
     if (p < 1.0 && !camPreset) {
-      const revealEase = evalStageProgress(p, 0.18, 1.0);
+      const revealEase = evalStageProgress(p, 0.04, 1.0);
       const inv = 1 - revealEase;
-      workPos.x -= inv * 0.72;
-      workPos.y -= inv * 0.14;
-      workPos.z += inv * 0.22;
-      workLook.x -= inv * 0.28;
-      workLook.y += inv * 0.12;
-      targetFov += inv * 3.0;
+      workPos.x -= inv * 0.44;
+      workPos.y -= inv * 0.08;
+      workPos.z += inv * 0.28;
+      workLook.x -= inv * 0.18;
+      workLook.y += inv * 0.06;
+      targetFov += inv * 2.2;
     }
 
     // Portrait mobile FOV adaptation so room context & upper-stage product breathe naturally

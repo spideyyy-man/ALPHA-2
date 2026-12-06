@@ -29,16 +29,16 @@
 }
 
 :root {
-  --alpha-obsidian-navy: #10152B;
-  --alpha-obsidian-deep: #090C1A;
-  --alpha-surface: #151C38;
-  --alpha-frost: #E8ECF5;
-  --alpha-copy: #BCC6DF;
-  --alpha-muted: #7885AB;
-  --alpha-ultramarine: #405CFF;
-  --alpha-cyan: #50D9E8;
-  --alpha-violet: #9875FF;
-  --alpha-lime: #D5F36A;
+  --alpha-obsidian-navy: #141312;
+  --alpha-obsidian-deep: #0D0C0B;
+  --alpha-surface: #1C1A18;
+  --alpha-frost: #F4EFE6;
+  --alpha-copy: #C7BFB3;
+  --alpha-muted: #8F877C;
+  --alpha-ultramarine: #EAE3D5;
+  --alpha-cyan: #C8B294;
+  --alpha-violet: #8C7A68;
+  --alpha-lime: #D4B483;
 
   --font-serif: 'Instrument Serif', Georgia, serif;
   --font-sans: 'General Sans', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -82,134 +82,64 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/*
- * Future Architectural Surface (Navigation Drawer, Specs & Reservation)
- * Controlled solid obsidian-navy depth — zero overused blurry glassmorphism!
- */
 .alpha-editorial-plane {
   background: linear-gradient(
     165deg,
-    rgba(20, 27, 56, 0.96) 0%,
-    rgba(11, 15, 32, 0.98) 100%
+    rgba(26, 24, 22, 0.97) 0%,
+    rgba(17, 16, 15, 0.99) 100%
   );
-  box-shadow: 0 32px 96px rgba(5, 7, 18, 0.72);
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.72);
 }
 
-/*
- * Seamless Non-Boxy Spatial Editorial Field:
- * Feathered Obsidian-Navy tonal veil so large editorial typography floats in 3D space
- * without dashboard cards, neon borders, or HUD boxes.
- */
 .alpha-editorial-field-right {
   background: linear-gradient(
     90deg,
-    rgba(12, 16, 36, 0.0) 0%,
-    rgba(12, 16, 36, 0.74) 24%,
-    rgba(12, 16, 36, 0.91) 64%,
-    rgba(10, 14, 31, 0.96) 100%
+    rgba(18, 17, 16, 0) 0%,
+    rgba(18, 17, 16, 0.64) 36%,
+    rgba(18, 17, 16, 0.91) 74%,
+    rgba(18, 17, 16, 0.96) 100%
   );
 }
 
 .alpha-editorial-field-left {
   background: linear-gradient(
     270deg,
-    rgba(12, 16, 36, 0.0) 0%,
-    rgba(12, 16, 36, 0.74) 24%,
-    rgba(12, 16, 36, 0.91) 64%,
-    rgba(10, 14, 31, 0.96) 100%
+    rgba(18, 17, 16, 0) 0%,
+    rgba(18, 17, 16, 0.64) 36%,
+    rgba(18, 17, 16, 0.91) 74%,
+    rgba(18, 17, 16, 0.96) 100%
   );
 }
 
-.alpha-film-grain {
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
-  background-size: 180px 180px;
-}
-
-/* Substantially Enlarged ALPHA FUTURE Editorial Typography Scale (Section A3) */
 .alpha-opening-title {
   font-family: var(--font-serif);
-  font-size: clamp(3.35rem, 13.4vw, 4.7rem);
-  line-height: 0.93;
+  font-size: clamp(4.2rem, 11.8vw, 12.0rem);
+  line-height: 0.90;
   letter-spacing: -0.028em;
-  font-weight: 400;
-}
-
-@media (min-width: 768px) {
-  .alpha-opening-title {
-    font-size: clamp(5.2rem, 11.2vw, 8.0rem);
-  }
-}
-
-@media (min-width: 1280px) {
-  .alpha-opening-title {
-    font-size: clamp(6.6rem, 12.0vw, 12.2rem);
-  }
 }
 
 .alpha-editorial-headline {
   font-family: var(--font-serif);
-  font-size: clamp(2.45rem, 8.2vw, 3.0rem);
-  line-height: 0.96;
+  font-size: clamp(2.85rem, 5.1vw, 5.45rem);
+  line-height: 0.94;
   letter-spacing: -0.024em;
-  font-weight: 400;
-}
-
-@media (min-width: 768px) {
-  .alpha-editorial-headline {
-    font-size: clamp(3.1rem, 4.8vw, 4.2rem);
-  }
-}
-
-@media (min-width: 1280px) {
-  .alpha-editorial-headline {
-    font-size: clamp(3.75rem, 5.3vw, 5.65rem);
-  }
 }
 
 .alpha-closing-headline {
   font-family: var(--font-serif);
-  font-size: clamp(2.55rem, 8.6vw, 3.2rem);
-  line-height: 0.97;
+  font-size: clamp(3.0rem, 5.4vw, 5.75rem);
+  line-height: 0.94;
   letter-spacing: -0.024em;
-  font-weight: 400;
 }
 
-@media (min-width: 768px) {
-  .alpha-closing-headline {
-    font-size: clamp(3.1rem, 5.2vw, 4.3rem);
-  }
-}
-
-@media (min-width: 1280px) {
-  .alpha-closing-headline {
-    font-size: clamp(3.9rem, 5.9vw, 5.9rem);
-  }
+.alpha-film-grain {
+  background-image: radial-gradient(rgba(244, 239, 230, 0.08) 1px, transparent 0);
+  background-size: 3px 3px;
 }
 
 button:focus-visible,
 a:focus-visible,
 [tabindex]:focus-visible {
-  outline: 1.5px solid var(--alpha-cyan);
-  outline-offset: 4px;
-}
-
-::-webkit-scrollbar {
-  width: 4px;
-}
-
-::-webkit-scrollbar-track {
-  background: #090C1A;
-}
-
-::-webkit-scrollbar-thumb {
-  background: rgba(64, 92, 255, 0.42);
-}
-
-html[data-reduced-motion='true'] *,
-html[data-reduced-motion='true'] *::before,
-html[data-reduced-motion='true'] *::after {
-  animation-duration: 0.01ms !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: 0.01ms !important;
-  scroll-behavior: auto !important;
+  outline: 1.5px solid #C8B294;
+  outline-offset: 3px;
 }

@@ -41,7 +41,7 @@ export function CollectionsPage({
   }
 
   return (
-    <Suspense fallback={<div className="fixed inset-0 bg-[#10152B]" aria-hidden="true" />}>
+    <Suspense fallback={<div className="fixed inset-0 bg-[#141312]" aria-hidden="true" />}>
       <SpatialOrbitCollections
         initialCategory={initialCategory}
         selectedFinishes={selectedFinishes}

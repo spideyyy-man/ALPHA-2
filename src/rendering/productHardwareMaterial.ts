@@ -17,12 +17,12 @@ export interface BuiltHardwareRig {
 }
 
 /**
- * PART B — ALPHA FUTURE Manufactured Hardware Material Pipeline.
- * Transforms existing Blender speaker geometry into distinctive future-facing industrial objects:
- * - Colored satin anodized aluminum & ceramic-matte finishes
- * - Deep automotive/industrial obsidian enamel with clearcoat
- * - Precision CNC-machined frost titanium details
- * - Selective optical status horizons (zero fake wireframe neon)
+ * ALPHA 2.0 — Sculptural Manufactured Hardware Material Pipeline.
+ * Shades the refined multi-part Blender 5.3 speaker assemblies with:
+ * - Bead-blasted anodized aluminum & ceramic-matte enclosures (`chassisMat`)
+ * - Handcrafted architectural walnut/limestone acoustic lamellas & side wings (`secondaryMat`)
+ * - Matte acoustic baffles & carbon-mineral cones
+ * - Precision CNC-brushed champagne-titanium / pewter bezels, handles & waveguides (`trimMat`)
  */
 export function buildManufacturedProductScene(
   sourceScene: THREE.Group,
@@ -31,112 +31,111 @@ export function buildManufacturedProductScene(
 ): BuiltHardwareRig {
   const isLathedAccessory = productId === 'alpha-iso-dock';
 
-  // 1. Primary Anodized Billet / Ceramic / Enamel Enclosure
+  // 1. Primary Bead-Blasted Anodized Aluminum / Ceramic Enclosure
   const chassis = new THREE.MeshPhysicalMaterial({
-    color: '#334EE0',
+    color: '#243B67',
     normalMap: isLathedAccessory ? textures.brushedAlloyNormal : textures.anodizedMicroNormal,
     roughnessMap: isLathedAccessory
       ? textures.brushedAlloyRoughness
       : textures.anodizedRoughness,
     normalScale: new THREE.Vector2(
-      isLathedAccessory ? 0.12 : 0.09,
-      isLathedAccessory ? 0.12 : 0.09
+      isLathedAccessory ? 0.11 : 0.08,
+      isLathedAccessory ? 0.11 : 0.08
     ),
-    roughness: 0.34,
-    metalness: 0.82,
-    clearcoat: 0.18,
-    clearcoatRoughness: 0.36,
-    iridescence: productId === 'alpha-studio-duo' ? 0.18 : 0.06,
-    iridescenceIOR: 1.3,
-    envMapIntensity: 1.08,
-  });
-
-  // 2. Secondary Architectural Cheek / Contrast Shell (e.g. Reference Duo side cheeks)
-  const secondary = new THREE.MeshPhysicalMaterial({
-    color: '#18245E',
-    normalMap: textures.anodizedMicroNormal,
-    roughnessMap: textures.anodizedRoughness,
-    normalScale: new THREE.Vector2(0.08, 0.08),
-    roughness: 0.38,
-    metalness: 0.65,
-    clearcoat: 0.22,
-    clearcoatRoughness: 0.32,
-    envMapIntensity: 0.94,
-  });
-
-  // 3. Matte Polymer / Ceramic Acoustic Front Baffle & Waveguide Horn
-  const baffle = new THREE.MeshPhysicalMaterial({
-    color: '#0D1226',
-    normalMap: textures.anodizedMicroNormal,
-    roughnessMap: textures.anodizedRoughness,
-    normalScale: new THREE.Vector2(0.06, 0.06),
-    roughness: 0.62,
-    metalness: 0.18,
-    clearcoat: 0.06,
-    envMapIntensity: 0.50,
-  });
-
-  // 4. Precision-Machined Frost Titanium / Colored Alloy Trim Rings, Handles & Isolation Cones
-  const trim = new THREE.MeshPhysicalMaterial({
-    color: '#DCE3F2',
-    normalMap: textures.brushedAlloyNormal,
-    roughnessMap: textures.brushedAlloyRoughness,
-    normalScale: new THREE.Vector2(0.11, 0.11),
-    roughness: 0.28,
-    metalness: 0.90,
-    clearcoat: 0.08,
-    clearcoatRoughness: 0.30,
-    envMapIntensity: 1.15,
-  });
-
-  // 5. Pressed Carbon-Mineral Transducer Cone Membrane
-  const coneMat = new THREE.MeshPhysicalMaterial({
-    color: '#131933',
-    normalMap: textures.driverConeNormal,
-    roughnessMap: textures.driverConeRoughness,
-    normalScale: new THREE.Vector2(0.20, 0.20),
-    roughness: 0.56,
-    metalness: 0.18,
-    envMapIntensity: 0.52,
-  });
-
-  // 6. Refined Dark Midnight Elastomer Surrounds, Sorbothane Pads & Tactile Controls
-  const rubberMat = new THREE.MeshStandardMaterial({
-    color: '#0C1022',
-    roughnessMap: textures.anodizedRoughness,
-    roughness: 0.86,
-    metalness: 0.04,
-    envMapIntensity: 0.28,
-  });
-
-  // 7. Future Technical Acoustic Weave & Ballistic Strap (Deep Midnight-Indigo w/ Ultramarine Sheen)
-  const fabricMat = new THREE.MeshPhysicalMaterial({
-    color: isLathedAccessory ? '#1B2347' : '#131936',
-    map: textures.acousticTextileColor,
-    normalMap: textures.fabricNormal,
-    normalScale: new THREE.Vector2(0.50, 0.50),
-    roughness: 0.88,
-    metalness: 0.0,
-    sheen: 0.62,
-    sheenRoughness: 0.78,
-    sheenColor: new THREE.Color('#405CFF'),
-    envMapIntensity: 0.36,
-  });
-
-  // 8. Precision Pogo & Binding Contact Alloy
-  const contactPinMat = new THREE.MeshPhysicalMaterial({
-    color: '#D5F36A',
-    normalMap: textures.brushedAlloyNormal,
-    roughness: 0.28,
-    metalness: 0.88,
+    roughness: 0.36,
+    metalness: 0.78,
+    clearcoat: 0.16,
+    clearcoatRoughness: 0.34,
     envMapIntensity: 1.05,
   });
 
-  // 9. Selective Optical Horizon Indicator (Controlled emissive — never overwhelming)
+  // 2. Architectural Lamella Fins & Sculpted Side Cheeks (Oiled Walnut / Honed Limestone / Contrast Alloy)
+  const secondary = new THREE.MeshPhysicalMaterial({
+    color: '#5C4332',
+    map: textures.walnutColor,
+    normalMap: textures.walnutNormal,
+    roughnessMap: textures.walnutRoughness,
+    normalScale: new THREE.Vector2(0.22, 0.22),
+    roughness: 0.44,
+    metalness: 0.12,
+    clearcoat: 0.14,
+    clearcoatRoughness: 0.36,
+    envMapIntensity: 0.82,
+  });
+
+  // 3. Matte Acoustic Front Baffle & Recessed Driver Wells
+  const baffle = new THREE.MeshPhysicalMaterial({
+    color: '#171615',
+    normalMap: textures.anodizedMicroNormal,
+    roughnessMap: textures.anodizedRoughness,
+    normalScale: new THREE.Vector2(0.05, 0.05),
+    roughness: 0.66,
+    metalness: 0.16,
+    clearcoat: 0.05,
+    envMapIntensity: 0.46,
+  });
+
+  // 4. Precision CNC-Brushed Champagne-Titanium / Natural Aluminum Trim, Gimbal Rings & Handles
+  const trim = new THREE.MeshPhysicalMaterial({
+    color: '#D8D0C3',
+    normalMap: textures.brushedAlloyNormal,
+    roughnessMap: textures.brushedAlloyRoughness,
+    normalScale: new THREE.Vector2(0.10, 0.10),
+    roughness: 0.27,
+    metalness: 0.90,
+    clearcoat: 0.08,
+    clearcoatRoughness: 0.28,
+    envMapIntensity: 1.14,
+  });
+
+  // 5. Pressed Carbon-Mineral Concave Transducer Cone & Waveguide Horn
+  const coneMat = new THREE.MeshPhysicalMaterial({
+    color: '#1E1D1C',
+    normalMap: textures.driverConeNormal,
+    roughnessMap: textures.driverConeRoughness,
+    normalScale: new THREE.Vector2(0.20, 0.20),
+    roughness: 0.54,
+    metalness: 0.20,
+    envMapIntensity: 0.54,
+  });
+
+  // 6. Damped Sorbothane Pads & Half-Roll Elastomer Surrounds
+  const rubberMat = new THREE.MeshStandardMaterial({
+    color: '#141312',
+    roughnessMap: textures.anodizedRoughness,
+    roughness: 0.86,
+    metalness: 0.04,
+    envMapIntensity: 0.26,
+  });
+
+  // 7. Kvadrat-Grade Woven Acoustic Fascia & Braided Carry Cord
+  const fabricMat = new THREE.MeshPhysicalMaterial({
+    color: isLathedAccessory ? '#332E29' : '#1D1B19',
+    map: textures.acousticTextileColor,
+    normalMap: textures.fabricNormal,
+    normalScale: new THREE.Vector2(0.46, 0.46),
+    roughness: 0.90,
+    metalness: 0.0,
+    sheen: 0.42,
+    sheenRoughness: 0.82,
+    sheenColor: new THREE.Color('#8A7E70'),
+    envMapIntensity: 0.32,
+  });
+
+  // 8. Brushed Gold-Champagne Magnetic Pogo Contacts
+  const contactPinMat = new THREE.MeshPhysicalMaterial({
+    color: '#DFC084',
+    normalMap: textures.brushedAlloyNormal,
+    roughness: 0.22,
+    metalness: 0.94,
+    envMapIntensity: 1.15,
+  });
+
+  // 9. Warm Optical Calibration Micro-Horizon
   const slitMat = new THREE.MeshStandardMaterial({
-    color: '#50D9E8',
-    emissive: '#50D9E8',
-    emissiveIntensity: 0.55,
+    color: '#F5E4C8',
+    emissive: '#E8C38E',
+    emissiveIntensity: 0.65,
     roughness: 0.30,
     metalness: 0.0,
   });
@@ -151,59 +150,65 @@ export function buildManufacturedProductScene(
     const meshName = (mesh.name ?? '').toLowerCase();
     const tag = `${matName} ${meshName}`;
 
-    if (tag.includes('led') || tag.includes('status_slit')) {
+    if (tag.includes('led') || tag.includes('status_slit') || tag.includes('front_slit')) {
       return slitMat;
     }
-    if (tag.includes('dock_gold_pin') || tag.includes('dock_pin') || tag.includes('binding_post')) {
+    if (tag.includes('pin_pogo') || tag.includes('pin_gold') || tag.includes('binding_post')) {
       return contactPinMat;
     }
-    if (tag.includes('walnut')) {
-      // Transform Reference Duo's side cheeks into sculpted Future Secondary Ceramic/Alloy!
+    if (tag.includes('walnut') || tag.includes('lamella') || tag.includes('cheek') || tag.includes('wing_')) {
+      if (tag.includes('trim')) return trim;
       return secondary;
     }
     if (
-      tag.includes('fabric') ||
-      tag.includes('fascia') ||
-      tag.includes('atmos_0') ||
-      tag.includes('atmos_-') ||
-      tag.includes('strap')
+      matName.includes('fabric') ||
+      matName.includes('strap') ||
+      meshName.includes('strap_loop') ||
+      meshName.includes('cord_loop')
     ) {
-      if (tag.includes('clasp') || tag.includes('ring')) return trim;
       return fabricMat;
     }
     if (
-      tag.includes('surr') ||
-      tag.includes('rubber') ||
-      tag.includes('bumper') ||
-      tag.includes('pad') ||
-      tag.includes('btn') ||
-      tag.includes('lug')
+      matName.includes('surround') ||
+      matName.includes('rubber') ||
+      matName.includes('pad') ||
+      meshName.includes('sorbothane') ||
+      meshName.includes('surround')
     ) {
       return rubberMat;
     }
-    if (tag.includes('cone') || tag.includes('waveguide') || tag.includes('dustcap')) {
+    if (
+      matName.includes('cone') ||
+      meshName.includes('waveguide_cone') ||
+      meshName.includes('_cone')
+    ) {
       return coneMat;
     }
     if (
-      tag.includes('baffle') ||
-      tag.includes('horn') ||
-      tag.includes('port') ||
-      tag.includes('io_plate') ||
-      tag.includes('basket')
+      matName.includes('baffle') ||
+      meshName.includes('baffle') ||
+      meshName.includes('back_cap') ||
+      meshName.includes('well_back')
     ) {
-      if (tag.includes('trim')) return trim;
       return baffle;
     }
     if (
-      tag.includes('brass') ||
-      tag.includes('copper') ||
-      tag.includes('trim') ||
-      tag.includes('plug') ||
-      tag.includes('dome') ||
-      tag.includes('rib') ||
-      tag.includes('ring') ||
-      tag.includes('foot') ||
-      tag.includes('handle')
+      matName.includes('brass') ||
+      matName.includes('copper') ||
+      meshName.includes('trim') ||
+      meshName.includes('plug') ||
+      meshName.includes('dome') ||
+      meshName.includes('vane') ||
+      meshName.includes('gimbal') ||
+      meshName.includes('spike') ||
+      meshName.includes('cradle') ||
+      meshName.includes('handle') ||
+      meshName.includes('hinge') ||
+      meshName.includes('clasp') ||
+      meshName.includes('eyelet') ||
+      meshName.includes('lens_hood') ||
+      meshName.includes('lens_core') ||
+      meshName.includes('rotary_dial')
     ) {
       return trim;
     }
@@ -259,9 +264,9 @@ export function applyProductFinishToMaterials(
 
   rig.chassisMat.color.set(swatch.chassisHex);
   rig.chassisMat.roughness = isLathedAccessory
-    ? Math.min(0.32, swatch.roughness)
+    ? Math.min(0.30, swatch.roughness)
     : swatch.roughness;
-  rig.chassisMat.metalness = isLathedAccessory ? 0.88 : swatch.metalness;
+  rig.chassisMat.metalness = isLathedAccessory ? 0.86 : swatch.metalness;
   rig.chassisMat.clearcoat = swatch.clearcoat;
 
   rig.secondaryMat.color.set(swatch.secondaryHex);

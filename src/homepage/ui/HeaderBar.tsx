@@ -64,7 +64,7 @@ export function HeaderBar({
           isVisible ? 'opacity-100' : 'pointer-events-none opacity-0'
         } ${
           activePage === 'product'
-            ? 'border-b border-[#E8ECF5]/[0.08] bg-[#10152B]/88 backdrop-blur-md'
+            ? 'border-b border-[#F4EFE6]/[0.08] bg-[#141312]/88 backdrop-blur-md'
             : ''
         }`}
       >
@@ -78,19 +78,19 @@ export function HeaderBar({
                 onNavigateHome();
               }
             }}
-            className="font-sans-brand text-[15.5px] font-medium tracking-[0.30em] text-[#E8ECF5] transition-opacity hover:opacity-80"
+            className="font-sans-brand text-[15.5px] font-medium tracking-[0.30em] text-[#F4EFE6] transition-opacity hover:opacity-80"
             aria-label="ALPHA Home"
           >
             ALPHA
           </button>
 
-          <div className="flex items-center gap-6 text-[14px] font-normal text-[#C8D3EC] md:gap-8 md:text-[14.5px]">
+          <div className="flex items-center gap-6 text-[14px] font-normal text-[#D8D0C3] md:gap-8 md:text-[14.5px]">
             {isSubpage && (
               <button
                 type="button"
                 data-testid="nav-listening-room-link"
                 onClick={() => onNavigateHome()}
-                className="hidden transition-colors hover:text-[#E8ECF5] sm:inline-block"
+                className="hidden transition-colors hover:text-[#F4EFE6] sm:inline-block"
               >
                 Listening Room
               </button>
@@ -100,8 +100,8 @@ export function HeaderBar({
               type="button"
               data-testid="nav-collections-link"
               onClick={() => onNavigateCollections()}
-              className={`transition-colors hover:text-[#E8ECF5] ${
-                activePage === 'collections' ? 'font-medium text-[#50D9E8]' : ''
+              className={`transition-colors hover:text-[#F4EFE6] ${
+                activePage === 'collections' ? 'font-medium text-[#D6BC96]' : ''
               }`}
             >
               Collections
@@ -114,22 +114,22 @@ export function HeaderBar({
                 onClick={() => installationSound.toggle()}
                 aria-pressed={soundEnabled}
                 aria-label={soundEnabled ? 'Mute sound' : 'Enable sound'}
-                className="flex items-center gap-2 transition-colors hover:text-[#E8ECF5]"
+                className="flex items-center gap-2 transition-colors hover:text-[#F4EFE6]"
               >
                 <span className="flex h-3 items-end gap-[2px]" aria-hidden="true">
                   <span
                     className={`w-[1.5px] bg-current transition-all duration-300 ${
-                      soundEnabled ? 'h-2.5 text-[#50D9E8]' : 'h-1 opacity-45'
+                      soundEnabled ? 'h-2.5 text-[#D6BC96]' : 'h-1 opacity-45'
                     }`}
                   />
                   <span
                     className={`w-[1.5px] bg-current transition-all duration-300 ${
-                      soundEnabled ? 'h-3 text-[#50D9E8]' : 'h-1 opacity-45'
+                      soundEnabled ? 'h-3 text-[#D6BC96]' : 'h-1 opacity-45'
                     }`}
                   />
                   <span
                     className={`w-[1.5px] bg-current transition-all duration-300 ${
-                      soundEnabled ? 'h-1.5 text-[#50D9E8]' : 'h-1 opacity-45'
+                      soundEnabled ? 'h-1.5 text-[#D6BC96]' : 'h-1 opacity-45'
                     }`}
                   />
                 </span>
@@ -142,9 +142,9 @@ export function HeaderBar({
                 type="button"
                 data-testid="bag-button"
                 onClick={onOpenBag}
-                className="inline-flex items-center gap-2 transition-colors hover:text-[#E8ECF5]"
+                className="inline-flex items-center gap-2 transition-colors hover:text-[#F4EFE6]"
               >
-                <span className="h-1.5 w-1.5 rounded-full bg-[#D5F36A]" aria-hidden="true" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[#D6BC96]" aria-hidden="true" />
                 <span>Selection ({bagCount})</span>
               </button>
             )}
@@ -153,7 +153,7 @@ export function HeaderBar({
               type="button"
               data-testid="menu-toggle"
               onClick={() => setMenuOpen(true)}
-              className="transition-colors hover:text-[#E8ECF5]"
+              className="transition-colors hover:text-[#F4EFE6]"
             >
               Menu
             </button>
@@ -165,10 +165,10 @@ export function HeaderBar({
       {activePage === 'home' && !isFallback2D && timeline.phase === 'ready' && (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed top-1/2 right-5 z-30 hidden h-28 w-px -translate-y-1/2 bg-[#E8ECF5]/12 md:block"
+          className="pointer-events-none fixed top-1/2 right-5 z-30 hidden h-28 w-px -translate-y-1/2 bg-[#F4EFE6]/12 md:block"
         >
           <div
-            className="w-full bg-[#50D9E8] transition-all duration-150"
+            className="w-full bg-[#C8B294] transition-all duration-150"
             style={{ height: `${Math.max(6, Math.round(timeline.scrollProgress * 100))}%` }}
           />
         </div>
@@ -183,18 +183,18 @@ export function HeaderBar({
         >
           <div
             onClick={() => setMenuOpen(false)}
-            className="absolute inset-0 bg-[#0A0E20]/78 backdrop-blur-xs"
+            className="absolute inset-0 bg-[#0E0D0C]/80 backdrop-blur-xs"
           />
 
-          <div className="alpha-editorial-plane relative z-10 flex h-full w-full max-w-md flex-col justify-between overflow-y-auto border-l border-[#405CFF]/25 p-8 md:p-11">
+          <div className="alpha-editorial-plane relative z-10 flex h-full w-full max-w-md flex-col justify-between overflow-y-auto border-l border-[#C8B294]/25 p-8 md:p-11">
             <div>
               <div className="flex items-center justify-between">
-                <span className="text-[13px] tracking-[0.26em] text-[#8E9DC4]">ALPHA</span>
+                <span className="text-[13px] tracking-[0.26em] text-[#A89F92]">ALPHA</span>
                 <button
                   type="button"
                   onClick={() => setMenuOpen(false)}
                   aria-label="Close menu"
-                  className="p-1 text-[#C8D3EC] hover:text-[#E8ECF5]"
+                  className="p-1 text-[#D8D0C3] hover:text-[#F4EFE6]"
                 >
                   <X className="h-4 w-4 stroke-[1.5]" />
                 </button>
@@ -207,7 +207,7 @@ export function HeaderBar({
                     setMenuOpen(false);
                     onNavigateHome();
                   }}
-                  className="block font-editorial text-[34px] leading-tight text-[#E8ECF5] transition-colors hover:text-[#50D9E8]"
+                  className="block font-editorial text-[34px] leading-tight text-[#F4EFE6] transition-colors hover:text-[#D6BC96]"
                 >
                   The Listening Room
                 </button>
@@ -217,14 +217,14 @@ export function HeaderBar({
                     setMenuOpen(false);
                     onNavigateCollections();
                   }}
-                  className="block font-editorial text-[34px] leading-tight text-[#E8ECF5] transition-colors hover:text-[#50D9E8]"
+                  className="block font-editorial text-[34px] leading-tight text-[#F4EFE6] transition-colors hover:text-[#D6BC96]"
                 >
                   Spatial Orbit (8)
                 </button>
               </div>
 
-              <div className="mt-8 border-t border-[#E8ECF5]/10 pt-6">
-                <p className="text-[11.5px] tracking-[0.14em] uppercase text-[#8E9DC4]">
+              <div className="mt-8 border-t border-[#F4EFE6]/10 pt-6">
+                <p className="text-[11.5px] tracking-[0.14em] uppercase text-[#A89F92]">
                   In the listening room
                 </p>
                 <ul className="mt-3 space-y-2 text-[15px]">
@@ -242,7 +242,7 @@ export function HeaderBar({
                               onNavigateHome(stop.stopIndex);
                             }
                           }}
-                          className="text-[#C8D3EC] transition-colors hover:text-[#50D9E8]"
+                          className="text-[#D8D0C3] transition-colors hover:text-[#D6BC96]"
                         >
                           {prod.shortTitle}
                         </button>
@@ -252,11 +252,11 @@ export function HeaderBar({
                 </ul>
               </div>
 
-              <div className="mt-8 border-t border-[#E8ECF5]/10 pt-6">
-                <p className="text-[11.5px] tracking-[0.14em] uppercase text-[#8E9DC4]">
+              <div className="mt-8 border-t border-[#F4EFE6]/10 pt-6">
+                <p className="text-[11.5px] tracking-[0.14em] uppercase text-[#A89F92]">
                   All Instruments
                 </p>
-                <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-[14px] text-[#C8D3EC]">
+                <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-[14px] text-[#D8D0C3]">
                   {CATALOG_PRODUCTS.map((prod) => (
                     <li key={prod.id}>
                       <button
@@ -265,7 +265,7 @@ export function HeaderBar({
                           setMenuOpen(false);
                           onNavigateProduct(prod.id);
                         }}
-                        className="text-left transition-colors hover:text-[#50D9E8]"
+                        className="text-left transition-colors hover:text-[#D6BC96]"
                       >
                         {prod.shortTitle}
                       </button>
@@ -274,8 +274,8 @@ export function HeaderBar({
                 </ul>
               </div>
 
-              <div className="mt-8 border-t border-[#E8ECF5]/10 pt-6">
-                <ul className="flex flex-wrap gap-x-6 gap-y-2 text-[13.5px] text-[#8E9DC4]">
+              <div className="mt-8 border-t border-[#F4EFE6]/10 pt-6">
+                <ul className="flex flex-wrap gap-x-6 gap-y-2 text-[13.5px] text-[#A89F92]">
                   {(
                     [
                       ['studio', 'Material Atelier'],
@@ -290,7 +290,7 @@ export function HeaderBar({
                           setMenuOpen(false);
                           onOpenDestination(id);
                         }}
-                        className="transition-colors hover:text-[#E8ECF5]"
+                        className="transition-colors hover:text-[#F4EFE6]"
                       >
                         {label}
                       </button>
@@ -301,7 +301,7 @@ export function HeaderBar({
             </div>
 
             {activePage === 'home' && (
-              <div className="mt-8 flex items-center justify-between border-t border-[#E8ECF5]/10 pt-5 text-[13px] text-[#8E9DC4]">
+              <div className="mt-8 flex items-center justify-between border-t border-[#F4EFE6]/10 pt-5 text-[13px] text-[#A89F92]">
                 <button
                   type="button"
                   onClick={() => {
@@ -309,7 +309,7 @@ export function HeaderBar({
                     window.scrollTo({ top: 0, behavior: 'auto' });
                     startIntroAndAssembly(false);
                   }}
-                  className="hover:text-[#E8ECF5]"
+                  className="hover:text-[#F4EFE6]"
                 >
                   Replay installation
                 </button>
@@ -321,7 +321,7 @@ export function HeaderBar({
                     setMenuOpen(false);
                     onToggleFallback2D();
                   }}
-                  className="hover:text-[#E8ECF5]"
+                  className="hover:text-[#F4EFE6]"
                 >
                   {isFallback2D ? '3D Room' : 'Editorial view'}
                 </button>
@@ -332,7 +332,7 @@ export function HeaderBar({
                     setMenuOpen(false);
                     scrollToClosing();
                   }}
-                  className="hover:text-[#E8ECF5]"
+                  className="hover:text-[#F4EFE6]"
                 >
                   Finale
                 </button>

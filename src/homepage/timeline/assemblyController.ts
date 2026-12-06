@@ -188,6 +188,7 @@ export const liveTimeline = {
   showSecondaryLine: false,
   openingRetract: 0,
   assemblyProgress: 0,
+  smoothedAssemblyProgress: 0,
   rawScrollProgress: 0,
   scrollProgress: 0,
   smoothedScroll: 0,
@@ -567,6 +568,7 @@ export function startIntroAndAssembly(skipImmediately = false): void {
       liveTimeline.showSecondaryLine = false;
       liveTimeline.openingRetract = 1;
       liveTimeline.assemblyProgress = frozen;
+      liveTimeline.smoothedAssemblyProgress = frozen;
       notifySnapshot();
       return;
     }
@@ -579,6 +581,7 @@ export function startIntroAndAssembly(skipImmediately = false): void {
     liveTimeline.showSecondaryLine = false;
     liveTimeline.openingRetract = 1;
     liveTimeline.assemblyProgress = 1;
+    liveTimeline.smoothedAssemblyProgress = 1;
     notifySnapshot();
     updateChapterMetricsFromScroll(liveTimeline.smoothedScroll);
     return;
@@ -590,6 +593,7 @@ export function startIntroAndAssembly(skipImmediately = false): void {
   liveTimeline.showSecondaryLine = false;
   liveTimeline.openingRetract = 0;
   liveTimeline.assemblyProgress = 0;
+  liveTimeline.smoothedAssemblyProgress = 0;
   sequenceStartMs = -1;
   assemblyAnchorMs = null;
   notifySnapshot();
@@ -940,29 +944,17 @@ export function useTimelineSnapshot(): TimelineSnapshot {
 }
 
 /**
- * Asymmetric C1 smooth-acceleration -> controlled-deceleration S-curve:
- * - First 30%: smooth quadratic acceleration from zero velocity (no instant pop)
- * - Final 70%: long, weighty cubic deceleration into exact architectural lock
+ * C2-Continuous Quintic + Hydraulic Architectural Deceleration Curve:
+ * - Zero initial velocity & zero initial acceleration (eliminates abrupt start jerks)
+ * - Long, velvety hydraulic ease-out into exact architectural contact (zero end bounce/twitch!)
  */
 export function evalStageProgress(masterProgress: number, start: number, end: number): number {
   if (masterProgress <= start) return 0;
   if (masterProgress >= end) return 1;
-  const t = (masterProgress - start) / (end - start);
-  const split = 0.30;
-  if (t < split) {
-    const u = t / split;
-    // Matches value 0.2308 and slope 1.5385 at t = 0.30
-    return 0.230769 * u * u;
-  }
-  const u = (t - split) / (1 - split);
-  const inv = 1 - u;
-  // Cubic Hermite from 0.230769 (slope 1.5385 * 0.7 = 1.0769) to 1.0 (slope 0)
-  const u2 = u * u;
-  const u3 = u2 * u;
-  return (
-    (2 * u3 - 3 * u2 + 1) * 0.230769 +
-    (u3 - 2 * u2 + u) * 1.076923 +
-    (-2 * u3 + 3 * u2) * 1.0 +
-    inv * 0
-  );
+  const u = (masterProgress - start) / (end - start);
+  const smoother = u * u * u * (u * (u * 6 - 15) + 10);
+  const rampU = Math.min(1, u / 0.24);
+  const softStart = rampU * rampU * (3 - 2 * rampU);
+  const hydraulic = 1 - Math.pow(1 - u, 3.5);
+  return smoother * 0.54 + hydraulic * softStart * 0.46;
 }

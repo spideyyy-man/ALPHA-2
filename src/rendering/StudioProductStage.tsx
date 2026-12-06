@@ -52,30 +52,33 @@ function StudioProductWorld({
     applyProductFinishToMaterials(rig, finish, product.id);
   }, [rig, finish, product.id]);
 
-  // Honed Ceramic-Frost & Anodized Ultramarine Future Studio Plinth
+  // Honed Warm Limestone, Oiled Smoked Walnut & Brushed Champagne-Bronze Architectural Studio Plinth
   const plinthMaterials = useMemo(() => {
     const stone = new THREE.MeshStandardMaterial({
-      color: '#D4DEF2',
+      color: '#D2CABE',
       map: textures.travertineColor,
       normalMap: textures.stoneNormal,
-      normalScale: new THREE.Vector2(0.16, 0.16),
-      roughness: 0.34,
-      metalness: 0.14,
-      envMapIntensity: 0.72,
+      normalScale: new THREE.Vector2(0.18, 0.18),
+      roughness: 0.56,
+      metalness: 0.04,
+      envMapIntensity: 0.54,
     });
     const walnut = new THREE.MeshStandardMaterial({
-      color: '#19244F',
-      map: textures.pietraMarbleColor,
-      roughness: 0.42,
-      metalness: 0.36,
-      envMapIntensity: 0.65,
+      color: '#6E4C36',
+      map: textures.walnutColor,
+      normalMap: textures.walnutNormal,
+      roughnessMap: textures.walnutRoughness,
+      normalScale: new THREE.Vector2(0.18, 0.18),
+      roughness: 0.44,
+      metalness: 0.04,
+      envMapIntensity: 0.52,
     });
     const bronze = new THREE.MeshStandardMaterial({
-      color: '#405CFF',
+      color: '#B69F83',
       normalMap: textures.brushedAlloyNormal,
       roughness: 0.28,
       metalness: 0.86,
-      envMapIntensity: 0.92,
+      envMapIntensity: 0.88,
     });
     const shadow = new THREE.MeshBasicMaterial({
       map: textures.contactShadowDisc,
@@ -202,15 +205,15 @@ function StudioProductWorld({
 
   return (
     <>
-      <color attach="background" args={['#10152B']} />
-      <fog attach="fog" args={['#10152B', 4.8, 10.5]} />
+      <color attach="background" args={['#141312']} />
+      <fog attach="fog" args={['#141312', 4.8, 10.5]} />
 
-      <Environment files="/hdri/studio_small_09_1k.hdr" environmentIntensity={0.88} />
+      <Environment files="/hdri/studio_small_09_1k.hdr" environmentIntensity={0.86} />
 
-      <hemisphereLight args={['#CFD9F2', '#151E45', 0.56]} />
+      <hemisphereLight args={['#DFD9CE', '#2A2521', 0.58]} />
       <directionalLight
         position={[-2.6, 3.6, 2.4]}
-        color="#EEF2FA"
+        color="#FAF5EC"
         intensity={3.05}
         castShadow
         shadow-mapSize-width={1024}
@@ -219,17 +222,17 @@ function StudioProductWorld({
       />
       <spotLight
         position={[2.4, 2.6, -1.6]}
-        color={product.orbitRimHex || '#50D9E8'}
-        intensity={3.4}
+        color={product.orbitRimHex || '#E8C99B'}
+        intensity={3.1}
         angle={0.75}
         penumbra={0.9}
         decay={1.4}
       />
-      <pointLight position={[1.8, 1.2, 2.2]} color="#405CFF" intensity={1.45} distance={6.5} />
+      <pointLight position={[1.8, 1.2, 2.2]} color="#E8CFA8" intensity={1.35} distance={6.5} />
 
       <mesh position={[0, 1.4, -2.2]} receiveShadow>
         <planeGeometry args={[9, 6]} />
-        <meshStandardMaterial color="#131B3B" roughness={0.84} metalness={0.08} />
+        <meshStandardMaterial color="#1E1C1A" roughness={0.86} metalness={0.04} />
       </mesh>
 
       <group position={[0, 0, 0]}>
@@ -319,7 +322,7 @@ export function StudioProductStage({
   return (
     <div
       data-testid="studio-3d-stage"
-      className={`relative overflow-hidden bg-[#10152B] select-none ${
+      className={`relative overflow-hidden bg-[#141312] select-none ${
         boothAngle ? '' : 'cursor-grab active:cursor-grabbing'
       } ${className}`}
       style={{ touchAction: boothAngle ? 'auto' : 'none' }}
@@ -359,7 +362,7 @@ export function StudioProductStage({
           antialias: true,
           preserveDrawingBuffer: Boolean(boothAngle),
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.14,
+          toneMappingExposure: 1.12,
         }}
       >
         <Suspense fallback={null}>
@@ -374,7 +377,7 @@ export function StudioProductStage({
       </Canvas>
 
       {!boothAngle && (
-        <div className="pointer-events-none absolute inset-x-6 bottom-5 flex items-center justify-between text-[11.5px] tracking-[0.18em] uppercase text-[#9AA9CE]/85">
+        <div className="pointer-events-none absolute inset-x-6 bottom-5 flex items-center justify-between text-[11.5px] tracking-[0.18em] uppercase text-[#BFB6A8]/85">
           <span>Drag to inspect 360°</span>
           {hasRotated && (
             <button
@@ -385,7 +388,7 @@ export function StudioProductStage({
                 setPitchOffset(0);
                 setHasRotated(false);
               }}
-              className="pointer-events-auto text-[#50D9E8] underline underline-offset-4"
+              className="pointer-events-auto text-[#D6BC96] underline underline-offset-4"
             >
               Reset angle
             </button>

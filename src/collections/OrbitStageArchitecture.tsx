@@ -30,9 +30,9 @@ export function getOrbitStageWorldPos(
 }
 
 /**
- * Central Sculptural Architectural Focal Anchor at [0, 0, 0] (Part D1 & D2).
- * Gives the circular 3D gallery unmistakable spatial scale, depth orientation, and identity
- * without concentric neon floor rings or cyberpunk clutter.
+ * Central Sculptural Architectural Focal Anchor at [0, 0, 0].
+ * Crafted from Honed Dark Basalt, Honed Warm Limestone, Oiled Smoked Walnut monolith blades,
+ * Brushed Champagne-Titanium radial joints, and a Warm Alabaster acoustic light core.
  */
 export function CentralArchitecturalAnchor({
   textures,
@@ -47,55 +47,57 @@ export function CentralArchitecturalAnchor({
 
   const mats = useMemo(() => {
     const obsidianBase = new THREE.MeshStandardMaterial({
-      color: '#141C3D',
+      color: '#262422',
       map: textures.pietraMarbleColor,
       normalMap: textures.stoneNormal,
       normalScale: new THREE.Vector2(0.18, 0.18),
-      roughness: 0.44,
-      metalness: 0.22,
-      envMapIntensity: 0.72,
+      roughness: 0.54,
+      metalness: 0.06,
+      envMapIntensity: 0.58,
     });
 
     const frostSlab = new THREE.MeshStandardMaterial({
-      color: '#D6E0F2',
+      color: '#D2CABE',
       map: textures.travertineColor,
-      roughness: 0.34,
-      metalness: 0.16,
-      envMapIntensity: 0.76,
+      normalMap: textures.stoneNormal,
+      normalScale: new THREE.Vector2(0.16, 0.16),
+      roughness: 0.54,
+      metalness: 0.04,
+      envMapIntensity: 0.56,
     });
 
     const titaniumFin = new THREE.MeshStandardMaterial({
-      color: '#8E9CC0',
+      color: '#A8967E',
       normalMap: textures.brushedAlloyNormal,
       roughnessMap: textures.brushedAlloyRoughness,
-      roughness: 0.26,
-      metalness: 0.88,
-      envMapIntensity: 0.96,
+      roughness: 0.28,
+      metalness: 0.86,
+      envMapIntensity: 0.90,
     });
 
-    const ultramarinePillar = new THREE.MeshPhysicalMaterial({
-      color: '#233478',
-      normalMap: textures.anodizedMicroNormal,
-      roughnessMap: textures.anodizedRoughness,
-      roughness: 0.34,
-      metalness: 0.78,
-      clearcoat: 0.24,
-      clearcoatRoughness: 0.25,
-      envMapIntensity: 0.92,
+    const walnutPillar = new THREE.MeshStandardMaterial({
+      color: '#765139',
+      map: textures.walnutColor,
+      normalMap: textures.walnutNormal,
+      roughnessMap: textures.walnutRoughness,
+      normalScale: new THREE.Vector2(0.18, 0.18),
+      roughness: 0.44,
+      metalness: 0.04,
+      envMapIntensity: 0.56,
     });
 
     const rotundaFloor = new THREE.MeshStandardMaterial({
-      color: '#889AC6',
+      color: '#8C7560',
       map: textures.oakPlankColor,
       bumpMap: textures.oakPlankBump,
       bumpScale: 0.008,
       roughnessMap: textures.oakPlankRoughness,
-      roughness: 0.48,
-      metalness: 0.14,
-      envMapIntensity: 0.42,
+      roughness: 0.56,
+      metalness: 0.03,
+      envMapIntensity: 0.38,
     });
 
-    return { obsidianBase, frostSlab, titaniumFin, ultramarinePillar, rotundaFloor };
+    return { obsidianBase, frostSlab, titaniumFin, walnutPillar, rotundaFloor };
   }, [textures]);
 
   useEffect(() => {
@@ -117,12 +119,12 @@ export function CentralArchitecturalAnchor({
 
   return (
     <group name="central-orbit-anchor">
-      {/* Honed Obsidian-Indigo Spatial Gallery Floor Plane */}
+      {/* Wide-Plank Dinesen Smoked Oak Gallery Rotunda Floor */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.005, 0]} receiveShadow material={mats.rotundaFloor}>
         <circleGeometry args={[18.5, 72]} />
       </mesh>
 
-      {/* Architectural Radial Titanium Joint Lines Connecting Center Datum to Stage Sector */}
+      {/* Architectural Radial Champagne-Titanium Joint Lines Connecting Center Datum to Stage Sectors */}
       {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
         const ang = (i / 8) * Math.PI * 2;
         return (
@@ -137,7 +139,7 @@ export function CentralArchitecturalAnchor({
         );
       })}
 
-      {/* Central Stepped Architectural Anchor Plinth */}
+      {/* Central Stepped Basalt & Warm Limestone Anchor Plinth */}
       <mesh position={[0, 0.09, 0]} receiveShadow castShadow material={mats.obsidianBase}>
         <boxGeometry args={[2.35, 0.18, 2.35]} />
       </mesh>
@@ -145,7 +147,7 @@ export function CentralArchitecturalAnchor({
         <boxGeometry args={[1.68, 0.08, 1.68]} />
       </mesh>
 
-      {/* 4 Sculptural Vertical Acoustic Monolith Blades Framing the Central Light Core */}
+      {/* 4 Sculptural Vertical Oiled-Walnut Acoustic Monolith Blades Framing the Central Light Core */}
       {[
         [-0.44, -0.44, 0.25],
         [0.44, -0.44, -0.25],
@@ -158,27 +160,27 @@ export function CentralArchitecturalAnchor({
           rotation={[0, rot, 0]}
           castShadow
           receiveShadow
-          material={mats.ultramarinePillar}
+          material={mats.walnutPillar}
         >
           <boxGeometry args={[0.16, 3.32, 0.42]} />
         </mesh>
       ))}
 
-      {/* Suspended Sculptural Polyhedral Acoustic Light Core */}
+      {/* Suspended Sculptural Warm Alabaster Polyhedral Light Core */}
       <mesh ref={coreRef} position={[0, 2.08, 0]}>
         <octahedronGeometry args={[0.38, 0]} />
         <meshPhysicalMaterial
           ref={coreMatRef}
-          color="#E8ECF5"
+          color="#F4E8D4"
           emissive={activeAccentHex}
-          emissiveIntensity={1.15}
-          roughness={0.18}
-          metalness={0.22}
-          clearcoat={0.65}
+          emissiveIntensity={0.85}
+          roughness={0.34}
+          metalness={0.08}
+          clearcoat={0.45}
         />
       </mesh>
 
-      {/* Upper Architectural Crown Cap */}
+      {/* Upper Architectural Limestone Crown Cap */}
       <mesh position={[0, 3.64, 0]} castShadow material={mats.frostSlab}>
         <boxGeometry args={[1.54, 0.09, 1.54]} />
       </mesh>
@@ -206,7 +208,7 @@ export function CentralArchitecturalAnchor({
 }
 
 /**
- * Custom Architectural Stage Geometry Proportioned to Each Product's Archetype (Part D2).
+ * Custom Architectural Stage Geometry Proportioned to Each Product's Archetype.
  * Top resting plane is strictly at y = plinthHeight so every speaker sits with physical contact!
  */
 function StagePlinthGeometry({
@@ -229,11 +231,10 @@ function StagePlinthGeometry({
     titanium: THREE.Material;
   };
 }) {
-  const emissiveStrength = isSelected ? 1.55 : isHovered ? 1.05 : 0.42;
+  const emissiveStrength = isSelected ? 1.15 : isHovered ? 0.80 : 0.35;
 
   switch (archetype) {
     case 'portal-monolith': {
-      // Tall architectural portal frame + cantilevered Ceramic-Frost slab (Monolith 01)
       return (
         <group>
           <mesh position={[0, (plinthHeight - 0.08) * 0.5, -0.06]} castShadow receiveShadow material={mats.indigo}>
@@ -242,7 +243,6 @@ function StagePlinthGeometry({
           <mesh position={[0, plinthHeight - 0.04, 0]} castShadow receiveShadow material={mats.frost}>
             <boxGeometry args={[1.34, 0.08, 1.02]} />
           </mesh>
-          {/* Architectural Portal Frame Behind Monolith 01 */}
           <mesh position={[-0.64, 1.18, -0.46]} castShadow material={mats.obsidian}>
             <boxGeometry args={[0.10, 2.36, 0.14]} />
           </mesh>
@@ -254,14 +254,13 @@ function StagePlinthGeometry({
           </mesh>
           <mesh position={[0, plinthHeight - 0.085, 0.48]}>
             <boxGeometry args={[1.08, 0.012, 0.02]} />
-            <meshStandardMaterial color="#E8ECF5" emissive={accentHex} emissiveIntensity={emissiveStrength} />
+            <meshStandardMaterial color="#F6ECD8" emissive={accentHex} emissiveIntensity={emissiveStrength} />
           </mesh>
         </group>
       );
     }
 
     case 'stereo-alcove': {
-      // Wide phase-matched stereo acoustic bench + curved rear acoustic wall (Reference Duo)
       return (
         <group>
           <mesh position={[-0.68, (plinthHeight - 0.07) * 0.5, 0]} castShadow receiveShadow material={mats.obsidian}>
@@ -278,14 +277,13 @@ function StagePlinthGeometry({
           </mesh>
           <mesh position={[0, plinthHeight - 0.075, 0.44]}>
             <boxGeometry args={[1.64, 0.012, 0.02]} />
-            <meshStandardMaterial color="#E8ECF5" emissive={accentHex} emissiveIntensity={emissiveStrength} />
+            <meshStandardMaterial color="#F6ECD8" emissive={accentHex} emissiveIntensity={emissiveStrength} />
           </mesh>
         </group>
       );
     }
 
     case 'horizon-blade': {
-      // 2.36m Cantilevered Architectural Horizon Blade + Low Screen Backdrop (Arc Cinema Bar)
       return (
         <group>
           <mesh position={[0, (plinthHeight - 0.06) * 0.5, -0.06]} castShadow receiveShadow material={mats.obsidian}>
@@ -299,14 +297,13 @@ function StagePlinthGeometry({
           </mesh>
           <mesh position={[0, plinthHeight - 0.065, 0.40]}>
             <boxGeometry args={[2.06, 0.012, 0.02]} />
-            <meshStandardMaterial color="#E8ECF5" emissive={accentHex} emissiveIntensity={emissiveStrength} />
+            <meshStandardMaterial color="#F6ECD8" emissive={accentHex} emissiveIntensity={emissiveStrength} />
           </mesh>
         </group>
       );
     }
 
     case 'seismic-well': {
-      // Grounded Seismic Mass Plinth + Angled Vertical Diffuser Fins (Terra Sub)
       return (
         <group>
           <mesh position={[0, plinthHeight * 0.5, 0]} castShadow receiveShadow material={mats.obsidian}>
@@ -328,14 +325,13 @@ function StagePlinthGeometry({
           ))}
           <mesh position={[0, 0.02, 0.625]}>
             <boxGeometry args={[1.18, 0.014, 0.02]} />
-            <meshStandardMaterial color="#E8ECF5" emissive={accentHex} emissiveIntensity={emissiveStrength} />
+            <meshStandardMaterial color="#F6ECD8" emissive={accentHex} emissiveIntensity={emissiveStrength} />
           </mesh>
         </group>
       );
     }
 
     case 'tower-columns': {
-      // Low Stepped Architectural Base + Twin Brushed Titanium Framing Columns (Titan 800)
       return (
         <group>
           <mesh position={[0, plinthHeight * 0.5, 0]} castShadow receiveShadow material={mats.frost}>
@@ -349,14 +345,13 @@ function StagePlinthGeometry({
           </mesh>
           <mesh position={[0, plinthHeight - 0.02, 0.56]}>
             <boxGeometry args={[1.04, 0.014, 0.02]} />
-            <meshStandardMaterial color="#E8ECF5" emissive={accentHex} emissiveIntensity={emissiveStrength} />
+            <meshStandardMaterial color="#F6ECD8" emissive={accentHex} emissiveIntensity={emissiveStrength} />
           </mesh>
         </group>
       );
     }
 
     case 'terrace-steps': {
-      // Sculpted Stepped Architectural Terrace Pedestal (Nomad Pro)
       return (
         <group>
           <mesh position={[0, 0.12, -0.06]} receiveShadow material={mats.obsidian}>
@@ -370,14 +365,13 @@ function StagePlinthGeometry({
           </mesh>
           <mesh position={[0, plinthHeight - 0.065, 0.42]}>
             <boxGeometry args={[0.76, 0.012, 0.02]} />
-            <meshStandardMaterial color="#E8ECF5" emissive={accentHex} emissiveIntensity={emissiveStrength} />
+            <meshStandardMaterial color="#F6ECD8" emissive={accentHex} emissiveIntensity={emissiveStrength} />
           </mesh>
         </group>
       );
     }
 
     case 'elevated-needle': {
-      // Slender CNC-Milled Titanium Column Raising Compact Pulse Go to Eye Level
       return (
         <group>
           <mesh position={[0, 0.05, 0]} receiveShadow material={mats.obsidian}>
@@ -391,7 +385,7 @@ function StagePlinthGeometry({
           </mesh>
           <mesh position={[0, plinthHeight - 0.052, 0]} rotation={[Math.PI / 2, 0, 0]}>
             <torusGeometry args={[0.39, 0.007, 12, 48]} />
-            <meshStandardMaterial color="#E8ECF5" emissive={accentHex} emissiveIntensity={emissiveStrength} />
+            <meshStandardMaterial color="#F6ECD8" emissive={accentHex} emissiveIntensity={emissiveStrength} />
           </mesh>
         </group>
       );
@@ -399,7 +393,6 @@ function StagePlinthGeometry({
 
     case 'atelier-vitrine':
     default: {
-      // Precision Industrial-Design Atelier Table for Magnetic Iso-Dock & Strap
       return (
         <group>
           <mesh position={[-0.38, (plinthHeight - 0.05) * 0.5, 0]} castShadow material={mats.titanium}>
@@ -413,7 +406,7 @@ function StagePlinthGeometry({
           </mesh>
           <mesh position={[0, plinthHeight - 0.055, 0.36]}>
             <boxGeometry args={[0.78, 0.012, 0.02]} />
-            <meshStandardMaterial color="#E8ECF5" emissive={accentHex} emissiveIntensity={emissiveStrength} />
+            <meshStandardMaterial color="#F6ECD8" emissive={accentHex} emissiveIntensity={emissiveStrength} />
           </mesh>
         </group>
       );
@@ -540,7 +533,6 @@ export function OrbitProductStageNode({
         onSelectStage(stageIndex);
       }}
     >
-      {/* Product-Specific Architectural Stage Plinth */}
       <StagePlinthGeometry
         archetype={product.orbitStageArchetype}
         plinthHeight={product.orbitPlinthHeight}
@@ -550,7 +542,6 @@ export function OrbitProductStageNode({
         mats={stageMats}
       />
 
-      {/* Grounded Contact Shadow on Stage Deck */}
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
         position={[0, product.orbitPlinthHeight + 0.002, 0]}
@@ -559,7 +550,6 @@ export function OrbitProductStageNode({
         <planeGeometry args={[shadowW, shadowD]} />
       </mesh>
 
-      {/* Manufactured Future Hardware Actor Resting Flush at y = orbitPlinthHeight */}
       <group ref={productSpinRef} position={[0, product.orbitPlinthHeight, 0]}>
         {isStereoPair && twinScene ? (
           <>

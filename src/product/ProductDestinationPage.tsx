@@ -51,19 +51,19 @@ export function ProductDestinationPage({
   return (
     <main
       data-testid={`product-destination-${product.id}`}
-      className="min-h-screen bg-[#10152B] pt-24 pb-24 text-[#E8ECF5] md:pt-28"
+      className="min-h-screen bg-[#141312] pt-24 pb-24 text-[#F4EFE6] md:pt-28"
     >
       <div className="mx-auto max-w-[1540px] px-6 md:px-14">
         <nav
           aria-label="Product breadcrumb"
-          className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E8ECF5]/10 pb-5 text-[13.5px] text-[#8E9DC4]"
+          className="flex flex-wrap items-center justify-between gap-4 border-b border-[#F4EFE6]/10 pb-5 text-[13.5px] text-[#A89F92]"
         >
           <div className="flex items-center gap-3">
             <button
               type="button"
               data-testid="back-to-collections-btn"
               onClick={() => onNavigateCollections()}
-              className="inline-flex items-center gap-2 text-[#C8D3EC] transition-colors hover:text-[#50D9E8]"
+              className="inline-flex items-center gap-2 text-[#D8D0C3] transition-colors hover:text-[#D6BC96]"
             >
               <ArrowLeft className="h-3.5 w-3.5 stroke-[1.6]" />
               <span>Spatial Orbit</span>
@@ -72,19 +72,19 @@ export function ProductDestinationPage({
             <button
               type="button"
               onClick={() => onNavigateCollections()}
-              className="transition-colors hover:text-[#E8ECF5]"
+              className="transition-colors hover:text-[#F4EFE6]"
             >
               {product.categoryLabel}
             </button>
             <span aria-hidden="true">/</span>
-            <span className="text-[#E8ECF5]">{product.shortTitle}</span>
+            <span className="text-[#F4EFE6]">{product.shortTitle}</span>
           </div>
 
           {product.inListeningRoom && typeof product.listeningRoomStopIndex === 'number' && (
             <button
               type="button"
               onClick={() => onNavigateHomeStop(product.listeningRoomStopIndex)}
-              className="text-[#50D9E8] underline-offset-4 hover:text-[#E8ECF5] hover:underline"
+              className="text-[#D6BC96] underline-offset-4 hover:text-[#F4EFE6] hover:underline"
             >
               View installed in the Listening Room →
             </button>
@@ -93,7 +93,7 @@ export function ProductDestinationPage({
 
         <div className="mt-10 grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
           <div className="lg:col-span-7">
-            <div className="relative aspect-[5/4] w-full overflow-hidden border border-[#E8ECF5]/10 bg-[#141B38]">
+            <div className="relative aspect-[5/4] w-full overflow-hidden border border-[#F4EFE6]/10 bg-[#1C1A18]">
               {viewMode === 'studio-3d' && !isFallback2D ? (
                 <Suspense
                   fallback={
@@ -124,7 +124,7 @@ export function ProductDestinationPage({
               )}
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-4 text-[12.5px] text-[#8E9DC4]">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-4 text-[12.5px] text-[#A89F92]">
               <div className="flex items-center gap-2">
                 {!isFallback2D && (
                   <button
@@ -132,8 +132,8 @@ export function ProductDestinationPage({
                     onClick={() => setViewMode('studio-3d')}
                     className={`border px-3.5 py-1.5 transition-colors ${
                       viewMode === 'studio-3d'
-                        ? 'border-[#50D9E8] text-[#E8ECF5]'
-                        : 'border-[#E8ECF5]/14 hover:text-[#C8D3EC]'
+                        ? 'border-[#C8B294] text-[#F4EFE6]'
+                        : 'border-[#F4EFE6]/14 hover:text-[#D8D0C3]'
                     }`}
                   >
                     Interactive 3D Studio
@@ -147,8 +147,8 @@ export function ProductDestinationPage({
                   }}
                   className={`border px-3.5 py-1.5 transition-colors ${
                     viewMode === 'portraits' && portraitAngle === 'primary'
-                      ? 'border-[#50D9E8] text-[#E8ECF5]'
-                      : 'border-[#E8ECF5]/14 hover:text-[#C8D3EC]'
+                      ? 'border-[#C8B294] text-[#F4EFE6]'
+                      : 'border-[#F4EFE6]/14 hover:text-[#D8D0C3]'
                   }`}
                 >
                   Studio Angle 01
@@ -161,15 +161,15 @@ export function ProductDestinationPage({
                   }}
                   className={`border px-3.5 py-1.5 transition-colors ${
                     viewMode === 'portraits' && portraitAngle === 'alternate'
-                      ? 'border-[#50D9E8] text-[#E8ECF5]'
-                      : 'border-[#E8ECF5]/14 hover:text-[#C8D3EC]'
+                      ? 'border-[#C8B294] text-[#F4EFE6]'
+                      : 'border-[#F4EFE6]/14 hover:text-[#D8D0C3]'
                   }`}
                 >
                   Studio Angle 02
                 </button>
               </div>
 
-              <span className="font-mono-tech text-[11.5px] text-[#8E9DC4]">
+              <span className="font-mono-tech text-[11.5px] text-[#A89F92]">
                 SKU: {product.sku}
               </span>
             </div>
@@ -178,31 +178,31 @@ export function ProductDestinationPage({
           <div className="flex flex-col justify-between lg:col-span-5">
             <div>
               <div className="flex items-center gap-3">
-                <span className="h-px w-6 bg-[#50D9E8]/75" aria-hidden="true" />
-                <span className="text-[14px] tracking-[0.04em] text-[#50D9E8]">
+                <span className="h-px w-6 bg-[#C8B294]/80" aria-hidden="true" />
+                <span className="text-[14px] tracking-[0.04em] text-[#D6BC96]">
                   {product.categoryLabel}
                 </span>
               </div>
 
-              <p className="mt-3 text-[23px] font-medium tracking-[-0.015em] text-[#C8D3EC]">
+              <p className="mt-3 text-[23px] font-medium tracking-[-0.015em] text-[#D8D0C3]">
                 {product.name}
               </p>
 
               <h1
                 data-testid="destination-product-headline"
-                className="font-editorial mt-2 text-[46px] leading-[0.96] tracking-[-0.024em] text-[#E8ECF5] md:text-[58px]"
+                className="font-editorial mt-2 text-[46px] leading-[0.96] tracking-[-0.024em] text-[#F4EFE6] md:text-[58px]"
               >
                 {product.editorialHeadline}
               </h1>
 
-              <p className="mt-5 text-[17px] leading-[1.64] text-[#BFCBE8]">
+              <p className="mt-5 text-[17px] leading-[1.64] text-[#D0C8BC]">
                 {product.description}
               </p>
 
-              <div className="mt-8 border-t border-[#E8ECF5]/10 pt-6">
+              <div className="mt-8 border-t border-[#F4EFE6]/10 pt-6">
                 <div className="flex items-center justify-between text-[13.5px]">
-                  <span className="text-[#8E9DC4]">Material finish</span>
-                  <span data-testid="destination-finish-label" className="text-[#E8ECF5]">
+                  <span className="text-[#A89F92]">Material finish</span>
+                  <span data-testid="destination-finish-label" className="text-[#F4EFE6]">
                     {activeSwatch.name}
                   </span>
                 </div>
@@ -220,7 +220,7 @@ export function ProductDestinationPage({
                         onClick={() => onSelectFinish(product.id, fid)}
                         className={`flex h-9 w-9 items-center justify-center rounded-full transition-transform ${
                           isSelected
-                            ? 'scale-105 ring-1.5 ring-[#D5F36A] ring-offset-2 ring-offset-[#10152B]'
+                            ? 'scale-105 ring-1.5 ring-[#D6BC96] ring-offset-2 ring-offset-[#141312]'
                             : 'opacity-75 hover:opacity-100'
                         }`}
                       >
@@ -234,10 +234,10 @@ export function ProductDestinationPage({
                 </div>
               </div>
 
-              <div className="mt-8 flex flex-wrap items-center gap-6 border-t border-[#E8ECF5]/10 pt-7">
+              <div className="mt-8 flex flex-wrap items-center gap-6 border-t border-[#F4EFE6]/10 pt-7">
                 <span
                   data-testid="destination-product-price"
-                  className="text-[36px] font-medium tracking-[-0.02em] tabular-nums text-[#E8ECF5]"
+                  className="text-[36px] font-medium tracking-[-0.02em] tabular-nums text-[#F4EFE6]"
                 >
                   {formatUsd(product.price)}
                 </span>
@@ -246,16 +246,16 @@ export function ProductDestinationPage({
                   type="button"
                   data-testid="destination-reserve-btn"
                   onClick={() => onAddToBag(product.id, selectedFinish)}
-                  className="bg-[#405CFF] px-8 py-3.5 text-[15px] font-medium text-[#E8ECF5] transition-colors hover:bg-[#526CFF]"
+                  className="bg-[#EAE3D5] px-8 py-3.5 text-[15px] font-medium text-[#141312] transition-colors hover:bg-[#F7F2E9]"
                 >
                   Reserve {product.shortTitle}
                 </button>
               </div>
 
-              <ul className="mt-8 space-y-2.5 border-t border-[#E8ECF5]/10 pt-6 text-[15px] text-[#C8D3EC]">
+              <ul className="mt-8 space-y-2.5 border-t border-[#F4EFE6]/10 pt-6 text-[15px] text-[#D8D0C3]">
                 {product.features.map((feat) => (
                   <li key={feat} className="flex items-start gap-3">
-                    <Check className="mt-1 h-4 w-4 shrink-0 text-[#50D9E8] stroke-[1.6]" />
+                    <Check className="mt-1 h-4 w-4 shrink-0 text-[#C8B294] stroke-[1.6]" />
                     <span>{feat}</span>
                   </li>
                 ))}
@@ -266,14 +266,14 @@ export function ProductDestinationPage({
 
         <section
           aria-label="Verified technical specifications"
-          className="mt-20 border-t border-[#E8ECF5]/12 pt-14"
+          className="mt-20 border-t border-[#F4EFE6]/12 pt-14"
         >
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
             <div className="lg:col-span-4">
-              <p className="text-[11.5px] tracking-[0.20em] uppercase text-[#50D9E8]">
+              <p className="text-[11.5px] tracking-[0.20em] uppercase text-[#D6BC96]">
                 Verified Engineering Data
               </p>
-              <h2 className="font-editorial mt-2 text-[36px] leading-tight text-[#E8ECF5]">
+              <h2 className="font-editorial mt-2 text-[36px] leading-tight text-[#F4EFE6]">
                 Measured acoustic &amp; physical specifications.
               </h2>
             </div>
@@ -288,11 +288,11 @@ export function ProductDestinationPage({
                 ['Environmental Rating', product.environmentalRating],
                 ['Connectivity & Inputs', product.connectivity],
               ].map(([label, val]) => (
-                <div key={label} className="border-b border-[#E8ECF5]/10 pb-4">
-                  <dt className="text-[11.5px] tracking-[0.12em] uppercase text-[#8E9DC4]">
+                <div key={label} className="border-b border-[#F4EFE6]/10 pb-4">
+                  <dt className="text-[11.5px] tracking-[0.12em] uppercase text-[#A89F92]">
                     {label}
                   </dt>
-                  <dd className="mt-1.5 font-spec text-[14.5px] text-[#E8ECF5]">{val}</dd>
+                  <dd className="mt-1.5 font-spec text-[14.5px] text-[#F4EFE6]">{val}</dd>
                 </div>
               ))}
             </dl>
@@ -302,12 +302,12 @@ export function ProductDestinationPage({
         {compatibleProducts.length > 0 && (
           <section
             aria-label="Compatible ALPHA instruments"
-            className="mt-20 border-t border-[#E8ECF5]/12 pt-14"
+            className="mt-20 border-t border-[#F4EFE6]/12 pt-14"
           >
-            <p className="text-[11.5px] tracking-[0.20em] uppercase text-[#50D9E8]">
+            <p className="text-[11.5px] tracking-[0.20em] uppercase text-[#D6BC96]">
               Verified System Architecture
             </p>
-            <h2 className="font-editorial mt-2 text-[36px] leading-tight text-[#E8ECF5]">
+            <h2 className="font-editorial mt-2 text-[36px] leading-tight text-[#F4EFE6]">
               Engineered to pair seamlessly with {product.shortTitle}.
             </h2>
 
@@ -315,9 +315,9 @@ export function ProductDestinationPage({
               {compatibleProducts.map((comp) => (
                 <div
                   key={comp.id}
-                  className="group flex flex-col justify-between gap-6 border border-[#E8ECF5]/10 bg-[#141B38] p-6 sm:flex-row sm:items-center"
+                  className="group flex flex-col justify-between gap-6 border border-[#F4EFE6]/10 bg-[#1C1A18] p-6 sm:flex-row sm:items-center"
                 >
-                  <div className="h-28 w-36 shrink-0 overflow-hidden bg-[#10152B]">
+                  <div className="h-28 w-36 shrink-0 overflow-hidden bg-[#141312]">
                     <img
                       src={comp.studioPortraits.primary}
                       alt={comp.name}
@@ -326,13 +326,13 @@ export function ProductDestinationPage({
                     />
                   </div>
                   <div className="flex-1">
-                    <p className="text-[12px] text-[#8E9DC4]">{comp.categoryLabel}</p>
-                    <h3 className="mt-0.5 text-[19px] font-medium text-[#E8ECF5]">{comp.name}</h3>
-                    <p className="mt-1 font-spec text-[14px] text-[#C8D3EC]">{formatUsd(comp.price)}</p>
+                    <p className="text-[12px] text-[#A89F92]">{comp.categoryLabel}</p>
+                    <h3 className="mt-0.5 text-[19px] font-medium text-[#F4EFE6]">{comp.name}</h3>
+                    <p className="mt-1 font-spec text-[14px] text-[#D8D0C3]">{formatUsd(comp.price)}</p>
                     <button
                       type="button"
                       onClick={() => onNavigateProduct(comp.id)}
-                      className="mt-3 text-[13.5px] text-[#50D9E8] underline-offset-4 hover:text-[#E8ECF5] hover:underline"
+                      className="mt-3 text-[13.5px] text-[#D6BC96] underline-offset-4 hover:text-[#F4EFE6] hover:underline"
                     >
                       Explore {comp.shortTitle} →
                     </button>

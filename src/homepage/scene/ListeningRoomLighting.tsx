@@ -11,12 +11,12 @@ interface ListeningRoomLightingProps {
 }
 
 /**
- * ALPHA 2.0 — FUTURE DESIGN SYSTEM Spatial & Product Stage Lighting Architecture (Part B3 & Part C4):
- * - Layer A: Cool Frost-to-Obsidian-Navy Hemisphere Spatial Bounce (#CFD9F2 -> #141D42)
- * - Layer B: Practical Architectural Light Channels (Ultramarine horizon alcove + Ion-Cyan Optical Halo totem)
- * - Layer C: West Twilight Glazing Directional Key (sculpts contact shadows & Frost plinth contrast)
- * - Layer D: Dedicated Product Photography Rig (Neutral Frost softbox key + colored Ultramarine/Cyan/Violet rim)
- * - Layer E: Spectral-Violet Grazing Wash sculpting the angled acoustic diffuser blades
+ * ALPHA 2.0 — Norm Architects × Bang & Olufsen Architectural Listening Sanctuary Lighting:
+ * - Layer A: Warm Nordic Sky-to-Smoked-Oak Hemisphere Bounce (#DFD9CE -> #443528)
+ * - Layer B: Practical 2700K Architectural Cove & Alabaster Capsule Luminaire Pools
+ * - Layer C: West Courtyard Glazing Natural Daylight Key (sculpts limestone & oak contact shadows)
+ * - Layer D: Dedicated Gallery Product Photography Rig (Warm Studio Key + Champagne-Amber Rim)
+ * - Layer E: Warm 2700K Grazing Wash sculpting the Oiled Walnut Acoustic Slat Wall
  */
 export function ListeningRoomLighting({ quality }: ListeningRoomLightingProps) {
   const hemiRef = useRef<THREE.HemisphereLight>(null);
@@ -37,45 +37,45 @@ export function ListeningRoomLighting({ quality }: ListeningRoomLightingProps) {
   const desiredKeyPos = useMemo(() => new THREE.Vector3(), []);
   const desiredKeyTarget = useMemo(() => new THREE.Vector3(), []);
   const desiredRimPos = useMemo(() => new THREE.Vector3(), []);
-  const workColorKey = useMemo(() => new THREE.Color('#EEF2FA'), []);
-  const workColorRim = useMemo(() => new THREE.Color('#50D9E8'), []);
+  const workColorKey = useMemo(() => new THREE.Color('#FAF5ED'), []);
+  const workColorRim = useMemo(() => new THREE.Color('#E8C99B'), []);
 
   useFrame((_, delta) => {
-    const p = liveTimeline.assemblyProgress;
+    const p = liveTimeline.smoothedAssemblyProgress;
     const damp = delta > 0.18 ? 1.0 : 1 - Math.exp(-delta * 6.5);
 
-    const daylightBuild = evalStageProgress(p, 0.05, 0.58);
-    const practicalActivation = evalStageProgress(p, 0.58, 0.98);
+    const daylightBuild = evalStageProgress(p, 0.04, 0.62);
+    const practicalActivation = evalStageProgress(p, 0.52, 0.98);
     const stageFocusDim = 1 - (liveTimeline.activeDepartProgress ?? 0) * 0.28;
 
     if (hemiRef.current) {
       hemiRef.current.intensity =
-        (0.28 + daylightBuild * 0.24 + practicalActivation * 0.12) * stageFocusDim;
+        (0.26 + daylightBuild * 0.24 + practicalActivation * 0.12) * stageFocusDim;
     }
 
     if (windowDirRef.current) {
       windowDirRef.current.intensity =
-        (0.95 + daylightBuild * 1.45 + practicalActivation * 0.35) * stageFocusDim;
+        (0.88 + daylightBuild * 1.48 + practicalActivation * 0.34) * stageFocusDim;
     }
 
     if (practicalNicheRef.current) {
       practicalNicheRef.current.intensity =
-        (0.12 + practicalActivation * 1.55) * stageFocusDim;
+        (0.10 + practicalActivation * 1.45) * stageFocusDim;
     }
 
     if (materialGrazeRightRef.current) {
       materialGrazeRightRef.current.intensity =
-        (0.12 + practicalActivation * 2.15) * stageFocusDim;
+        (0.10 + practicalActivation * 1.95) * stageFocusDim;
     }
 
     if (indirectSofaFillRef.current) {
       indirectSofaFillRef.current.intensity =
-        (0.10 + daylightBuild * 0.32 + practicalActivation * 0.28) * stageFocusDim;
+        (0.12 + daylightBuild * 0.48 + practicalActivation * 0.32) * stageFocusDim;
     }
 
     if (practicalLampRef.current) {
       practicalLampRef.current.intensity =
-        (0.10 + practicalActivation * 2.35) * stageFocusDim;
+        (0.08 + practicalActivation * 2.15) * stageFocusDim;
     }
 
     const stopIdx = liveTimeline.activeStopIndex;
@@ -126,15 +126,15 @@ export function ListeningRoomLighting({ quality }: ListeningRoomLightingProps) {
       desiredKeyPos.set(-0.35, 3.02, 0.75);
       desiredKeyTarget.set(-0.45, 0.58, -1.85);
       desiredRimPos.set(-2.75, 1.75, -1.35);
-      workColorKey.set('#EEF2FA');
-      workColorRim.set('#50D9E8');
+      workColorKey.set('#FAF5ED');
+      workColorRim.set('#E8C99B');
 
       if (productKeySpotRef.current) {
         productKeySpotRef.current.position.lerp(desiredKeyPos, damp);
         productKeySpotRef.current.color.lerp(workColorKey, damp);
         productKeySpotRef.current.intensity = THREE.MathUtils.lerp(
           productKeySpotRef.current.intensity,
-          0.38 + practicalActivation * 2.25,
+          0.35 + practicalActivation * 2.15,
           damp
         );
       }
@@ -143,7 +143,7 @@ export function ListeningRoomLighting({ quality }: ListeningRoomLightingProps) {
         productRimRef.current.color.lerp(workColorRim, damp);
         productRimRef.current.intensity = THREE.MathUtils.lerp(
           productRimRef.current.intensity,
-          0.30 + daylightBuild * 1.35,
+          0.28 + daylightBuild * 1.25,
           damp
         );
       }
@@ -159,17 +159,17 @@ export function ListeningRoomLighting({ quality }: ListeningRoomLightingProps) {
 
       <Environment
         files="/hdri/studio_small_09_1k.hdr"
-        environmentIntensity={quality.envIntensity * 1.12}
+        environmentIntensity={quality.envIntensity * 1.06}
       />
 
-      {/* Layer A: Frost-Sky to Obsidian-Navy Spatial Bounce */}
-      <hemisphereLight ref={hemiRef} args={['#CFD9F2', '#16204A', 0.62]} />
+      {/* Layer A: Warm Nordic Sky to Smoked Oak Floor Spatial Bounce */}
+      <hemisphereLight ref={hemiRef} args={['#DFD9CE', '#443528', 0.62]} />
 
-      {/* Layer C: West Light-Veil Glazing Clean Architectural Daylight */}
+      {/* Layer C: West Courtyard Glazing Natural Architectural Daylight */}
       <directionalLight
         ref={windowDirRef}
         position={[-6.6, 3.65, 0.55]}
-        color="#DCE6FA"
+        color="#F7F0E4"
         intensity={2.65}
         castShadow={quality.shadows}
         shadow-mapSize-width={quality.shadowMapSize}
@@ -188,60 +188,60 @@ export function ListeningRoomLighting({ quality }: ListeningRoomLightingProps) {
         ref={productKeySpotRef}
         position={[-0.35, 3.02, 0.75]}
         target={keyTargetObj}
-        color="#EEF2FA"
-        intensity={2.65}
+        color="#FAF5ED"
+        intensity={2.55}
         distance={9.5}
         angle={0.76}
         penumbra={0.92}
         decay={1.45}
       />
 
-      {/* Layer D: Sculpted Colored Rim Light */}
+      {/* Layer D: Sculpted Champagne-Amber Rim Light */}
       <pointLight
         ref={productRimRef}
         position={[-2.75, 1.75, -1.35]}
-        color="#50D9E8"
-        intensity={1.65}
+        color="#E8C99B"
+        intensity={1.55}
         distance={5.6}
         decay={1.6}
       />
 
-      {/* Layer B: Electric-Ultramarine Horizon Alcove Wash */}
+      {/* Layer B: Warm 2700K Oiled Walnut Niche Cove Wash */}
       <pointLight
         ref={practicalNicheRef}
         position={[0.0, 2.08, -2.15]}
-        color="#6E85FF"
-        intensity={1.55}
+        color="#F5E2C4"
+        intensity={1.45}
         distance={5.8}
         decay={1.65}
       />
 
-      {/* Layer E: Spectral-Violet Grazing Wash Across Right Diffuser Array */}
+      {/* Layer E: Warm 2700K Grazing Wash Sculpting Right Oiled-Walnut Acoustic Slats */}
       <pointLight
         ref={materialGrazeRightRef}
         position={[2.35, 2.75, -2.52]}
-        color="#9875FF"
-        intensity={2.15}
+        color="#F5DFBF"
+        intensity={1.95}
         distance={6.8}
         decay={1.6}
       />
 
-      {/* Layer C: Soft Frost Lounge Fill */}
+      {/* Layer C: Soft Oatmeal Lounge Fill */}
       <pointLight
         ref={indirectSofaFillRef}
         position={[1.85, 2.45, 2.35]}
-        color="#DCE5FA"
-        intensity={1.25}
+        color="#EDE6DA"
+        intensity={1.15}
         distance={7.5}
         decay={1.7}
       />
 
-      {/* Layer B: Ion-Cyan & Frost Optical Halo Floor Totem Pool */}
+      {/* Layer B: Warm 2700K Honed Alabaster Capsule Floor Luminaire Pool */}
       <pointLight
         ref={practicalLampRef}
         position={[1.92, 1.82, 0.94]}
-        color="#64E0F0"
-        intensity={2.35}
+        color="#F6DBA8"
+        intensity={2.15}
         distance={5.6}
         decay={1.65}
       />

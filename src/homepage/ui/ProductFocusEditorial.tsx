@@ -25,9 +25,9 @@ interface ProductFocusEditorialProps {
 }
 
 /**
- * ALPHA 2.0 — FUTURE DESIGN SYSTEM Spatial Editorial Composition (Part A3 & Part C5).
- * - Non-boxy spatial typography integrated directly into the Obsidian Navy environment.
- * - Substantially enlarged Instrument Serif display statements + Electric Ultramarine & Ion Cyan accents.
+ * ALPHA 2.0 — Architectural Editorial Composition (Norm Architects × Bang & Olufsen Contrast Collection).
+ * - Non-boxy spatial typography integrated seamlessly into the Warm Smoked-Graphite environment.
+ * - Monumental Instrument Serif statements + Warm Alabaster & Brushed Champagne-Titanium accents.
  */
 export function ProductFocusEditorial({
   timeline,
@@ -152,7 +152,7 @@ export function ProductFocusEditorial({
         isEditorialRight ? 'md:flex-row' : 'md:flex-row-reverse'
       }`}
     >
-      {/* Seamless Obsidian-Navy Atmospheric Veil Behind Editorial Half */}
+      {/* Seamless Smoked-Graphite Atmospheric Veil Behind Editorial Half */}
       <div
         ref={fieldBackdropRef}
         aria-hidden="true"
@@ -219,7 +219,7 @@ export function ProductFocusEditorial({
 
         <div
           ref={hintWrapRef}
-          className={`relative z-10 flex items-center gap-6 text-[12px] font-normal tracking-[0.16em] uppercase text-[#B8C5E4]/75 ${
+          className={`relative z-10 flex items-center gap-6 text-[12px] font-normal tracking-[0.16em] uppercase text-[#CFC7BA]/75 ${
             isEditorialRight ? 'md:justify-start' : 'md:justify-end'
           }`}
           style={{ opacity: 0 }}
@@ -229,12 +229,12 @@ export function ProductFocusEditorial({
           )}
 
           {timeline.canInteractWithProduct && (
-            <div className="pointer-events-auto hidden items-center gap-2.5 text-[13px] tracking-normal text-[#8E9DC4] md:flex">
+            <div className="pointer-events-auto hidden items-center gap-2.5 text-[13px] tracking-normal text-[#A89F92] md:flex">
               <button
                 type="button"
                 aria-label="Zoom in"
                 onClick={() => adjustProductZoom(-0.08)}
-                className="px-1.5 py-0.5 transition-colors hover:text-[#E8ECF5]"
+                className="px-1.5 py-0.5 transition-colors hover:text-[#F4EFE6]"
               >
                 +
               </button>
@@ -242,7 +242,7 @@ export function ProductFocusEditorial({
                 type="button"
                 aria-label="Zoom out"
                 onClick={() => adjustProductZoom(0.08)}
-                className="px-1.5 py-0.5 transition-colors hover:text-[#E8ECF5]"
+                className="px-1.5 py-0.5 transition-colors hover:text-[#F4EFE6]"
               >
                 −
               </button>
@@ -254,7 +254,7 @@ export function ProductFocusEditorial({
               type="button"
               data-testid="reset-view-btn"
               onClick={() => resetProductInspection()}
-              className="pointer-events-auto tracking-[0.10em] text-[#50D9E8] transition-colors hover:text-[#E8ECF5]"
+              className="pointer-events-auto tracking-[0.10em] text-[#D6BC96] transition-colors hover:text-[#F4EFE6]"
             >
               Reset view
             </button>
@@ -263,19 +263,19 @@ export function ProductFocusEditorial({
       </div>
 
       {/* =====================================================================
-          48% SPACIOUS FUTURE EDITORIAL COMPOSITION
+          48% ARCHITECTURAL EDITORIAL COMPOSITION
           ===================================================================== */}
       <aside
         aria-label={product.name}
-        className={`pointer-events-auto relative z-10 w-full bg-gradient-to-t from-[#0C1024] via-[#0C1024]/95 to-transparent px-5 pt-6 pb-5 md:w-[48%] md:max-w-[660px] md:bg-none md:pt-0 md:pb-0 ${
+        className={`pointer-events-auto relative z-10 w-full bg-gradient-to-t from-[#121110] via-[#121110]/95 to-transparent px-5 pt-6 pb-5 md:w-[48%] md:max-w-[660px] md:bg-none md:pt-0 md:pb-0 ${
           isEditorialRight ? 'md:pr-16 md:pl-4' : 'md:pl-16 md:pr-4'
         }`}
       >
         <div ref={crossWrapRef} className="relative will-change-transform">
-          {/* 1. Category Identifier w/ Ion-Cyan Datum Line */}
+          {/* 1. Category Identifier w/ Brushed Champagne-Titanium Datum Line */}
           <div ref={eyebrowRef} className="flex items-center gap-3.5" style={{ opacity: 0 }}>
-            <span className="h-px w-7 bg-[#50D9E8]/75" aria-hidden="true" />
-            <span className="font-sans-brand text-[14.5px] font-normal text-[#94A3C8] md:text-[15.5px]">
+            <span className="h-px w-7 bg-[#C8B294]/80" aria-hidden="true" />
+            <span className="font-sans-brand text-[14.5px] font-normal text-[#B5ACA0] md:text-[15.5px]">
               {product.categoryLabel}
             </span>
           </div>
@@ -285,7 +285,7 @@ export function ProductFocusEditorial({
             <h2
               ref={nameRef}
               data-testid="focused-product-name"
-              className="font-sans-brand text-[20px] font-medium tracking-[-0.014em] text-[#C8D3EC] md:text-[29px]"
+              className="font-sans-brand text-[20px] font-medium tracking-[-0.014em] text-[#DDD5C8] md:text-[29px]"
               style={{ opacity: 0 }}
             >
               {product.name}
@@ -296,10 +296,10 @@ export function ProductFocusEditorial({
           <div className="-mx-3 mt-1.5 overflow-hidden px-3 pb-1 md:mt-3 md:pb-2">
             <p
               ref={headlineRef}
-              className="alpha-editorial-headline text-[#E8ECF5]"
+              className="alpha-editorial-headline text-[#F4EFE6]"
               style={{
                 opacity: 0,
-                textShadow: '0 16px 46px rgba(7, 10, 26, 0.72)',
+                textShadow: '0 16px 46px rgba(10, 9, 8, 0.78)',
               }}
             >
               {product.editorialHeadline}
@@ -310,16 +310,16 @@ export function ProductFocusEditorial({
           <div className="mt-3 overflow-hidden md:mt-6">
             <p
               ref={copyRef}
-              className="max-w-[42ch] line-clamp-3 text-[15.5px] leading-[1.58] text-[#BFCBE8] md:line-clamp-none md:text-[18.5px] md:leading-[1.64]"
+              className="max-w-[42ch] line-clamp-3 text-[15.5px] leading-[1.58] text-[#D0C8BC] md:line-clamp-none md:text-[18.5px] md:leading-[1.64]"
               style={{ opacity: 0 }}
             >
               {product.description}
             </p>
           </div>
 
-          {/* 5. Secondary Verified Spec Summary & Future Material Finish Swatches */}
+          {/* 5. Secondary Verified Spec Summary & Contrast Collection Material Swatches */}
           <div ref={specsRef} className="mt-4 md:mt-7" style={{ opacity: 0 }}>
-            <p className="font-spec text-[12.5px] text-[#8595BF] md:text-[13.5px]">
+            <p className="font-spec text-[12.5px] text-[#9E9589] md:text-[13.5px]">
               {conciseSpecsLine}
             </p>
 
@@ -339,9 +339,9 @@ export function ProductFocusEditorial({
                       }}
                       aria-label={sw.name}
                       aria-pressed={selected}
-                      className={`h-4.5 w-4.5 rounded-full border border-white/15 transition-transform ${
+                      className={`h-4.5 w-4.5 rounded-full border border-white/20 transition-transform ${
                         selected
-                          ? 'scale-125 ring-1.5 ring-[#D5F36A] ring-offset-2 ring-offset-[#10152B]'
+                          ? 'scale-125 ring-1.5 ring-[#D6BC96] ring-offset-2 ring-offset-[#141312]'
                           : 'opacity-75 hover:opacity-100'
                       }`}
                       style={{ backgroundColor: sw.chassisHex }}
@@ -352,14 +352,14 @@ export function ProductFocusEditorial({
 
               <span
                 data-testid="active-finish-label"
-                className="text-[14px] text-[#9AA9CE] md:text-[15px]"
+                className="text-[14px] text-[#BFB6A8] md:text-[15px]"
               >
                 {activeSwatch.name}
               </span>
             </div>
           </div>
 
-          {/* 6. Clear Price & Electric-Ultramarine Primary Action */}
+          {/* 6. Clear Price & Warm Alabaster Primary Action */}
           <div
             ref={actionRef}
             className="mt-5 flex flex-wrap items-center gap-7 pt-2 md:mt-9"
@@ -367,7 +367,7 @@ export function ProductFocusEditorial({
           >
             <span
               data-testid="focused-product-price"
-              className="font-sans-brand text-[25px] font-medium tracking-[-0.02em] tabular-nums text-[#E8ECF5] md:text-[34px]"
+              className="font-sans-brand text-[25px] font-medium tracking-[-0.02em] tabular-nums text-[#F4EFE6] md:text-[34px]"
             >
               ${product.price.toLocaleString()}
             </span>
@@ -380,7 +380,7 @@ export function ProductFocusEditorial({
                   installationSound.triggerUiTick(760);
                   onAddToBag(product.id, activeFinish);
                 }}
-                className="bg-[#405CFF] px-7 py-3 text-[14.5px] font-medium text-[#E8ECF5] transition-colors hover:bg-[#526CFF] md:px-8.5 md:py-3.5 md:text-[15.5px]"
+                className="bg-[#EAE3D5] px-7 py-3 text-[14.5px] font-medium text-[#141312] transition-colors hover:bg-[#F7F2E9] md:px-8.5 md:py-3.5 md:text-[15.5px]"
               >
                 Reserve
               </button>
@@ -389,7 +389,7 @@ export function ProductFocusEditorial({
                 type="button"
                 data-testid="open-specs-btn"
                 onClick={() => onOpenSpecs(product)}
-                className="text-[14.5px] text-[#C8D3EC] underline-offset-4 transition-colors hover:text-[#50D9E8] hover:underline md:text-[15.5px]"
+                className="text-[14.5px] text-[#DDD5C8] underline-offset-4 transition-colors hover:text-[#D6BC96] hover:underline md:text-[15.5px]"
               >
                 Specifications
               </button>
@@ -398,7 +398,7 @@ export function ProductFocusEditorial({
                 type="button"
                 data-testid="focused-product-route-btn"
                 onClick={() => onNavigateProduct(product.id)}
-                className="hidden text-[14.5px] text-[#94A3C8] underline-offset-4 transition-colors hover:text-[#E8ECF5] hover:underline sm:inline-block md:text-[15.5px]"
+                className="hidden text-[14.5px] text-[#A89F92] underline-offset-4 transition-colors hover:text-[#F4EFE6] hover:underline sm:inline-block md:text-[15.5px]"
               >
                 Explore →
               </button>

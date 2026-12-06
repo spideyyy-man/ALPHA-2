@@ -1,37 +1,41 @@
-# ALPHA 2.0 — FUTURE DESIGN SYSTEM & CIRCULAR SPATIAL COLLECTIONS
+# ALPHA 2.0 — ARCHITECTURAL LISTENING SANCTUARY, SCULPTED HARDWARE & SPATIAL ORBIT
 
-## 1. Creative Direction & Color System
-ALPHA 2.0 operates as a future-facing sculptural audio-design experience (`HEAR THE UNSEEN.`), combining precision anodized alloys, ceramic frost mattes, deep obsidian clearcoat enamels, and spatial 3D staging without cyberpunk clichés, gaming HUDs, or concentric decorative rings.
+## 1. Google-Referenced Architectural Color & Material System
+ALPHA 2.0 pairs **Norm Architects × Bang & Olufsen Contrast Collection × Devialet Listening Sanctuary** residential interior architecture (`HEAR THE UNSEEN.`) with tactile CNC-machined audio hardware and a circular 3D Spatial Collections gallery.
 
-| Token | Hex | Architectural & Hardware Role |
+### 60 / 30 / 10 Architectural Listening Room Palette
+| Proportion | Surface / Element | Material & Hex |
 | :--- | :--- | :--- |
-| `Obsidian Navy` | `#10152B` | Primary spatial environment, architectural panels, rotunda ground, and atmospheric depth |
-| `Electric Ultramarine` | `#405CFF` | Flagship billet hardware (`Monolith 01`), horizon slits, and primary CTA (`Reserve`) |
-| `Ion Cyan` | `#50D9E8` | Portable anodized hardware (`Nomad Pro`), optical halo luminaire, active focus rings, and rim accents |
-| `Spectral Violet` | `#9875FF` | Stereo & event hardware (`Reference Duo`, `Titan 800`, `Terra Sub` surround), acoustic diffuser grazing |
-| `Acid Lime` | `#D5F36A` | Selective compact finish (`Pulse Go`), pogo contacts (`Iso-Dock`), and active selection indicators |
-| `Frost` | `#E8ECF5` | Primary display/editorial typography, ceramic frost enclosures (`Arc Cinema Bar`, `Iso-Dock`), and plinth slabs |
+| **60% Foundation** | Center Architectural Wall & Ceiling Soffit | Hand-troweled Warm Anthracite Tadelakt Plaster (`#2A2724`) |
+| **60% Foundation** | Left Courtyard Masonry & Hearth Plinth | Coursed Honed Warm Limestone / Roman Travertine (`#D2CABE`) |
+| **60% Foundation** | Structural Floor | Wide-Plank Dinesen Smoked Oak (`#9E856E` over smoked umber planks) |
+| **60% Foundation** | West Courtyard Glazing Veil | Floor-to-ceiling Sheer Oatmeal Linen Drapery (`#ADA396`) |
+| **30% Tactile Softness & Joinery** | Curved Capsule Lounge Sofa | Raw Oatmeal / Cashmere Kvadrat Bouclé (`#C6BDB0`) w/ Chalk (`#DCD5C9`) & Terracotta-Umber (`#7D5947`) cushions |
+| **30% Tactile Softness & Joinery** | Lounge Rug & Reading Chair | Hand-Loomed Oatmeal Wool Rug (`#B8AEA0`) & Warm Stone-Greige Wool Chair (`#968C80`) |
+| **30% Tactile Softness & Joinery** | Acoustic Feature Wall & Credenza Body | Oiled Smoked Walnut Acoustic Slats & Joinery (`#7D573E`) over charcoal-taupe acoustic felt |
+| **10% Definition & Lighting** | Coffee Table Top, Plinths & Mullions | Honed Dark Basalt (`#262422`), Brushed Pewter-Titanium (`#524E49`), Brushed Champagne-Bronze (`#A8947A`), and `2700K` Honed Alabaster Diffusers (`#F4E8D4`) |
 
-## 2. Typography Hierarchy
-- **Display & Editorial Statements (`Instrument Serif`):**
-  - Opening (`HEAR THE UNSEEN.`): `clamp(6.6rem, 12.0vw, 12.2rem)`
-  - Product & Orbit Stage Headlines: `clamp(3.75rem, 5.3vw, 5.65rem)`
-  - Closing Statement: `clamp(3.9rem, 5.6vw, 5.9rem)`
-- **Interface & Editorial Copy (`General Sans`):** `15.5px–18.5px` body copy, `20px–29px` product titles, restrained navigation.
-- **Verified Specifications (`IBM Plex Mono`, `tabular-nums`):** Secondary single-line engineering metrics and modal/destination tables.
+### Contrast Collection Hardware Finishes (`FINISH_SWATCHES`)
+| Key | Finish Name | Chassis Hex | Secondary Material | Trim Alloy |
+| :--- | :--- | :--- | :--- | :--- |
+| `ultramarine` | `Mineral Cobalt` | `#233A63` | Smoked Bronze / Walnut | Champagne-Titanium (`#B9B2A6`) |
+| `frost` | `Ceramic Alabaster` | `#DED8CD` | Oiled Smoked Walnut (`#7A563E`) | Warm Champagne (`#C4B299`) |
+| `obsidian` | `Anthracite Billet` | `#1F1E1D` | Smoked Walnut (`#6B4C38`) | Brushed Titanium (`#9E9589`) |
+| `cyan` | `Nordic Sage` | `#4A5D53` | Oiled Walnut (`#825D44`) | Brushed Pewter (`#BDB5A8`) |
+| `violet` | `Smoked Bronze` | `#57473E` | Honed Limestone (`#C8BFB2`) | Champagne-Bronze (`#D0BC9C`) |
+| `lime` | `Terracotta Clay` | `#A4573D` | Honed Limestone (`#CFC5B7`) | Brushed Pewter (`#C5B69E`) |
 
-## 3. Eight-Product Future Material Identity & Bespoke Orbit Stages
-Every verified ALPHA product preserves its real `.glb` geometry (`mergeSceneByMaterial` for minimal draw calls) and receives an intentional industrial finish and custom-proportioned 3D architectural stage along the `r = 6.35m` circular path:
+## 2. Smooth Zero-Pop Hydraulic Room Assembly (`/`)
+- **Frame-Rate-Independent Exponential Smoothing:** `ListeningRoomCanvas.tsx` advances `liveTimeline.smoothedAssemblyProgress` toward `liveTimeline.assemblyProgress` (`k = 1 - Math.exp(-delta * 7.2)`).
+- **$C^2$-Continuous Quintic-to-Hydraulic Deceleration (`evalStageProgress`):** Eliminates all sudden velocity jumps and artificial end-bounce twitches (`-Math.sin`).
+- **True Off-Frustum & Recessed Trajectories:** Every architectural slab, piece of furniture, and installed speaker enters smoothly from beyond the camera frustum or recessed floor/ceiling pockets (`visible = tStage > 0.001` with `0.001 -> 1.0` scale-in while off-screen), eliminating mid-air boolean pops.
 
-1. **ALPHA Monolith 01 (`$599`):** `Electric Ultramarine` billet + titanium trim + Ion Cyan horizon slit · Stage: `portal-monolith` (`0.68m` cantilevered Ceramic-Frost slab + architectural portal arch).
-2. **ALPHA Reference Duo (`$1,149`):** `Spectral Violet` anodized monitors + Ceramic-Frost waveguides · Stage: `stereo-alcove` (`0.62m` wide phase-matched stereo bench + acoustic backdrop).
-3. **ALPHA Arc Cinema Bar (`$749`):** `Ceramic Frost` horizontal blade + ultramarine acoustic weave · Stage: `horizon-blade` (`0.74m` `2.36m`-wide cantilevered horizon span).
-4. **ALPHA Terra Sub (`$499`):** `Obsidian Enamel` clearcoat + `Spectral Violet` driver ring & isolation cones · Stage: `seismic-well` (`0.42m` grounded seismic plinth + angled diffuser blades).
-5. **ALPHA Titan 800 (`$849`):** `Spectral Violet` & indigo performance tower · Stage: `tower-columns` (`0.28m` low terrace flanked by `2.48m` brushed titanium columns).
-6. **ALPHA Nomad Pro (`$229`):** `Ion Cyan Alloy` IP67 capsule + frost-titanium handle · Stage: `terrace-steps` (`0.72m` stepped architectural pedestal).
-7. **ALPHA Pulse Go (`$129`):** `Acid Lime Ceramic` pocket cylinder · Stage: `elevated-needle` (`0.88m` CNC-milled titanium column elevating the compact speaker to eye level).
-8. **ALPHA Magnetic Iso-Dock & Strap (`$79`):** `Ceramic Frost` lathework + `Acid Lime` magnetic pogo pins · Stage: `atelier-vitrine` (`0.90m` industrial atelier display table).
-
-## 4. Spatial State & Camera Architecture
-- **Homepage (`/`, `ListeningRoomCanvas.tsx`):** Precompiled WebGL shaders behind Stage A (`HEAR THE UNSEEN.`), clean Stage B vertical masked exit before `assemblyProgress > 0`, parallel multi-vector room/furniture/product construction, progressive stage lighting, scroll-driven `RoomCameraDirector`, and independent clock-time GSAP product departures & 360° rotations.
-- **Circular Spatial Collections (`/collections`, `SpatialOrbitCollections.tsx`):** Single unified `OrbitCameraAndLightingDirector` managing `overview` (elevated wide 3D circular gallery around `CentralArchitecturalAnchor`), `focus` (lateral stage framing + product-specific key/rim boost + non-boxy spatial editorial), and `inspect360` (direct 360° drag rotation & zoom on stage), with state-preserving `Return to Orbit`.
+## 3. Eight Sculpted 3D Product Architectures (`scripts/blender/generate_sculpted_products.py`)
+1. **ALPHA Monolith 01 (`$599`):** Boat-tail tapered superellipse billet column, radial dispersion vanes inside the upper waveguide horn, high-excursion woofer with concentric tension rib, recessed top CNC rotary crown dial, and 7-slat louvered side force-cancelling chambers.
+2. **ALPHA Reference Duo (`$1,149`):** Tapered acoustic monitor cabinets wrapped in 8-rib vertical fluted oiled-walnut side cheeks (Beolab 28 inspired) on floating stand necks & chamfered bases.
+3. **ALPHA Arc Cinema Bar (`$749`):** Swept sailboat-keel hull anchored by a central gyroscopic coaxial dialogue sphere + gimbal ring (Devialet Dione × B&O Theatre inspired), 26 vertical oiled-walnut acoustic slats, L/R mid-bass woofers, and louvered Dolby Atmos top wells.
+4. **ALPHA Terra Sub (`$499`):** Organic superellipse seismic vessel suspended on an interlocking CNC cross-beam billet cradle & 4 floor isolation spikes, with dual opposing front & rear 10-inch concave drivers.
+5. **ALPHA Titan 800 (`$849`):** Faceted-tapered acoustic tower with angled oiled-walnut side wing blades, dual 8-inch woofers, laminar port fins, and a top-mounted 180° acoustic dispersion lens pod (Beolab 50 inspired).
+6. **ALPHA Nomad Pro (`$229`):** Oval stadium basket-capsule wrapped in 36 alternating anodized & oiled-walnut vertical ribs beneath a sweeping pivoting billet arch handle (Beosound A5 inspired).
+7. **ALPHA Pulse Go (`$129`):** Lathe-sculpted circular-stadium pebble with 4 concentric radial acoustic louver rings and an integrated billet strap eyelet & woven cord loop.
+8. **ALPHA Magnetic Iso-Dock & Strap (`$79`):** 3-tier lathe-turned decoupling plinth with 48 micro-fluted perimeter notches, Sorbothane base, recessed magnetic dish, 3 collared gold-champagne pogo pins, and flat-laid braided strap w/ clasp.

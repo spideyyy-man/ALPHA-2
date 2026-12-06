@@ -136,7 +136,7 @@ test.describe('ALPHA 2.0 — FUTURE DESIGN SYSTEM: Homepage + Circular Spatial C
     await expect(resetBtn).toBeHidden();
 
     await page.getByTestId('finish-swatch-frost').click();
-    await expect(page.getByTestId('active-finish-label')).toHaveText('Ceramic Frost');
+    await expect(page.getByTestId('active-finish-label')).toHaveText('Ceramic Alabaster');
 
     await page.getByTestId('open-specs-btn').click();
     await expect(page.getByTestId('product-specs-modal')).toContainText('320W Peak Bi-Amplified');
@@ -240,7 +240,7 @@ test.describe('ALPHA 2.0 — FUTURE DESIGN SYSTEM: Homepage + Circular Spatial C
 
     // Live finish switch on focused stage
     await page.getByTestId('orbit-finish-cyan').click();
-    await expect(orbitRoot).toContainText('Ion Cyan Alloy');
+    await expect(orbitRoot).toContainText('Nordic Sage');
 
     // Enter 360° Stage Inspection & drag-rotate
     await page.getByTestId('enter-360-inspect-btn').click();

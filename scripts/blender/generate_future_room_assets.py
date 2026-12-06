@@ -373,46 +373,45 @@ def build_future_side_table():
 
 
 # ==============================================================================
-# 5. OPTICAL HALO & TWIN-BLADE LIGHT TOTEM (residential_floor_lamp.glb)
+# 5. SCULPTURAL ALABASTER & BRUSHED TITANIUM LUMINAIRE (residential_floor_lamp.glb)
 # ==============================================================================
 def build_future_floor_lamp():
     clear_scene()
-    mat_base = make_mat("Mat_Pietra_LampBase", (0.11, 0.15, 0.30), metallic=0.45, roughness=0.34)
-    mat_stem = make_mat("Mat_Gunmetal_Spine", (0.72, 0.77, 0.86), metallic=0.90, roughness=0.26)
+    mat_base = make_mat("Mat_Pietra_LampBase", (0.14, 0.13, 0.12), metallic=0.15, roughness=0.48)
+    mat_stem = make_mat("Mat_Gunmetal_Spine", (0.62, 0.57, 0.50), metallic=0.88, roughness=0.28)
     mat_halo = make_mat(
         "Mat_Alabaster_Shade",
-        (0.86, 0.92, 0.98),
+        (0.94, 0.89, 0.80),
         metallic=0.0,
-        roughness=0.28,
-        emission=(0.31, 0.85, 0.91),
-        emission_strength=0.95,
+        roughness=0.58,
+        emission=(0.92, 0.74, 0.48),
+        emission_strength=0.45,
     )
 
-    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=0.17, depth=0.045, location=(0.0, 0.0, 0.0225))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=56, radius=0.18, depth=0.048, location=(0.0, 0.0, 0.024))
     base = bpy.context.active_object
     base.data.materials.append(mat_base)
     set_smooth(base)
 
-    # Twin precision vertical anodized blades
-    for sx in (-0.022, 0.022):
-        bpy.ops.mesh.primitive_cube_add(size=1.0, location=(sx, 0.0, 0.94))
+    # Twin slender brushed titanium architectural stems
+    for sx in (-0.024, 0.024):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.0085, depth=1.58, location=(sx, 0.0, 0.82))
         blade = bpy.context.active_object
-        blade.scale = (0.012, 0.026, 1.82)
-        bpy.ops.object.transform_apply(scale=True)
         blade.data.materials.append(mat_stem)
+        set_smooth(blade)
 
-    # Suspended Sculptural Optical Halo Ring at z = 1.66m (zero traditional lampshade!)
-    bpy.ops.mesh.primitive_torus_add(
-        major_radius=0.19,
-        minor_radius=0.024,
-        major_segments=64,
-        minor_segments=24,
-        location=(0.0, 0.04, 1.66),
-        rotation=(1.22, 0.0, 0.0),
+    # Sculpted Warm Translucent Honed Alabaster Capsule Diffuser + Brushed Bronze Crown Disc (Flos / Audo style!)
+    diffuser = create_superellipsoid(
+        "Alabaster_Capsule_Diffuser", 0.145, 0.145, 0.21, (0.0, 0.0, 1.62),
+        power_xy=2.4, power_z=2.8, segs_u=48, segs_v=24
     )
-    halo = bpy.context.active_object
-    halo.data.materials.append(mat_halo)
-    set_smooth(halo)
+    diffuser.data.materials.append(mat_halo)
+    continuous_upholstery_uv(diffuser, 1.4)
+
+    bpy.ops.mesh.primitive_cylinder_add(vertices=56, radius=0.21, depth=0.012, location=(0.0, 0.0, 1.838))
+    cap = bpy.context.active_object
+    cap.data.materials.append(mat_stem)
+    set_smooth(cap)
 
     export_glb("residential_floor_lamp.glb")
 

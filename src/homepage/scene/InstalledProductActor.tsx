@@ -71,15 +71,15 @@ export function InstalledProductActor({
   }, [hovered]);
 
   useFrame((_, delta) => {
-    const p = liveTimeline.assemblyProgress;
+    const p = liveTimeline.smoothedAssemblyProgress;
     const [wStart, wEnd] = placement.assemblyWindow;
     const tAsm = evalStageProgress(p, wStart, wEnd);
     const invAsm = 1 - tAsm;
 
     const motion = productMotions[placement.stopIndex];
-    const d = p >= 1 ? motion.departProgress : 0;
-    const spin = p >= 1 ? motion.spinProgress : 0;
-    const detailZoom = p >= 1 ? motion.detailZoomPulse : 0;
+    const d = p >= 0.999 ? motion.departProgress : 0;
+    const spin = p >= 0.999 ? motion.spinProgress : 0;
+    const detailZoom = p >= 0.999 ? motion.detailZoomPulse : 0;
 
     const isFocusedActor = liveTimeline.visibleEditorialStopIndex === placement.stopIndex;
     const manualDamp = delta > 0.18 ? 1.0 : 1 - Math.exp(-delta * 10.5);
@@ -103,19 +103,21 @@ export function InstalledProductActor({
     }
 
     if (outerGroupRef.current) {
-      outerGroupRef.current.visible = p >= wStart - 0.015;
+      outerGroupRef.current.visible = tAsm > 0.001;
 
-      if (p < 1) {
-        const arcLift = Math.sin(tAsm * Math.PI) * 0.14 * invAsm;
-        const contactSettle =
-          tAsm > 0.85 ? -Math.sin(((tAsm - 0.85) / 0.15) * Math.PI) * 0.006 : 0;
+      if (p < 0.999) {
+        const arcLift = Math.sin(tAsm * Math.PI) * 0.06 * invAsm;
+        const entryScale = Math.min(1, tAsm / 0.16);
+        const smoothScale = entryScale * entryScale * (3 - 2 * entryScale);
 
         outerGroupRef.current.position.set(
           placement.position[0] + placement.assemblyOffset[0] * invAsm,
-          placement.position[1] + placement.assemblyOffset[1] * invAsm + arcLift + contactSettle,
+          placement.position[1] + placement.assemblyOffset[1] * invAsm + arcLift,
           placement.position[2] + placement.assemblyOffset[2] * invAsm
         );
-        outerGroupRef.current.scale.setScalar(placement.scale * (0.92 + 0.08 * tAsm));
+        outerGroupRef.current.scale.setScalar(
+          placement.scale * (0.001 + 0.999 * smoothScale)
+        );
       } else if (d > 0.0005) {
         const isActivelyStaged =
           motion?.stagePhase !== 'exiting' &&
@@ -198,7 +200,7 @@ export function InstalledProductActor({
       let desiredPitchX = placement.rotation[0];
       let desiredSlantZ = placement.rotation[2];
 
-      if (p >= 1 && (spin > 0.0005 || d > 0.0005)) {
+      if (p >= 0.999 && (spin > 0.0005 || d > 0.0005)) {
         const refPos = outerGroupRef.current ? outerGroupRef.current.position : homePosVec;
         const facingCamYaw = Math.atan2(
           camera.position.x - refPos.x,

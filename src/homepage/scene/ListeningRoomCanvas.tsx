@@ -5,14 +5,13 @@ import { useGLTF, useTexture } from '@react-three/drei';
 import { FinishId, ROOM_PRODUCT_PLACEMENTS } from '../../catalog/products';
 import { QualitySettings } from '../../rendering/quality';
 import { useRoomTextures } from '../../rendering/roomTextures';
-import { notifyRoomSceneMounted } from '../timeline/assemblyController';
+import { liveTimeline, notifyRoomSceneMounted } from '../timeline/assemblyController';
 import { ListeningRoomLighting } from './ListeningRoomLighting';
 import { ListeningRoomArchitecture } from './ListeningRoomArchitecture';
 import { ListeningRoomFurniture } from './ListeningRoomFurniture';
 import { InstalledProductActor } from './InstalledProductActor';
 import { RoomCameraDirector } from './RoomCameraDirector';
 
-// Preload all architectural, furniture, product & PBR maps in parallel on chunk load
 [
   '/models/room/residential_drapery.glb',
   '/models/room/residential_rug.glb',
@@ -76,8 +75,19 @@ function RendererDiagnosticsProbe() {
     });
   }
 
-  // Compile all PBR & custom GLSL programs behind Stage A, then mark room ready after 3 actual rendered frames!
-  useFrame(() => {
+  useFrame((_, delta) => {
+    // Frame-rate-independent silky damping on assemblyProgress so every 3D trajectory is 100% C2 smooth!
+    const targetP = liveTimeline.assemblyProgress;
+    if (targetP <= 0.0001 || Math.abs(targetP - liveTimeline.smoothedAssemblyProgress) > 0.65) {
+      liveTimeline.smoothedAssemblyProgress = targetP;
+    } else if (targetP >= 1 && liveTimeline.smoothedAssemblyProgress > 0.9992) {
+      liveTimeline.smoothedAssemblyProgress = 1;
+    } else {
+      const k = 1 - Math.exp(-Math.min(0.05, delta) * 7.2);
+      liveTimeline.smoothedAssemblyProgress +=
+        (targetP - liveTimeline.smoothedAssemblyProgress) * k;
+    }
+
     if (notifiedRef.current) return;
     warmFramesRef.current += 1;
     if (warmFramesRef.current === 1) {
@@ -110,8 +120,8 @@ function ListeningRoomWorld({
 
   return (
     <>
-      <color attach="background" args={['#10152B']} />
-      <fog attach="fog" args={['#10152B', 9.2, 20.5]} />
+      <color attach="background" args={['#141312']} />
+      <fog attach="fog" args={['#141312', 9.2, 20.5]} />
 
       <RendererDiagnosticsProbe />
       <RoomCameraDirector />
@@ -165,7 +175,7 @@ export function ListeningRoomCanvas({
             antialias: quality.antialias,
             powerPreference: 'high-performance',
             toneMapping: THREE.ACESFilmicToneMapping,
-            toneMappingExposure: 1.14,
+            toneMappingExposure: 1.10,
           }}
           onCreated={({ gl }) => {
             const onLost = (e: Event) => {
