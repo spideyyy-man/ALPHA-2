@@ -29,6 +29,11 @@ export interface RoomTextureSet {
   brushedAlloyRoughness: THREE.DataTexture;
   driverConeNormal: THREE.DataTexture;
   driverConeRoughness: THREE.DataTexture;
+  tolexNormal: THREE.CanvasTexture;
+  fretGrilleColor: THREE.CanvasTexture;
+  fretGrilleNormal: THREE.CanvasTexture;
+  perfGrilleColor: THREE.CanvasTexture;
+  perfGrilleNormal: THREE.CanvasTexture;
 }
 
 function configureTiledMap(
@@ -702,6 +707,225 @@ function createContactShadowTexture(): THREE.CanvasTexture {
   return new THREE.CanvasTexture(canvas);
 }
 
+/**
+ * Authentic Pebbled Tolex Vinyl / Leatherette Normal Map (Marshall / JBL Authentics Cabinet Wrap).
+ */
+function createPebbledTolexNormalMap(): THREE.CanvasTexture {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const img = ctx.createImageData(size, size);
+  const d = img.data;
+
+  const hField = new Float32Array(size * size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      // Multi-scale pebble grain
+      const p1 = valueNoise2D(x * 0.34, y * 0.34);
+      const p2 = valueNoise2D(x * 0.72 + 17.3, y * 0.72 + 9.1);
+      const p3 = hash2D(x, y) * 0.14;
+      const cell = Math.sin(p1 * Math.PI) * 0.65 + p2 * 0.25 + p3;
+      hField[y * size + x] = cell;
+    }
+  }
+
+  for (let y = 0; y < size; y++) {
+    const yp = (y + 1) % size;
+    const ym = (y - 1 + size) % size;
+    for (let x = 0; x < size; x++) {
+      const xp = (x + 1) % size;
+      const xm = (x - 1 + size) % size;
+      const dx = (hField[y * size + xp] - hField[y * size + xm]) * 2.2;
+      const dy = (hField[yp * size + x] - hField[ym * size + x]) * 2.2;
+      const len = Math.hypot(dx, dy, 1.0);
+      const i = (y * size + x) * 4;
+      d[i] = Math.round(((-dx / len) * 0.5 + 0.5) * 255);
+      d[i + 1] = Math.round(((-dy / len) * 0.5 + 0.5) * 255);
+      d[i + 2] = Math.round(((1.0 / len) * 0.5 + 0.5) * 255);
+      d[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(9, 9);
+  tex.anisotropy = 8;
+  return tex;
+}
+
+/**
+ * Salt-and-Pepper Woven Amplifier Fret Grille Cloth (Marshall Woburn / Stanmore / Middleton Reference).
+ */
+function createMarshallFretGrilleTextures(): {
+  color: THREE.CanvasTexture;
+  normal: THREE.CanvasTexture;
+} {
+  const size = 256;
+  const cCanv = document.createElement('canvas');
+  cCanv.width = size;
+  cCanv.height = size;
+  const cCtx = cCanv.getContext('2d')!;
+  const cImg = cCtx.createImageData(size, size);
+
+  const nCanv = document.createElement('canvas');
+  nCanv.width = size;
+  nCanv.height = size;
+  const nCtx = nCanv.getContext('2d')!;
+  const nImg = nCtx.createImageData(size, size);
+
+  const pitch = 8;
+  const hMap = new Float32Array(size * size);
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const gx = Math.floor(x / pitch);
+      const gy = Math.floor(y / pitch);
+      const lx = (x % pitch) / pitch;
+      const ly = (y % pitch) / pitch;
+      const overH = (gx + gy) % 2 === 0;
+
+      const hThread = Math.sin(ly * Math.PI);
+      const vThread = Math.sin(lx * Math.PI);
+      const topThread = overH ? hThread : vThread;
+      const botThread = overH ? vThread * 0.45 : hThread * 0.45;
+      const height = Math.max(topThread, botThread);
+      hMap[y * size + x] = height;
+
+      // Salt-and-pepper alternating dark charcoal & warm metallic-linen yarn strands
+      const isPepperYarn = overH ? gy % 3 === 0 : gx % 3 === 0;
+      const baseTone = isPepperYarn ? 76 : 24;
+      const lum = Math.max(8, Math.min(138, Math.round(baseTone * (0.35 + 0.78 * height) + (hash2D(x, y) - 0.5) * 6)));
+      const i = (y * size + x) * 4;
+      cImg.data[i] = Math.min(255, Math.round(lum * 1.04));
+      cImg.data[i + 1] = lum;
+      cImg.data[i + 2] = Math.round(lum * 0.94);
+      cImg.data[i + 3] = 255;
+    }
+  }
+
+  for (let y = 0; y < size; y++) {
+    const yp = (y + 1) % size;
+    const ym = (y - 1 + size) % size;
+    for (let x = 0; x < size; x++) {
+      const xp = (x + 1) % size;
+      const xm = (x - 1 + size) % size;
+      const dx = (hMap[y * size + xp] - hMap[y * size + xm]) * 2.8;
+      const dy = (hMap[yp * size + x] - hMap[ym * size + x]) * 2.8;
+      const len = Math.hypot(dx, dy, 1.0);
+      const i = (y * size + x) * 4;
+      nImg.data[i] = Math.round(((-dx / len) * 0.5 + 0.5) * 255);
+      nImg.data[i + 1] = Math.round(((-dy / len) * 0.5 + 0.5) * 255);
+      nImg.data[i + 2] = Math.round(((1.0 / len) * 0.5 + 0.5) * 255);
+      nImg.data[i + 3] = 255;
+    }
+  }
+
+  cCtx.putImageData(cImg, 0, 0);
+  nCtx.putImageData(nImg, 0, 0);
+
+  const color = new THREE.CanvasTexture(cCanv);
+  color.wrapS = THREE.RepeatWrapping;
+  color.wrapT = THREE.RepeatWrapping;
+  color.repeat.set(11, 11);
+  color.colorSpace = THREE.SRGBColorSpace;
+  color.anisotropy = 8;
+
+  const normal = new THREE.CanvasTexture(nCanv);
+  normal.wrapS = THREE.RepeatWrapping;
+  normal.wrapT = THREE.RepeatWrapping;
+  normal.repeat.set(11, 11);
+  normal.anisotropy = 8;
+
+  return { color, normal };
+}
+
+/**
+ * Hexagonal-Staggered Micro-Perforated Speaker Metal Grille (JBL PartyBox / Bar / Sonos Arc / Emberton).
+ */
+function createMicroPerforatedGrilleTextures(): {
+  color: THREE.CanvasTexture;
+  normal: THREE.CanvasTexture;
+} {
+  const size = 256;
+  const cCanv = document.createElement('canvas');
+  cCanv.width = size;
+  cCanv.height = size;
+  const cCtx = cCanv.getContext('2d')!;
+  const cImg = cCtx.createImageData(size, size);
+
+  const nCanv = document.createElement('canvas');
+  nCanv.width = size;
+  nCanv.height = size;
+  const nCtx = nCanv.getContext('2d')!;
+  const nImg = nCtx.createImageData(size, size);
+
+  const cellW = 16;
+  const cellH = 16;
+  const holeR = 5.2;
+  const hMap = new Float32Array(size * size);
+
+  for (let y = 0; y < size; y++) {
+    const row = Math.floor(y / cellH);
+    const cy = (row + 0.5) * cellH;
+    const xShift = (row % 2) * (cellW * 0.5);
+    for (let x = 0; x < size; x++) {
+      const xs = (x + xShift) % size;
+      const col = Math.floor(xs / cellW);
+      const cx = (col + 0.5) * cellW;
+      const dist = Math.hypot(xs - cx, y - cy);
+      const inHole = dist < holeR;
+      const rim = Math.max(0, Math.min(1, (dist - holeR + 1.4) / 2.2));
+      hMap[y * size + x] = rim;
+
+      const lum = inHole ? 12 : Math.round(62 + rim * 24 + (hash2D(x, y) - 0.5) * 4);
+      const i = (y * size + x) * 4;
+      cImg.data[i] = lum;
+      cImg.data[i + 1] = lum;
+      cImg.data[i + 2] = Math.round(lum * 1.02);
+      cImg.data[i + 3] = 255;
+    }
+  }
+
+  for (let y = 0; y < size; y++) {
+    const yp = (y + 1) % size;
+    const ym = (y - 1 + size) % size;
+    for (let x = 0; x < size; x++) {
+      const xp = (x + 1) % size;
+      const xm = (x - 1 + size) % size;
+      const dx = (hMap[y * size + xp] - hMap[y * size + xm]) * 2.4;
+      const dy = (hMap[yp * size + x] - hMap[ym * size + x]) * 2.4;
+      const len = Math.hypot(dx, dy, 1.0);
+      const i = (y * size + x) * 4;
+      nImg.data[i] = Math.round(((-dx / len) * 0.5 + 0.5) * 255);
+      nImg.data[i + 1] = Math.round(((-dy / len) * 0.5 + 0.5) * 255);
+      nImg.data[i + 2] = Math.round(((1.0 / len) * 0.5 + 0.5) * 255);
+      nImg.data[i + 3] = 255;
+    }
+  }
+
+  cCtx.putImageData(cImg, 0, 0);
+  nCtx.putImageData(nImg, 0, 0);
+
+  const color = new THREE.CanvasTexture(cCanv);
+  color.wrapS = THREE.RepeatWrapping;
+  color.wrapT = THREE.RepeatWrapping;
+  color.repeat.set(14, 14);
+  color.colorSpace = THREE.SRGBColorSpace;
+  color.anisotropy = 8;
+
+  const normal = new THREE.CanvasTexture(nCanv);
+  normal.wrapS = THREE.RepeatWrapping;
+  normal.wrapT = THREE.RepeatWrapping;
+  normal.repeat.set(14, 14);
+  normal.anisotropy = 8;
+
+  return { color, normal };
+}
+
 type ProceduralMapsCache = Omit<
   RoomTextureSet,
   'walnutColor' | 'walnutNormal' | 'stoneColor' | 'stoneNormal' | 'fabricColor' | 'fabricNormal'
@@ -717,6 +941,8 @@ function getProceduralMapsSingleton(): ProceduralMapsCache {
   const anodized = createAnodizedMaps();
   const brushed = createBrushedAlloyMaps();
   const cone = createDriverConeMaps();
+  const fret = createMarshallFretGrilleTextures();
+  const perf = createMicroPerforatedGrilleTextures();
 
   cachedProceduralMaps = {
     walnutRoughness: createSmokedWalnutRoughnessMap(),
@@ -739,6 +965,11 @@ function getProceduralMapsSingleton(): ProceduralMapsCache {
     brushedAlloyRoughness: brushed.roughness,
     driverConeNormal: cone.normal,
     driverConeRoughness: cone.roughness,
+    tolexNormal: createPebbledTolexNormalMap(),
+    fretGrilleColor: fret.color,
+    fretGrilleNormal: fret.normal,
+    perfGrilleColor: perf.color,
+    perfGrilleNormal: perf.normal,
   };
 
   return cachedProceduralMaps;
