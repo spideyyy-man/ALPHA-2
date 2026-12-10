@@ -50,32 +50,32 @@ export function ListeningRoomLighting({ quality }: ListeningRoomLightingProps) {
 
     if (hemiRef.current) {
       hemiRef.current.intensity =
-        (0.42 + daylightBuild * 0.36 + practicalActivation * 0.18) * stageFocusDim;
+        (0.36 + daylightBuild * 0.28 + practicalActivation * 0.14) * stageFocusDim;
     }
 
     if (windowDirRef.current) {
       windowDirRef.current.intensity =
-        (1.05 + daylightBuild * 1.65 + practicalActivation * 0.38) * stageFocusDim;
+        (0.88 + daylightBuild * 1.28 + practicalActivation * 0.24) * stageFocusDim;
     }
 
     if (practicalNicheRef.current) {
       practicalNicheRef.current.intensity =
-        (0.14 + practicalActivation * 1.55) * stageFocusDim;
+        (0.12 + practicalActivation * 1.25) * stageFocusDim;
     }
 
     if (materialGrazeRightRef.current) {
       materialGrazeRightRef.current.intensity =
-        (0.14 + practicalActivation * 2.05) * stageFocusDim;
+        (0.12 + practicalActivation * 1.65) * stageFocusDim;
     }
 
     if (indirectSofaFillRef.current) {
       indirectSofaFillRef.current.intensity =
-        (0.20 + daylightBuild * 0.65 + practicalActivation * 0.38) * stageFocusDim;
+        (0.14 + daylightBuild * 0.42 + practicalActivation * 0.22) * stageFocusDim;
     }
 
     if (practicalLampRef.current) {
       practicalLampRef.current.intensity =
-        (0.12 + practicalActivation * 2.10) * stageFocusDim;
+        (0.10 + practicalActivation * 1.65) * stageFocusDim;
     }
 
     const stopIdx = liveTimeline.activeStopIndex;
@@ -159,7 +159,7 @@ export function ListeningRoomLighting({ quality }: ListeningRoomLightingProps) {
 
       <Environment
         files="/hdri/studio_small_09_1k.hdr"
-        environmentIntensity={quality.envIntensity * 1.22}
+        environmentIntensity={quality.envIntensity * 1.02}
       />
 
       {/* Layer A: Crisp Frost Sky to Soft-Graphite Floor Spatial Bounce */}

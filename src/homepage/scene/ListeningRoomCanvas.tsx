@@ -174,7 +174,7 @@ export function ListeningRoomCanvas({
             antialias: quality.antialias,
             powerPreference: 'high-performance',
             toneMapping: THREE.ACESFilmicToneMapping,
-            toneMappingExposure: 1.18,
+            toneMappingExposure: 1.05,
           }}
           onCreated={({ gl }) => {
             const onLost = (e: Event) => {

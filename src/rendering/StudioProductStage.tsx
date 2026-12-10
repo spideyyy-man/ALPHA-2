@@ -19,6 +19,15 @@ interface StudioProductStageProps {
   className?: string;
 }
 
+type AnglePresetId = 'hero' | 'front' | 'side' | 'top';
+
+const ANGLE_PRESETS: Record<AnglePresetId, { label: string; yawDelta: number; pitchDelta: number }> = {
+  hero: { label: '3/4', yawDelta: 0, pitchDelta: 0 },
+  front: { label: 'Front', yawDelta: -0.26, pitchDelta: 0.02 },
+  side: { label: 'Profile', yawDelta: 1.12, pitchDelta: 0.02 },
+  top: { label: 'Top', yawDelta: -0.18, pitchDelta: 0.34 },
+};
+
 function StudioProductWorld({
   product,
   finish,
@@ -58,53 +67,60 @@ function StudioProductWorld({
     applyProductFinishToMaterials(rig, finish, product.id);
   }, [rig, finish, product.id]);
 
-  // Contrast-aware plinth: light finishes (Frost / Acid Lime) rest on Honed Soft Graphite;
-  // dark/saturated finishes rest on Honed Ceramic Frost for 100% silhouette separation.
+  // Contrast-paired turntable pad: light finishes (Frost / Acid Lime) rest on Honed Soft Graphite;
+  // dark/saturated finishes rest on Honed Ceramic Frost for 100% silhouette clarity.
   const useDarkDeck = finish === 'frost' || finish === 'lime';
 
   const plinthMaterials = useMemo(() => {
     const frostDeck = new THREE.MeshStandardMaterial({
-      color: '#E9EDF5',
+      color: '#E6ECF5',
       map: textures.travertineColor,
       normalMap: textures.stoneNormal,
       normalScale: new THREE.Vector2(0.10, 0.10),
-      roughness: 0.42,
-      metalness: 0.06,
-      envMapIntensity: 0.78,
+      roughness: 0.48,
+      metalness: 0.04,
+      envMapIntensity: 0.62,
     });
     const graphiteDeck = new THREE.MeshStandardMaterial({
-      color: '#2B3548',
+      color: '#FFFFFF',
       map: textures.pietraMarbleColor,
       normalMap: textures.stoneNormal,
-      normalScale: new THREE.Vector2(0.12, 0.12),
-      roughness: 0.44,
-      metalness: 0.14,
-      envMapIntensity: 0.72,
+      normalScale: new THREE.Vector2(0.14, 0.14),
+      roughness: 0.46,
+      metalness: 0.12,
+      envMapIntensity: 0.68,
     });
-    const titaniumTrim = new THREE.MeshStandardMaterial({
-      color: '#DCE3F0',
+    const titaniumBezel = new THREE.MeshStandardMaterial({
+      color: '#D5DDEC',
       normalMap: textures.brushedAlloyNormal,
+      roughnessMap: textures.brushedAlloyRoughness,
       roughness: 0.24,
       metalness: 0.88,
-      envMapIntensity: 1.15,
+      envMapIntensity: 1.05,
     });
-    const pedestalBase = new THREE.MeshStandardMaterial({
-      color: '#1E2738',
+    const pedestalSkirt = new THREE.MeshStandardMaterial({
+      color: '#1D2638',
       normalMap: textures.anodizedMicroNormal,
       normalScale: new THREE.Vector2(0.05, 0.05),
-      roughness: 0.52,
-      metalness: 0.24,
+      roughness: 0.48,
+      metalness: 0.28,
       envMapIntensity: 0.62,
+    });
+    const cycloramaMat = new THREE.MeshStandardMaterial({
+      color: '#192336',
+      roughness: 0.86,
+      metalness: 0.06,
+      envMapIntensity: 0.35,
     });
     const shadow = new THREE.MeshBasicMaterial({
       map: textures.contactShadowDisc,
       transparent: true,
-      opacity: 0.68,
+      opacity: 0.72,
       depthWrite: false,
       polygonOffset: true,
       polygonOffsetFactor: -1,
     });
-    return { frostDeck, graphiteDeck, titaniumTrim, pedestalBase, shadow };
+    return { frostDeck, graphiteDeck, titaniumBezel, pedestalSkirt, cycloramaMat, shadow };
   }, [textures]);
 
   useEffect(() => {
@@ -122,13 +138,13 @@ function StudioProductWorld({
   const normalizedScale = useMemo(() => {
     const [sx, sy, sz] = rig.localSize;
     const maxDim = Math.max(0.01, sx, sy, sz);
-    if (product.id === 'alpha-arc-atmos') return 1.92 / maxDim;
-    if (product.id === 'alpha-studio-duo') return 1.12 / maxDim;
-    if (product.id === 'alpha-titan-800') return 1.54 / maxDim;
+    if (product.id === 'alpha-arc-atmos') return 1.88 / maxDim;
+    if (product.id === 'alpha-studio-duo') return 1.10 / maxDim;
+    if (product.id === 'alpha-titan-800') return 1.50 / maxDim;
     if (product.id === 'alpha-iso-dock') return 0.96 / maxDim;
-    if (product.id === 'alpha-pulse-mini') return 1.04 / maxDim;
-    if (product.id === 'alpha-nomad-pro') return 1.20 / maxDim;
-    return 1.40 / maxDim;
+    if (product.id === 'alpha-pulse-mini') return 1.02 / maxDim;
+    if (product.id === 'alpha-nomad-pro') return 1.18 / maxDim;
+    return 1.36 / maxDim;
   }, [rig.localSize, product.id]);
 
   const singleUnitWidth = rig.localSize[0] * normalizedScale;
@@ -136,35 +152,42 @@ function StudioProductWorld({
   const scaledWidth = isStereoPair ? singleUnitWidth * 2.38 : singleUnitWidth;
   const scaledHeight = rig.localSize[1] * normalizedScale;
   const scaledDepth = rig.localSize[2] * normalizedScale;
-  const plinthWidth =
+
+  // Precision circular/oval exhibition turntable radii (zero sharp cropped box corners!)
+  const turntableRadiusX =
     product.id === 'alpha-arc-atmos'
-      ? 2.42
+      ? 1.24
       : product.id === 'alpha-studio-duo'
-        ? 2.28
-        : Math.max(1.42, scaledWidth * 1.68);
-  const plinthDepth = Math.max(1.10, scaledDepth * 1.78);
+        ? 1.18
+        : Math.max(0.76, scaledWidth * 0.88);
+  const turntableRadiusZ =
+    product.id === 'alpha-arc-atmos'
+      ? 0.62
+      : product.id === 'alpha-studio-duo'
+        ? 0.76
+        : Math.max(0.72, Math.max(scaledDepth * 0.96, turntableRadiusX * 0.88));
 
   useEffect(() => {
     const persp = camera as THREE.PerspectiveCamera;
-    const fovDeg = 31;
+    const fovDeg = 30;
     const fovRad = THREE.MathUtils.degToRad(fovDeg);
     const diagWidth = Math.hypot(scaledWidth, scaledDepth);
     const distMult = product.studioFraming.cameraDistanceMultiplier;
-    const distForH = ((scaledHeight * 1.62) / (2 * Math.tan(fovRad * 0.5))) * distMult;
-    const distForW = ((diagWidth * 1.44) / (2 * Math.tan(fovRad * 0.5) * 1.28)) * distMult;
-    const dist = Math.max(1.72, distForH, distForW);
+    const distForH = ((scaledHeight * 1.68) / (2 * Math.tan(fovRad * 0.5))) * distMult;
+    const distForW = ((diagWidth * 1.50) / (2 * Math.tan(fovRad * 0.5) * 1.28)) * distMult;
+    const dist = Math.max(1.78, distForH, distForW);
 
     baseDistRef.current = dist;
-    const lookY = scaledHeight * 0.48;
+    const lookY = scaledHeight * 0.46;
     lookYRef.current = lookY;
-    const camY = lookY + dist * (0.19 + product.studioFraming.cameraElevationOffset * 0.5);
+    const camY = lookY + dist * (0.20 + product.studioFraming.cameraElevationOffset * 0.5);
 
     if (boothAngle === 'alternate') {
-      persp.position.set(dist * 0.50, camY, dist * 0.88);
+      persp.position.set(dist * 0.48, camY, dist * 0.90);
     } else if (boothAngle === 'primary') {
-      persp.position.set(-dist * 0.42, camY, dist * 0.92);
+      persp.position.set(-dist * 0.40, camY, dist * 0.93);
     } else {
-      persp.position.set(-dist * 0.38, camY, dist * 0.94);
+      persp.position.set(-dist * 0.36, camY, dist * 0.95);
     }
     persp.fov = fovDeg;
     persp.lookAt(0, lookY, 0);
@@ -188,10 +211,8 @@ function StudioProductWorld({
     const damp = 1 - Math.exp(-delta * 8.5);
     const basePoseYaw =
       boothAngle === 'alternate'
-        ? -0.50
-        : boothAngle === 'primary'
-          ? product.studioFraming.baseYaw
-          : product.studioFraming.baseYaw;
+        ? -0.48
+        : product.studioFraming.baseYaw;
 
     const t = state.clock.elapsedTime;
     const motionMode = product.studioFraming.idleMotion;
@@ -200,14 +221,14 @@ function StudioProductWorld({
 
     if (!boothAngle && !detectReducedMotion()) {
       if (motionMode === 'horizon-sweep') {
-        idleYaw = Math.sin(t * 0.38) * 0.095;
+        idleYaw = Math.sin(t * 0.36) * 0.085;
       } else if (motionMode === 'top-tilt') {
-        idleYaw = Math.sin(t * 0.46) * 0.065;
-        idlePitch = Math.cos(t * 0.36) * 0.025;
-      } else if (motionMode === 'portal-turn') {
-        idleYaw = Math.sin(t * 0.42) * 0.075;
-      } else {
         idleYaw = Math.sin(t * 0.44) * 0.06;
+        idlePitch = Math.cos(t * 0.34) * 0.02;
+      } else if (motionMode === 'portal-turn') {
+        idleYaw = Math.sin(t * 0.40) * 0.07;
+      } else {
+        idleYaw = Math.sin(t * 0.42) * 0.055;
       }
     }
 
@@ -224,7 +245,7 @@ function StudioProductWorld({
 
     if (actorRef.current) {
       const tiltClearance =
-        Math.abs(Math.sin(currentPitch.current)) * (scaledDepth * 0.55);
+        Math.abs(Math.sin(currentPitch.current)) * (scaledDepth * 0.56);
       actorRef.current.position.y = tiltClearance;
       actorRef.current.rotation.set(currentPitch.current, currentYaw.current, 0);
     }
@@ -234,8 +255,8 @@ function StudioProductWorld({
       const persp = camera as THREE.PerspectiveCamera;
       const dist = baseDistRef.current / currentZoom.current;
       const lookY = lookYRef.current;
-      const camY = lookY + dist * (0.19 + product.studioFraming.cameraElevationOffset * 0.5);
-      persp.position.set(-dist * 0.38, camY, dist * 0.94);
+      const camY = lookY + dist * (0.20 + product.studioFraming.cameraElevationOffset * 0.5);
+      persp.position.set(-dist * 0.36, camY, dist * 0.95);
       persp.lookAt(0, lookY, 0);
     }
 
@@ -254,67 +275,87 @@ function StudioProductWorld({
     }
   });
 
-  const shadowScaleX = Math.max(0.45, rig.localSize[0] * normalizedScale * 1.28);
-  const shadowScaleZ = Math.max(0.42, rig.localSize[2] * normalizedScale * 1.28);
+  const shadowScaleX = Math.max(0.45, scaledWidth * 1.24);
+  const shadowScaleZ = Math.max(0.42, scaledDepth * 1.26);
 
   return (
     <>
       <color attach="background" args={['#151E2E']} />
-      <fog attach="fog" args={['#151E2E', 6.2, 13.5]} />
+      <fog attach="fog" args={['#151E2E', 5.2, 11.8]} />
 
-      <Environment files="/hdri/studio_small_09_1k.hdr" environmentIntensity={1.08} />
+      <Environment files="/hdri/studio_small_09_1k.hdr" environmentIntensity={0.88} />
 
-      <hemisphereLight args={['#E9EDF5', '#283347', 0.96]} />
+      {/* Controlled Museum Softbox Ratio — Rich Anodized Depth with Zero Chalky Specular Blowout */}
+      <hemisphereLight args={['#DCE4F2', '#202A3D', 0.78]} />
       <directionalLight
-        position={[-2.6, 3.8, 2.6]}
-        color="#F4F7FC"
-        intensity={3.35}
+        position={[-2.4, 3.8, 2.8]}
+        color="#F2F6FC"
+        intensity={2.35}
         castShadow
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
         shadow-bias={-0.0003}
       />
       <spotLight
-        position={[2.5, 2.8, -1.8]}
+        position={[2.6, 2.7, -1.8]}
         color={product.orbitRimHex || '#26C6DA'}
-        intensity={3.45}
+        intensity={2.45}
         angle={0.78}
-        penumbra={0.9}
-        decay={1.3}
+        penumbra={0.92}
+        decay={1.35}
       />
-      <pointLight position={[1.9, 1.4, 2.4]} color="#DCE5F5" intensity={1.65} distance={7.5} />
+      <pointLight position={[1.9, 1.3, 2.3]} color="#D2DDF0" intensity={1.10} distance={7.5} />
 
-      {/* Sculptural Soft-Graphite studio backdrop plane */}
-      <mesh position={[0, 1.4, -2.35]} receiveShadow>
-        <planeGeometry args={[10, 6.5]} />
-        <meshStandardMaterial color="#1F293D" roughness={0.78} metalness={0.08} />
+      {/* Seamless Curved Studio Cyclorama Floor & Backdrop */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.58, 0]} receiveShadow material={plinthMaterials.cycloramaMat}>
+        <circleGeometry args={[9.5, 64]} />
+      </mesh>
+      <mesh position={[0, 1.4, -3.1]} receiveShadow material={plinthMaterials.cycloramaMat}>
+        <planeGeometry args={[12, 7.5]} />
       </mesh>
 
-      {/* Contrast-paired architectural exhibition plinth */}
-      <group position={[0, 0, 0]}>
+      {/* Lathe-Turned Circular / Oval Precision Exhibition Turntable Plinth */}
+      <group position={[0, 0, 0]} scale={[turntableRadiusX, 1, turntableRadiusZ]}>
+        {/* Top Contrast-Paired Acoustic Pad (top strictly at y = 0) */}
         <mesh
-          position={[0, -0.055, 0]}
+          position={[0, -0.022, 0]}
           receiveShadow
           castShadow
           material={useDarkDeck ? plinthMaterials.graphiteDeck : plinthMaterials.frostDeck}
         >
-          <boxGeometry args={[plinthWidth, 0.11, plinthDepth]} />
-        </mesh>
-        <mesh position={[0, -0.118, 0]} material={plinthMaterials.titaniumTrim}>
-          <boxGeometry args={[plinthWidth * 0.97, 0.014, plinthDepth * 0.97]} />
-        </mesh>
-        <mesh position={[0, -0.52, 0]} receiveShadow material={plinthMaterials.pedestalBase}>
-          <boxGeometry args={[plinthWidth * 0.90, 0.78, plinthDepth * 0.90]} />
+          <cylinderGeometry args={[0.96, 0.97, 0.044, 72]} />
         </mesh>
 
-        <mesh
-          rotation={[-Math.PI / 2, 0, 0]}
-          position={[0, 0.002, 0]}
-          material={plinthMaterials.shadow}
-        >
-          <planeGeometry args={[shadowScaleX, shadowScaleZ]} />
+        {/* Precision CNC-Brushed Titanium Chamfered Collar */}
+        <mesh position={[0, -0.054, 0]} receiveShadow material={plinthMaterials.titaniumBezel}>
+          <cylinderGeometry args={[1.00, 1.015, 0.024, 72]} />
+        </mesh>
+
+        {/* Subtle Optical Status Ring Seam */}
+        <mesh position={[0, -0.070, 0]}>
+          <cylinderGeometry args={[0.992, 0.992, 0.008, 72]} />
+          <meshStandardMaterial
+            color="#E9EDF5"
+            emissive={product.orbitAccentHex || '#26C6DA'}
+            emissiveIntensity={0.95}
+            roughness={0.3}
+          />
+        </mesh>
+
+        {/* Stepped Soft-Graphite Architectural Turntable Skirt */}
+        <mesh position={[0, -0.33, 0]} receiveShadow material={plinthMaterials.pedestalSkirt}>
+          <cylinderGeometry args={[0.94, 0.88, 0.51, 72]} />
         </mesh>
       </group>
+
+      {/* Grounded Product Contact Shadow */}
+      <mesh
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[0, 0.002, 0]}
+        material={plinthMaterials.shadow}
+      >
+        <planeGeometry args={[shadowScaleX, shadowScaleZ]} />
+      </mesh>
 
       <group ref={actorRef} position={[0, 0, 0]}>
         {isStereoPair && twinScene ? (
@@ -371,6 +412,7 @@ export function StudioProductStage({
   const [yawOffset, setYawOffset] = useState(0);
   const [pitchOffset, setPitchOffset] = useState(0);
   const [zoomFactor, setZoomFactor] = useState(1);
+  const [activePreset, setActivePreset] = useState<AnglePresetId>('hero');
   const [hasInteracted, setHasInteracted] = useState(false);
 
   const dragRef = useRef({ active: false, pointerId: -1, lastX: 0, lastY: 0 });
@@ -379,8 +421,17 @@ export function StudioProductStage({
     setYawOffset(0);
     setPitchOffset(0);
     setZoomFactor(1);
+    setActivePreset('hero');
     setHasInteracted(false);
   }, [product.id]);
+
+  const applyPreset = (presetId: AnglePresetId) => {
+    const preset = ANGLE_PRESETS[presetId];
+    setActivePreset(presetId);
+    setYawOffset(preset.yawDelta);
+    setPitchOffset(preset.pitchDelta);
+    setHasInteracted(presetId !== 'hero');
+  };
 
   return (
     <div
@@ -416,7 +467,7 @@ export function StudioProductStage({
         if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
           setHasInteracted(true);
           setYawOffset((prev) => prev + dx * 0.0085);
-          setPitchOffset((prev) => Math.max(-0.24, Math.min(0.32, prev + dy * 0.0055)));
+          setPitchOffset((prev) => Math.max(-0.24, Math.min(0.42, prev + dy * 0.0055)));
         }
       }}
       onPointerUp={(e) => {
@@ -428,12 +479,12 @@ export function StudioProductStage({
       <Canvas
         dpr={boothAngle ? 1.5 : quality.dpr}
         shadows
-        camera={{ position: [-1.05, 0.85, 2.38], fov: 31, near: 0.05, far: 22 }}
+        camera={{ position: [-1.05, 0.85, 2.38], fov: 30, near: 0.05, far: 22 }}
         gl={{
           antialias: true,
           preserveDrawingBuffer: Boolean(boothAngle),
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.18,
+          toneMappingExposure: 1.06,
         }}
       >
         <Suspense fallback={null}>
@@ -449,9 +500,32 @@ export function StudioProductStage({
       </Canvas>
 
       {!boothAngle && (
-        <div className="pointer-events-none absolute inset-x-5 bottom-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="rounded-full border border-[#E9EDF5]/14 bg-[#111827]/78 px-3.5 py-1.5 font-mono-tech text-[11px] text-[#AEB8CA] backdrop-blur-md">
-            Drag 360° · Scroll to zoom
+        <div className="pointer-events-none absolute inset-x-4 bottom-4 flex flex-wrap items-center justify-between gap-2.5">
+          {/* Quick Camera Angle Presets + Drag Guidance */}
+          <div className="pointer-events-auto flex items-center gap-1 rounded-full border border-[#E9EDF5]/14 bg-[#111827]/82 p-1 backdrop-blur-md">
+            {(Object.keys(ANGLE_PRESETS) as AnglePresetId[]).map((pid) => {
+              const isCurrent = activePreset === pid;
+              return (
+                <button
+                  key={pid}
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    applyPreset(pid);
+                  }}
+                  className={`rounded-full px-2.5 py-1 font-mono-tech text-[10.5px] font-medium transition-colors ${
+                    isCurrent
+                      ? 'bg-[#4263FF] text-white'
+                      : 'text-[#AEB8CA] hover:text-[#E9EDF5]'
+                  }`}
+                >
+                  {ANGLE_PRESETS[pid].label}
+                </button>
+              );
+            })}
+            <span className="hidden px-2 font-mono-tech text-[10.5px] text-[#AEB8CA] sm:inline">
+              · Drag 360°
+            </span>
           </div>
 
           <div className="pointer-events-auto flex items-center gap-1.5">
@@ -487,6 +561,7 @@ export function StudioProductStage({
                   setYawOffset(0);
                   setPitchOffset(0);
                   setZoomFactor(1);
+                  setActivePreset('hero');
                   setHasInteracted(false);
                 }}
                 className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#26C6DA]/50 bg-[#111827]/88 px-3 font-mono-tech text-[11px] text-[#26C6DA] transition-colors hover:bg-[#26C6DA]/14"

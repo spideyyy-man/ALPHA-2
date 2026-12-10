@@ -48,7 +48,7 @@ export function ListeningRoomArchitecture({
     // 1. Honed Soft-Graphite Architectural Stone Floor Slabs (#2A3448)
     const slateGalleryFloor = applyArchitecturalAmbience(
       new THREE.MeshStandardMaterial({
-        color: '#8C97AC',
+        color: '#DCE4F2',
         map: textures.oakPlankColor,
         bumpMap: textures.oakPlankBump,
         bumpScale: 0.006,
@@ -60,32 +60,32 @@ export function ListeningRoomArchitecture({
       { aoStrength: 0.42, giStrength: 0.22, cacheKey: 'future_slate_floor' }
     );
 
-    // 2. Center Media Wall — Soft Graphite Architectural Matte Composite (#252F42)
+    // 2. Center Media Wall — Soft Graphite Architectural Matte Composite (#2E384C)
     const graphiteMediaWall = applyArchitecturalAmbience(
       new THREE.MeshStandardMaterial({
-        color: '#2B364B',
+        color: '#FFFFFF',
         map: textures.charcoalMineralColor,
         normalMap: textures.stoneNormal,
-        normalScale: new THREE.Vector2(0.10, 0.10),
-        roughness: 0.68,
-        metalness: 0.10,
-        envMapIntensity: 0.56,
+        normalScale: new THREE.Vector2(0.12, 0.12),
+        roughness: 0.66,
+        metalness: 0.08,
+        envMapIntensity: 0.54,
       }),
-      { aoStrength: 0.40, giStrength: 0.18, cacheKey: 'future_graphite_media' }
+      { aoStrength: 0.38, giStrength: 0.18, cacheKey: 'future_graphite_media' }
     );
 
-    // 3. Secondary East & Rear Envelope — Bright Architectural Frost Plaster (#DCE3F0)
+    // 3. Secondary East & Rear Envelope — Architectural Frost Plaster (#D6DEEC)
     const frostGalleryPlaster = applyArchitecturalAmbience(
       new THREE.MeshStandardMaterial({
-        color: '#DFE5F2',
+        color: '#FFFFFF',
         map: textures.warmPlasterColor,
         normalMap: textures.stoneNormal,
         normalScale: new THREE.Vector2(0.08, 0.08),
-        roughness: 0.72,
+        roughness: 0.74,
         metalness: 0.02,
-        envMapIntensity: 0.58,
+        envMapIntensity: 0.48,
       }),
-      { aoStrength: 0.36, giStrength: 0.22, cacheKey: 'future_frost_plaster' }
+      { aoStrength: 0.36, giStrength: 0.18, cacheKey: 'future_frost_plaster' }
     );
 
     // 4. Precision Brushed Titanium & Satin Anodized Acoustic Louvers (#C4CEDF)
@@ -97,37 +97,37 @@ export function ListeningRoomArchitecture({
         normalScale: new THREE.Vector2(0.09, 0.09),
         roughness: 0.30,
         metalness: 0.76,
-        envMapIntensity: 1.05,
+        envMapIntensity: 0.96,
       }),
       { aoStrength: 0.36, giStrength: 0.18, cacheKey: 'future_titanium_louvers' }
     );
 
-    // 5. Honed Soft-Graphite Architectural Base Stone (#222B3D)
+    // 5. Honed Soft-Graphite Architectural Base Stone (#343F54)
     const softGraphiteStone = applyArchitecturalAmbience(
       new THREE.MeshStandardMaterial({
-        color: '#263044',
+        color: '#FFFFFF',
         map: textures.pietraMarbleColor,
         normalMap: textures.stoneNormal,
-        normalScale: new THREE.Vector2(0.12, 0.12),
+        normalScale: new THREE.Vector2(0.14, 0.14),
         roughness: 0.48,
-        metalness: 0.12,
-        envMapIntensity: 0.66,
+        metalness: 0.10,
+        envMapIntensity: 0.62,
       }),
-      { aoStrength: 0.40, giStrength: 0.16, cacheKey: 'future_graphite_stone' }
+      { aoStrength: 0.38, giStrength: 0.16, cacheKey: 'future_graphite_stone' }
     );
 
-    // 5B. Honed Ceramic Frost Coursed Wall & Cantilevered Plinth (#E9EDF5)
+    // 5B. Honed Ceramic Frost Coursed Wall & Cantilevered Plinth (#E2E8F2)
     const ceramicFrostStone = applyArchitecturalAmbience(
       new THREE.MeshStandardMaterial({
-        color: '#E9EDF5',
+        color: '#E6ECF5',
         map: textures.travertineColor,
         normalMap: textures.stoneNormal,
-        normalScale: new THREE.Vector2(0.10, 0.10),
-        roughness: 0.52,
+        normalScale: new THREE.Vector2(0.12, 0.12),
+        roughness: 0.56,
         metalness: 0.04,
-        envMapIntensity: 0.68,
+        envMapIntensity: 0.54,
       }),
-      { aoStrength: 0.36, giStrength: 0.22, cacheKey: 'future_ceramic_frost' }
+      { aoStrength: 0.38, giStrength: 0.18, cacheKey: 'future_ceramic_frost' }
     );
 
     // 6. Kvadrat Soft-Graphite Acoustic Felt Backing (#1B2436)

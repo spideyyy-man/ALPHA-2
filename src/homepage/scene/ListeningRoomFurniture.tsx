@@ -111,54 +111,61 @@ function applyArchitecturalFurnitureMaterials(
       ) {
         return applyArchitecturalAmbience(
           new THREE.MeshStandardMaterial({
-            color: '#263145',
+            color: '#FFFFFF',
             map: textures.pietraMarbleColor,
             normalMap: textures.stoneNormal,
-            normalScale: new THREE.Vector2(0.12, 0.12),
-            roughness: 0.46,
-            metalness: 0.14,
-            envMapIntensity: 0.72,
+            normalScale: new THREE.Vector2(0.14, 0.14),
+            roughness: 0.48,
+            metalness: 0.10,
+            envMapIntensity: 0.68,
           }),
           { aoStrength: 0.38, giStrength: 0.18, cacheKey: 'future_furn_graphite_deck' }
         );
       }
 
-      // 5. Frost-Alabaster Kvadrat Bouclé Upholstery & Selective Electric-Blue Accent Cushions
+      // 5. Cool Platinum-Frost Kvadrat Bouclé Upholstery & Deep Ultramarine Wool Accent Cushion
       if (
         matName.includes('upholstery') ||
         matName.includes('cushion') ||
         matName.includes('fabric') ||
         matName.includes('boucle')
       ) {
-        let baseHex = '#E3E8F2'; // Bright Frost Kvadrat Bouclé capsule sofa
-        let sheenHex = '#F4F7FC';
+        let baseHex = '#C4CDDC'; // Sculpted Platinum-Frost Kvadrat Bouclé (never blown-out flat white)
+        let sheenHex = '#E9EDF5';
+        let useWeaveMap = true;
         if (matName.includes('warmgrey')) {
-          baseHex = '#30394B'; // Soft Graphite lumbar bolster
-          sheenHex = '#62708A';
+          baseHex = '#2D384D'; // Soft Graphite lumbar bolster
+          sheenHex = '#5F6E88';
+          useWeaveMap = false;
         } else if (matName.includes('umber')) {
-          baseHex = '#4263FF'; // Selective Electric Blue accent pillow
-          sheenHex = '#7C94FF';
+          baseHex = '#2D4382'; // Deep Ultramarine Kvadrat wool accent pillow
+          sheenHex = '#5C77CC';
+          useWeaveMap = false;
         } else if (matName.includes('chair_boucle') || matName.includes('charcoal')) {
-          baseHex = '#CBD4E4'; // Muted Silver-Frost lounge chair upholstery
-          sheenHex = '#E9EDF5';
+          baseHex = '#B8C2D4'; // Cool Silver-Stone lounge chair upholstery
+          sheenHex = '#E1E7F2';
         } else if (matName.includes('seam')) {
-          baseHex = '#9AA6BC';
-          sheenHex = '#DCE3F0';
+          baseHex = '#8C98AE';
+          sheenHex = '#C8D2E2';
+          useWeaveMap = false;
         }
 
         return applyArchitecturalAmbience(
           new THREE.MeshPhysicalMaterial({
             color: baseHex,
+            map: useWeaveMap ? textures.rugWeaveColor : undefined,
+            bumpMap: useWeaveMap ? textures.rugWeaveBump : undefined,
+            bumpScale: useWeaveMap ? 0.004 : 0,
             normalMap: textures.fabricNormal,
-            normalScale: new THREE.Vector2(0.36, 0.36),
-            roughness: 0.86,
-            metalness: 0.02,
-            sheen: 0.34,
-            sheenRoughness: 0.78,
+            normalScale: new THREE.Vector2(0.44, 0.44),
+            roughness: 0.90,
+            metalness: 0.01,
+            sheen: 0.32,
+            sheenRoughness: 0.82,
             sheenColor: new THREE.Color(sheenHex),
-            envMapIntensity: 0.46,
+            envMapIntensity: 0.36,
           }),
-          { aoStrength: 0.38, giStrength: 0.20, cacheKey: 'future_furn_upholstery' }
+          { aoStrength: 0.44, giStrength: 0.18, cacheKey: 'future_furn_upholstery' }
         );
       }
 
@@ -167,10 +174,10 @@ function applyArchitecturalFurnitureMaterials(
         return new THREE.MeshStandardMaterial({
           color: '#E9EDF5',
           emissive: '#6EDBE8',
-          emissiveIntensity: 0.62,
-          roughness: 0.42,
+          emissiveIntensity: 0.48,
+          roughness: 0.44,
           metalness: 0.06,
-          envMapIntensity: 0.52,
+          envMapIntensity: 0.46,
         });
       }
 
@@ -193,11 +200,28 @@ function applyArchitecturalFurnitureMaterials(
           normalScale: new THREE.Vector2(0.08, 0.08),
           roughness: 0.24,
           metalness: 0.88,
-          envMapIntensity: 1.12,
+          envMapIntensity: 1.04,
         });
       }
 
-      // 8. Corner Ceramic-Frost Architectural Vessel & Muted Slate Botanicals
+      // 8. Botanical Foliage & Soil (MUST match BEFORE 'planter' since material names are planter_foliage / planter_soil!)
+      if (matName.includes('foliage') || matName.includes('leaf') || matName.includes('plant_leaf')) {
+        return new THREE.MeshStandardMaterial({
+          color: '#48605E',
+          roughness: 0.78,
+          metalness: 0.03,
+          envMapIntensity: 0.38,
+        });
+      }
+
+      if (matName.includes('soil') || matName.includes('earth') || matName.includes('bark')) {
+        return new THREE.MeshStandardMaterial({
+          color: '#1D2534',
+          roughness: 0.92,
+          metalness: 0.03,
+        });
+      }
+
       if (matName.includes('urn') || matName.includes('planter')) {
         return applyArchitecturalAmbience(
           new THREE.MeshStandardMaterial({
@@ -205,29 +229,12 @@ function applyArchitecturalFurnitureMaterials(
             map: textures.travertineColor,
             normalMap: textures.stoneNormal,
             normalScale: new THREE.Vector2(0.10, 0.10),
-            roughness: 0.54,
-            metalness: 0.05,
-            envMapIntensity: 0.64,
+            roughness: 0.56,
+            metalness: 0.04,
+            envMapIntensity: 0.56,
           }),
           { aoStrength: 0.38, giStrength: 0.18, cacheKey: 'future_furn_vessel' }
         );
-      }
-
-      if (matName.includes('foliage') || matName.includes('leaf') || matName.includes('plant')) {
-        return new THREE.MeshStandardMaterial({
-          color: '#4B636E',
-          roughness: 0.78,
-          metalness: 0.04,
-          envMapIntensity: 0.42,
-        });
-      }
-
-      if (matName.includes('soil') || matName.includes('earth') || matName.includes('bark')) {
-        return new THREE.MeshStandardMaterial({
-          color: '#1E2738',
-          roughness: 0.90,
-          metalness: 0.04,
-        });
       }
 
       // 9. Satin Soft-Graphite Architectural Shells (Credenza Body, Sofa Cradle, Structural Bases)
@@ -239,13 +246,13 @@ function applyArchitecturalFurnitureMaterials(
       ) {
         return applyArchitecturalAmbience(
           new THREE.MeshStandardMaterial({
-            color: '#2B3548',
+            color: '#2F3A50',
             normalMap: textures.anodizedMicroNormal,
             roughnessMap: textures.anodizedRoughness,
             normalScale: new THREE.Vector2(0.06, 0.06),
-            roughness: 0.38,
-            metalness: 0.28,
-            envMapIntensity: 0.78,
+            roughness: 0.40,
+            metalness: 0.26,
+            envMapIntensity: 0.72,
           }),
           { aoStrength: 0.38, giStrength: 0.16, cacheKey: 'future_furn_graphite_body' }
         );
@@ -260,13 +267,13 @@ function applyArchitecturalFurnitureMaterials(
       ) {
         return applyArchitecturalAmbience(
           new THREE.MeshStandardMaterial({
-            color: '#242E41',
+            color: '#FFFFFF',
             map: textures.pietraMarbleColor,
             normalMap: textures.stoneNormal,
-            normalScale: new THREE.Vector2(0.12, 0.12),
-            roughness: 0.46,
-            metalness: 0.12,
-            envMapIntensity: 0.68,
+            normalScale: new THREE.Vector2(0.14, 0.14),
+            roughness: 0.48,
+            metalness: 0.10,
+            envMapIntensity: 0.64,
           }),
           { aoStrength: 0.38, giStrength: 0.16, cacheKey: 'future_furn_graphite_stone' }
         );

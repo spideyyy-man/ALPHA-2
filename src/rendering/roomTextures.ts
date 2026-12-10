@@ -471,11 +471,11 @@ function createSoftGraphiteStoneTexture(): THREE.CanvasTexture {
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const cloud = fbm2D(x * 0.01, y * 0.01, 4);
-      const v = 46 + (cloud - 0.5) * 12 + (hash2D(x, y) - 0.5) * 4;
+      const v = 56 + (cloud - 0.5) * 14 + (hash2D(x, y) - 0.5) * 4;
       const i = (y * size + x) * 4;
-      d[i] = Math.round(v * 0.88);
-      d[i + 1] = Math.round(v * 1.02);
-      d[i + 2] = Math.round(v * 1.28);
+      d[i] = Math.round(v * 0.86);
+      d[i + 1] = Math.round(v * 1.00);
+      d[i + 2] = Math.round(v * 1.26);
       d[i + 3] = 255;
     }
   }
@@ -939,8 +939,8 @@ function getProceduralMapsSingleton(): ProceduralMapsCache {
     oakPlankRoughness: slateFloor.roughness,
     travertineColor: createCeramicFrostStoneTexture(),
     pietraMarbleColor: createSoftGraphiteStoneTexture(),
-    charcoalMineralColor: createMineralPlasterTexture([22, 30, 46], 8),
-    warmPlasterColor: createMineralPlasterTexture([226, 232, 242], 10),
+    charcoalMineralColor: createMineralPlasterTexture([44, 54, 74], 9),
+    warmPlasterColor: createMineralPlasterTexture([214, 222, 235], 10),
     acousticTextileColor: createAcousticTextileTexture(),
     rugWeaveColor: rug.color,
     rugWeaveBump: rug.bump,

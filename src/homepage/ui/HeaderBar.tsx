@@ -162,17 +162,74 @@ export function HeaderBar({
         </div>
       </header>
 
-      {/* Subtle 2px scroll progress bar on far right edge */}
+      {/* Interactive Spatial Chapter Rail on Far Right Edge (Homepage 3D Journey) */}
       {activePage === 'home' && !isFallback2D && timeline.phase === 'ready' && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed top-1/2 right-4 z-30 hidden h-28 w-[2px] -translate-y-1/2 rounded-full bg-[#E9EDF5]/14 md:block"
+        <nav
+          aria-label="Listening Space Chapters"
+          className="pointer-events-auto fixed top-1/2 right-3 z-30 hidden -translate-y-1/2 flex-col items-end gap-2 md:flex"
         >
-          <div
-            className="w-full rounded-full bg-[#4263FF] transition-all duration-150"
-            style={{ height: `${Math.max(8, Math.round(timeline.scrollProgress * 100))}%` }}
-          />
-        </div>
+          <button
+            type="button"
+            title="Listening Space Overview"
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            className="group flex items-center gap-2 py-0.5"
+          >
+            <span className="pointer-events-none rounded bg-[#111827]/90 px-2 py-0.5 font-mono-tech text-[10px] text-[#DCE3F0] opacity-0 transition-opacity group-hover:opacity-100">
+              Space
+            </span>
+            <span
+              className={`block rounded-full transition-all ${
+                timeline.activeStopIndex < 0 && !timeline.isClosingSection
+                  ? 'h-4 w-1.5 bg-[#26C6DA]'
+                  : 'h-1.5 w-1.5 bg-[#AEB8CA]/45 group-hover:bg-[#E9EDF5]'
+              }`}
+            />
+          </button>
+
+          {ROOM_PRODUCT_PLACEMENTS.map((stop) => {
+            const prod = PRODUCT_MAP[stop.productId];
+            const isCurr =
+              timeline.activeStopIndex === stop.stopIndex && !timeline.isClosingSection;
+            return (
+              <button
+                key={stop.productId}
+                type="button"
+                title={`0${stop.stopIndex + 1} · ${prod.shortTitle}`}
+                onClick={() => scrollToStop(stop.stopIndex)}
+                className="group flex items-center gap-2 py-0.5"
+              >
+                <span className="pointer-events-none rounded bg-[#111827]/90 px-2 py-0.5 font-mono-tech text-[10px] whitespace-nowrap text-[#DCE3F0] opacity-0 transition-opacity group-hover:opacity-100">
+                  0{stop.stopIndex + 1} · {prod.shortTitle}
+                </span>
+                <span
+                  className={`block rounded-full transition-all ${
+                    isCurr
+                      ? 'h-5 w-1.5 bg-[#4263FF]'
+                      : 'h-1.5 w-1.5 bg-[#AEB8CA]/45 group-hover:bg-[#E9EDF5]'
+                  }`}
+                />
+              </button>
+            );
+          })}
+
+          <button
+            type="button"
+            title="Finale & Spatial Orbit"
+            onClick={() => scrollToClosing()}
+            className="group flex items-center gap-2 py-0.5"
+          >
+            <span className="pointer-events-none rounded bg-[#111827]/90 px-2 py-0.5 font-mono-tech text-[10px] text-[#DCE3F0] opacity-0 transition-opacity group-hover:opacity-100">
+              Orbit
+            </span>
+            <span
+              className={`block rounded-full transition-all ${
+                timeline.isClosingSection
+                  ? 'h-4 w-1.5 bg-[#C9EF69]'
+                  : 'h-1.5 w-1.5 bg-[#AEB8CA]/45 group-hover:bg-[#E9EDF5]'
+              }`}
+            />
+          </button>
+        </nav>
       )}
 
       {menuOpen && (

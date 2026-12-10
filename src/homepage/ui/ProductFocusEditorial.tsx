@@ -277,14 +277,14 @@ export function ProductFocusEditorial({
       <aside
         aria-label={product.name}
         className={`pointer-events-auto relative z-10 w-full bg-gradient-to-t from-[#111827] via-[#111827]/96 to-transparent px-4 pt-2 pb-4 md:w-[42%] md:max-w-[580px] md:bg-none md:pt-0 md:pb-0 ${
-          isEditorialRight ? 'md:pr-12 md:pl-2' : 'md:pl-12 md:pr-2'
+          isEditorialRight ? 'md:pr-14 md:pl-2' : 'md:pl-14 md:pr-2'
         }`}
       >
         <div
           ref={crossWrapRef}
           className="rounded-2xl border border-[#30394B]/85 bg-[#111827]/88 p-4 shadow-[0_24px_60px_rgba(6,10,20,0.58)] backdrop-blur-xl will-change-transform md:p-7"
         >
-          {/* 1. Category & SKU */}
+          {/* 1. Category, Chapter Counter & SKU */}
           <div
             ref={eyebrowRef}
             className="flex items-center justify-between gap-3"
@@ -297,7 +297,7 @@ export function ProductFocusEditorial({
               </span>
             </div>
             <span className="font-mono-tech text-[11px] text-[#AEB8CA] md:text-[11.5px]">
-              {product.sku}
+              0{stopIdx + 1}/05 · {product.sku}
             </span>
           </div>
 
@@ -305,7 +305,7 @@ export function ProductFocusEditorial({
           <h2
             ref={nameRef}
             data-testid="focused-product-name"
-            className="alpha-product-title mt-1.5 text-[24px] text-[#E9EDF5] md:mt-2 md:text-[40px]"
+            className="alpha-product-title mt-1.5 text-[24px] text-[#E9EDF5] md:mt-2 md:text-[34px] xl:text-[38px]"
             style={{ opacity: 0 }}
           >
             {product.name}
