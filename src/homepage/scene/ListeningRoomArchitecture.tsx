@@ -5,6 +5,10 @@ import { useGLTF } from '@react-three/drei';
 import { RoomTextureSet } from '../../rendering/roomTextures';
 import { QualitySettings } from '../../rendering/quality';
 import { applyArchitecturalAmbience } from '../../rendering/architecturalShader';
+import {
+  createBeveledBoxGeometry,
+  getOpticalHalationTexture,
+} from '../../rendering/beveledGeometry';
 import { evalStageProgress, liveTimeline } from '../timeline/assemblyController';
 
 interface ListeningRoomArchitectureProps {
@@ -31,164 +35,193 @@ export function ListeningRoomArchitecture({
   const acousticSlotMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const plinthWarmMatRef = useRef<THREE.MeshStandardMaterial>(null);
 
+  const halationTex = useMemo(() => getOpticalHalationTexture(), []);
+
+  // Chamfered architectural hero geometries (real bevel edges catch crisp grazing highlights)
+  const beveledGeoms = useMemo(
+    () => ({
+      plinthSlab: createBeveledBoxGeometry(1.48, 0.10, 0.88, 0.012, 2),
+      plinthBase: createBeveledBoxGeometry(1.02, 0.40, 0.64, 0.01, 2),
+      pierCourseLow: createBeveledBoxGeometry(2.26, 1.06, 0.12, 0.008, 2),
+      pierCourseHigh: createBeveledBoxGeometry(2.26, 1.08, 0.12, 0.008, 2),
+      mediaTop: createBeveledBoxGeometry(3.02, 0.90, 0.14, 0.009, 2),
+      mediaBottom: createBeveledBoxGeometry(3.02, 0.68, 0.14, 0.009, 2),
+      soffitDrop: createBeveledBoxGeometry(6.95, 0.09, 5.9, 0.012, 2),
+    }),
+    []
+  );
+
   const materials = useMemo(() => {
-    // 0. Deep Space Structural Datum Sub-Slab (#141D2E)
+    // 0. Obsidian Architectural Sub-Slab (#0E1015)
     const structuralSubslab = applyArchitecturalAmbience(
       new THREE.MeshStandardMaterial({
-        color: '#141D2E',
-        normalMap: textures.stoneNormal,
-        normalScale: new THREE.Vector2(0.10, 0.10),
-        roughness: 0.80,
-        metalness: 0.08,
-        envMapIntensity: 0.36,
+        color: '#111319',
+        normalMap: textures.graniteNormal,
+        normalScale: new THREE.Vector2(0.12, 0.12),
+        roughnessMap: textures.graniteRoughness,
+        roughness: 0.86,
+        metalness: 0.04,
+        envMapIntensity: 0.34,
       }),
-      { aoStrength: 0.42, giStrength: 0.18, cacheKey: 'future_subslab' }
+      { aoStrength: 0.44, giStrength: 0.16 }
     );
 
-    // 1. Honed Soft-Graphite Architectural Stone Floor Slabs (#2A3448)
+    // 1. Honed Architectural Basalt / Warm-Charcoal Gallery Stone Floor (Fresnel + West sunbeam gobo!)
     const slateGalleryFloor = applyArchitecturalAmbience(
       new THREE.MeshStandardMaterial({
-        color: '#DCE4F2',
+        color: '#E6E8ED',
         map: textures.oakPlankColor,
+        normalMap: textures.graniteNormal,
+        normalScale: new THREE.Vector2(0.16, 0.16),
         bumpMap: textures.oakPlankBump,
-        bumpScale: 0.006,
-        roughnessMap: textures.oakPlankRoughness,
-        roughness: 0.50,
-        metalness: 0.08,
-        envMapIntensity: 0.48,
+        bumpScale: 0.004,
+        roughnessMap: textures.graniteRoughness,
+        roughness: 0.56,
+        metalness: 0.05,
+        envMapIntensity: 0.68,
       }),
-      { aoStrength: 0.42, giStrength: 0.22, cacheKey: 'future_slate_floor' }
+      { aoStrength: 0.46, giStrength: 0.24, isFloor: true }
     );
 
-    // 2. Center Media Wall — Soft Graphite Architectural Matte Composite (#2E384C)
+    // 2. Center Media Wall — Honed Charcoal Architectural Mineral Plaster
     const graphiteMediaWall = applyArchitecturalAmbience(
       new THREE.MeshStandardMaterial({
-        color: '#FFFFFF',
+        color: '#F2F3F5',
         map: textures.charcoalMineralColor,
         normalMap: textures.stoneNormal,
-        normalScale: new THREE.Vector2(0.12, 0.12),
-        roughness: 0.66,
-        metalness: 0.08,
-        envMapIntensity: 0.54,
+        normalScale: new THREE.Vector2(0.14, 0.14),
+        roughnessMap: textures.stoneRoughness,
+        roughness: 0.82,
+        metalness: 0.02,
+        envMapIntensity: 0.44,
       }),
-      { aoStrength: 0.38, giStrength: 0.18, cacheKey: 'future_graphite_media' }
+      { aoStrength: 0.40, giStrength: 0.18 }
     );
 
-    // 3. Secondary East & Rear Envelope — Architectural Frost Plaster (#D6DEEC)
+    // 3. Secondary East & Rear Envelope — Warm Kyoto Gallery Limestone Plaster (#DFDDD6)
     const frostGalleryPlaster = applyArchitecturalAmbience(
       new THREE.MeshStandardMaterial({
-        color: '#FFFFFF',
+        color: '#F2F0EC',
         map: textures.warmPlasterColor,
         normalMap: textures.stoneNormal,
-        normalScale: new THREE.Vector2(0.08, 0.08),
-        roughness: 0.74,
-        metalness: 0.02,
-        envMapIntensity: 0.48,
+        normalScale: new THREE.Vector2(0.09, 0.09),
+        roughnessMap: textures.stoneRoughness,
+        roughness: 0.86,
+        metalness: 0.0,
+        envMapIntensity: 0.40,
       }),
-      { aoStrength: 0.36, giStrength: 0.18, cacheKey: 'future_frost_plaster' }
+      { aoStrength: 0.38, giStrength: 0.18 }
     );
 
-    // 4. Precision Brushed Titanium & Satin Anodized Acoustic Louvers (#C4CEDF)
+    // 4. Smoked Architectural Gunmetal-Titanium Acoustic Louvers (subtle gallery contrast, zero zebra glare)
     const titaniumLouvers = applyArchitecturalAmbience(
-      new THREE.MeshStandardMaterial({
-        color: '#C2CDDF',
+      new THREE.MeshPhysicalMaterial({
+        color: '#525763',
         normalMap: textures.brushedAlloyNormal,
         roughnessMap: textures.brushedAlloyRoughness,
-        normalScale: new THREE.Vector2(0.09, 0.09),
-        roughness: 0.30,
-        metalness: 0.76,
-        envMapIntensity: 0.96,
+        normalScale: new THREE.Vector2(0.11, 0.11),
+        roughness: 0.38,
+        metalness: 0.72,
+        anisotropy: 0.55,
+        envMapIntensity: 0.72,
       }),
-      { aoStrength: 0.36, giStrength: 0.18, cacheKey: 'future_titanium_louvers' }
+      { aoStrength: 0.42, giStrength: 0.18 }
     );
 
-    // 5. Honed Soft-Graphite Architectural Base Stone (#343F54)
+    // 5. Honed Basalt Architectural Stone (#2B2E36)
     const softGraphiteStone = applyArchitecturalAmbience(
       new THREE.MeshStandardMaterial({
-        color: '#FFFFFF',
+        color: '#F5F6F8',
         map: textures.pietraMarbleColor,
         normalMap: textures.stoneNormal,
-        normalScale: new THREE.Vector2(0.14, 0.14),
-        roughness: 0.48,
-        metalness: 0.10,
-        envMapIntensity: 0.62,
-      }),
-      { aoStrength: 0.38, giStrength: 0.16, cacheKey: 'future_graphite_stone' }
-    );
-
-    // 5B. Honed Ceramic Frost Coursed Wall & Cantilevered Plinth (#E2E8F2)
-    const ceramicFrostStone = applyArchitecturalAmbience(
-      new THREE.MeshStandardMaterial({
-        color: '#E6ECF5',
-        map: textures.travertineColor,
-        normalMap: textures.stoneNormal,
-        normalScale: new THREE.Vector2(0.12, 0.12),
-        roughness: 0.56,
+        normalScale: new THREE.Vector2(0.16, 0.16),
+        roughnessMap: textures.stoneRoughness,
+        roughness: 0.62,
         metalness: 0.04,
         envMapIntensity: 0.54,
       }),
-      { aoStrength: 0.38, giStrength: 0.18, cacheKey: 'future_ceramic_frost' }
+      { aoStrength: 0.40, giStrength: 0.16 }
     );
 
-    // 6. Kvadrat Soft-Graphite Acoustic Felt Backing (#1B2436)
+    // 5B. Honed Warm Limestone / Alabaster Coursed Pier & Cantilevered Plinth (#E5E2DB)
+    const ceramicFrostStone = applyArchitecturalAmbience(
+      new THREE.MeshStandardMaterial({
+        color: '#EFECE6',
+        map: textures.travertineColor,
+        normalMap: textures.stoneNormal,
+        normalScale: new THREE.Vector2(0.14, 0.14),
+        roughnessMap: textures.stoneRoughness,
+        roughness: 0.72,
+        metalness: 0.0,
+        envMapIntensity: 0.48,
+      }),
+      { aoStrength: 0.40, giStrength: 0.18 }
+    );
+
+    // 6. Kvadrat-Grade Architectural Charcoal Acoustic Felt Backing
     const acousticTextile = applyArchitecturalAmbience(
       new THREE.MeshStandardMaterial({
         map: textures.acousticTextileColor,
         normalMap: textures.fabricNormal,
-        normalScale: new THREE.Vector2(0.36, 0.36),
-        roughness: 0.90,
-        metalness: 0.02,
-        envMapIntensity: 0.32,
+        roughnessMap: textures.fabricRoughness,
+        normalScale: new THREE.Vector2(0.38, 0.38),
+        roughness: 0.94,
+        metalness: 0.0,
+        envMapIntensity: 0.28,
       }),
-      { aoStrength: 0.40, giStrength: 0.14, cacheKey: 'future_acoustic_felt' }
+      { aoStrength: 0.42, giStrength: 0.14 }
     );
 
-    // 7. Deep Space Architectural Shadow Reveal Channel
+    // 7. Recessed Architectural Shadow Reveal Channel
     const shadowReveal = new THREE.MeshStandardMaterial({
-      color: '#0D1320',
-      roughness: 0.92,
-      metalness: 0.08,
+      color: '#090A0E',
+      roughness: 0.94,
+      metalness: 0.04,
     });
 
-    // 8. Brushed Muted-Silver Structural Mullions & Columns (#9AA6BC)
-    const brushedMullion = new THREE.MeshStandardMaterial({
-      color: '#9BA7BD',
+    // 8. Brushed Gunmetal / Titanium Structural Mullions
+    const brushedMullion = new THREE.MeshPhysicalMaterial({
+      color: '#8D95A5',
       normalMap: textures.brushedAlloyNormal,
       roughnessMap: textures.brushedAlloyRoughness,
       normalScale: new THREE.Vector2(0.08, 0.08),
-      roughness: 0.28,
-      metalness: 0.86,
-      envMapIntensity: 1.04,
+      roughness: 0.26,
+      metalness: 0.90,
+      envMapIntensity: 1.12,
     });
 
-    // 8B. Satin Anodized Electric-Blue / Titanium Architectural Accent Trim
-    const titaniumTrim = new THREE.MeshStandardMaterial({
-      color: '#DCE3F0',
+    // 8B. Satin Machined Titanium Architectural Datum Trim
+    const titaniumTrim = new THREE.MeshPhysicalMaterial({
+      color: '#D8DDE6',
       normalMap: textures.brushedAlloyNormal,
       roughnessMap: textures.brushedAlloyRoughness,
       normalScale: new THREE.Vector2(0.06, 0.06),
-      roughness: 0.24,
-      metalness: 0.90,
-      envMapIntensity: 1.15,
+      roughness: 0.22,
+      metalness: 0.94,
+      envMapIntensity: 1.24,
     });
 
-    // 9. Recessed Dichroic Architectural Light-Plane Study
-    const integratedScreenGlass = new THREE.MeshStandardMaterial({
+    // 9. Recessed Optical Anti-Reflective Gallery Light-Plane Study
+    const integratedScreenGlass = new THREE.MeshPhysicalMaterial({
       map: textures.ambientGlassArt,
-      roughness: 0.42,
-      metalness: 0.08,
-      envMapIntensity: 0.32,
+      roughness: 0.18,
+      metalness: 0.04,
+      clearcoat: 0.88,
+      clearcoatRoughness: 0.05,
+      envMapIntensity: 0.56,
     });
 
-    // 10. Bright Architectural Frost Acoustic Ceiling Coffer (#DCE3F0)
+    // 10. Matte Warm-Alabaster Acoustic Ceiling Coffer
     const ceilingSoffit = applyArchitecturalAmbience(
       new THREE.MeshStandardMaterial({
-        color: '#D8E0EE',
-        roughness: 0.78,
-        metalness: 0.02,
-        envMapIntensity: 0.52,
+        color: '#E5E3DD',
+        normalMap: textures.stoneNormal,
+        normalScale: new THREE.Vector2(0.04, 0.04),
+        roughness: 0.88,
+        metalness: 0.0,
+        envMapIntensity: 0.42,
       }),
-      { aoStrength: 0.34, giStrength: 0.18, cacheKey: 'future_ceiling' }
+      { aoStrength: 0.36, giStrength: 0.18 }
     );
 
     const daylightBackdropMat = new THREE.MeshBasicMaterial({
@@ -196,13 +229,14 @@ export function ListeningRoomArchitecture({
       toneMapped: true,
     });
 
-    const windowGlass = new THREE.MeshStandardMaterial({
-      color: '#E9EDF5',
+    const windowGlass = new THREE.MeshPhysicalMaterial({
+      color: '#F3F4F6',
       transparent: true,
-      opacity: 0.06,
-      roughness: 0.06,
-      metalness: 0.24,
-      envMapIntensity: 0.95,
+      opacity: 0.07,
+      roughness: 0.05,
+      metalness: 0.1,
+      reflectivity: 0.9,
+      envMapIntensity: 1.1,
     });
 
     return {
@@ -224,51 +258,58 @@ export function ListeningRoomArchitecture({
     };
   }, [textures]);
 
-  const draperyScene = useMemo(() => {
+  const draperyRig = useMemo(() => {
     const clone = draperyGltf.scene.clone(true);
+    const createdMats: THREE.Material[] = [];
     clone.traverse((n) => {
       const mesh = n as THREE.Mesh;
       if (!mesh.isMesh) return;
       mesh.castShadow = true;
       mesh.receiveShadow = true;
-      mesh.material = applyArchitecturalAmbience(
-        new THREE.MeshStandardMaterial({
-          color: '#DCE3F0',
+      const mat = applyArchitecturalAmbience(
+        new THREE.MeshPhysicalMaterial({
+          color: '#E6E3DC',
           normalMap: textures.fabricNormal,
-          normalScale: new THREE.Vector2(0.28, 0.28),
-          roughness: 0.88,
+          roughnessMap: textures.fabricRoughness,
+          normalScale: new THREE.Vector2(0.26, 0.26),
+          roughness: 0.92,
           metalness: 0.0,
+          sheen: 0.28,
+          sheenRoughness: 0.8,
           transparent: true,
-          opacity: 0.88,
-          envMapIntensity: 0.46,
+          opacity: 0.86,
+          envMapIntensity: 0.40,
         }),
-        { aoStrength: 0.32, giStrength: 0.24, cacheKey: 'future_frost_drapery' }
+        { aoStrength: 0.32, giStrength: 0.24 }
       );
+      createdMats.push(mat);
+      mesh.material = mat;
     });
-    return clone;
-  }, [draperyGltf.scene, textures.fabricNormal]);
+    return { scene: clone, createdMats };
+  }, [draperyGltf.scene, textures.fabricNormal, textures.fabricRoughness]);
 
   useEffect(() => {
     return () => {
       Object.values(materials).forEach((m) => m.dispose());
+      Object.values(beveledGeoms).forEach((g) => g.dispose());
+      draperyRig.createdMats.forEach((m) => m.dispose());
     };
-  }, [materials]);
+  }, [materials, beveledGeoms, draperyRig]);
 
-  // Multi-Directional Hydraulic Architectural Assembly (visibly distinct vectors & rotations)
+  // Multi-Directional Monotonic Mass-Calibrated Architectural Assembly
   useFrame(() => {
-    const p = liveTimeline.smoothedAssemblyProgress;
+    const p = liveTimeline.assemblyProgress;
 
-    const tFloor = evalStageProgress(p, 0.00, 0.36);
-    const tCenterBay = evalStageProgress(p, 0.04, 0.46);
-    const tStonePier = evalStageProgress(p, 0.08, 0.52);
-    const tWalnutWall = evalStageProgress(p, 0.12, 0.56);
-    const tCeiling = evalStageProgress(p, 0.16, 0.58);
-    const tGlazing = evalStageProgress(p, 0.18, 0.60);
-    const tEast = evalStageProgress(p, 0.20, 0.62);
-    const tDrapery = evalStageProgress(p, 0.24, 0.68);
-    const tPracticalLights = evalStageProgress(p, 0.62, 1.00);
+    const tFloor = evalStageProgress(p, 0.00, 0.36, 'heavy');
+    const tCenterBay = evalStageProgress(p, 0.04, 0.46, 'heavy');
+    const tStonePier = evalStageProgress(p, 0.08, 0.52, 'heavy');
+    const tWalnutWall = evalStageProgress(p, 0.12, 0.56, 'medium');
+    const tCeiling = evalStageProgress(p, 0.16, 0.58, 'heavy');
+    const tGlazing = evalStageProgress(p, 0.18, 0.60, 'medium');
+    const tEast = evalStageProgress(p, 0.20, 0.62, 'heavy');
+    const tDrapery = evalStageProgress(p, 0.24, 0.68, 'light');
+    const tPracticalLights = evalStageProgress(p, 0.62, 1.00, 'medium');
 
-    // 1. Floor slabs rise & expand forward from datum
     if (floorGroupRef.current) {
       const inv = 1 - tFloor;
       floorGroupRef.current.visible = tFloor > 0.001;
@@ -277,7 +318,6 @@ export function ListeningRoomArchitecture({
       floorGroupRef.current.scale.set(0.90 + 0.10 * tFloor, 1, 0.86 + 0.14 * tFloor);
     }
 
-    // 2. Center media bay descends from above & locks forward
     if (centerBayRef.current) {
       const inv = 1 - tCenterBay;
       centerBayRef.current.visible = tCenterBay > 0.001;
@@ -285,7 +325,6 @@ export function ListeningRoomArchitecture({
       centerBayRef.current.position.y = inv * 1.95;
     }
 
-    // 3. Left Ceramic-Frost monolith pier glides horizontally from left with slight yaw settle
     if (stonePierRef.current) {
       const inv = 1 - tStonePier;
       stonePierRef.current.visible = tStonePier > 0.001;
@@ -295,7 +334,6 @@ export function ListeningRoomArchitecture({
       stonePierRef.current.rotation.y = inv * 0.06;
     }
 
-    // 4. Right Brushed-Titanium acoustic louver wall glides from right with opposite yaw settle
     if (walnutAcousticRef.current) {
       const inv = 1 - tWalnutWall;
       walnutAcousticRef.current.visible = tWalnutWall > 0.001;
@@ -305,7 +343,6 @@ export function ListeningRoomArchitecture({
       walnutAcousticRef.current.rotation.y = inv * -0.06;
     }
 
-    // 5. West architectural glazing slides in from west perimeter
     if (westGlazingRef.current) {
       const inv = 1 - tGlazing;
       westGlazingRef.current.visible = tGlazing > 0.001;
@@ -313,7 +350,6 @@ export function ListeningRoomArchitecture({
       westGlazingRef.current.position.z = inv * 0.55;
     }
 
-    // 6. Sheer Frost architectural textile unfolds vertically along glazing
     if (draperyRef.current) {
       const inv = 1 - tDrapery;
       draperyRef.current.visible = tDrapery > 0.001;
@@ -322,7 +358,6 @@ export function ListeningRoomArchitecture({
       draperyRef.current.scale.set(1, 0.22 + 0.78 * tDrapery, 0.45 + 0.55 * tDrapery);
     }
 
-    // 7. East Frost gallery wall glides in from east
     if (eastWallRef.current) {
       const inv = 1 - tEast;
       eastWallRef.current.visible = tEast > 0.001;
@@ -330,7 +365,6 @@ export function ListeningRoomArchitecture({
       eastWallRef.current.position.y = inv * 0.24;
     }
 
-    // 8. Dropped Frost acoustic ceiling coffer lowers cleanly from overhead
     if (ceilingGroupRef.current) {
       const inv = 1 - tCeiling;
       ceilingGroupRef.current.visible = tCeiling > 0.001;
@@ -339,16 +373,16 @@ export function ListeningRoomArchitecture({
     }
 
     if (nicheLedMatRef.current) {
-      nicheLedMatRef.current.emissiveIntensity = 0.06 + tPracticalLights * 1.45;
+      nicheLedMatRef.current.emissiveIntensity = 0.06 + tPracticalLights * 1.15;
     }
     if (coveLedMatRef.current) {
-      coveLedMatRef.current.emissiveIntensity = 0.06 + tPracticalLights * 1.30;
+      coveLedMatRef.current.emissiveIntensity = 0.06 + tPracticalLights * 1.15;
     }
     if (acousticSlotMatRef.current) {
-      acousticSlotMatRef.current.emissiveIntensity = 0.06 + tPracticalLights * 1.35;
+      acousticSlotMatRef.current.emissiveIntensity = 0.06 + tPracticalLights * 1.10;
     }
     if (plinthWarmMatRef.current) {
-      plinthWarmMatRef.current.emissiveIntensity = 0.06 + tPracticalLights * 1.25;
+      plinthWarmMatRef.current.emissiveIntensity = 0.06 + tPracticalLights * 0.95;
     }
   });
 
@@ -405,7 +439,7 @@ export function ListeningRoomArchitecture({
         </mesh>
       </group>
 
-      {/* 1. HONED SOFT-GRAPHITE ARCHITECTURAL STONE FLOOR */}
+      {/* 1. HONED ARCHITECTURAL BASALT FLOOR SLABS */}
       <group ref={floorGroupRef}>
         <mesh
           rotation={[-Math.PI / 2, 0, 0]}
@@ -417,18 +451,24 @@ export function ListeningRoomArchitecture({
         </mesh>
       </group>
 
-      {/* 2A. CENTER MEDIA BAY — Soft Graphite Surround + Brushed Titanium Recess */}
+      {/* 2A. CENTER MEDIA BAY — Chamfered Mineral Surround + Brushed Titanium Recess */}
       <group ref={centerBayRef}>
         <mesh position={[0, 1.625, -3.22]} material={materials.shadowReveal}>
           <boxGeometry args={[3.12, 3.28, 0.06]} />
         </mesh>
 
-        <mesh position={[0, 2.79, -3.08]} receiveShadow material={materials.graphiteMediaWall}>
-          <boxGeometry args={[3.02, 0.90, 0.14]} />
-        </mesh>
-        <mesh position={[0, 0.34, -3.08]} receiveShadow material={materials.graphiteMediaWall}>
-          <boxGeometry args={[3.02, 0.68, 0.14]} />
-        </mesh>
+        <mesh
+          position={[0, 2.79, -3.08]}
+          receiveShadow
+          geometry={beveledGeoms.mediaTop}
+          material={materials.graphiteMediaWall}
+        />
+        <mesh
+          position={[0, 0.34, -3.08]}
+          receiveShadow
+          geometry={beveledGeoms.mediaBottom}
+          material={materials.graphiteMediaWall}
+        />
         <mesh position={[-1.42, 1.51, -3.08]} receiveShadow material={materials.graphiteMediaWall}>
           <boxGeometry args={[0.18, 1.64, 0.14]} />
         </mesh>
@@ -436,7 +476,6 @@ export function ListeningRoomArchitecture({
           <boxGeometry args={[0.18, 1.64, 0.14]} />
         </mesh>
 
-        {/* Deep-Space Anodized & Brushed-Titanium Recessed Frame */}
         <mesh position={[0, 1.51, -3.16]} receiveShadow material={materials.softGraphiteStone}>
           <boxGeometry args={[2.66, 1.64, 0.03]} />
         </mesh>
@@ -453,14 +492,14 @@ export function ListeningRoomArchitecture({
           <boxGeometry args={[0.022, 1.64, 0.14]} />
         </mesh>
 
-        {/* Controlled Cool-Frost / Ion-Cyan Linear Architectural Niche Cove */}
+        {/* Restrained Warm-Alabaster Architectural Linear Cove */}
         <mesh position={[0, 2.305, -3.11]}>
           <boxGeometry args={[2.46, 0.010, 0.02]} />
           <meshStandardMaterial
             ref={nicheLedMatRef}
-            color="#E9EDF5"
-            emissive="#26C6DA"
-            emissiveIntensity={1.45}
+            color="#F5EFE6"
+            emissive="#FFE4C2"
+            emissiveIntensity={1.15}
             roughness={0.28}
           />
         </mesh>
@@ -477,49 +516,53 @@ export function ListeningRoomArchitecture({
         </mesh>
       </group>
 
-      {/* 2B. LEFT MONOLITH ZONE — Coursed Ceramic Frost Wall & Cantilevered Frost Plinth (y = 0.52m) */}
+      {/* 2B. LEFT MONOLITH ZONE — Chamfered Limestone Courses & Cantilevered Plinth (exact top y = 0.52m) */}
       <group ref={stonePierRef}>
         <mesh position={[-2.68, 1.625, -3.15]} material={materials.shadowReveal}>
           <boxGeometry args={[2.30, 3.26, 0.04]} />
         </mesh>
 
-        {[
-          [0.54, 1.06],
-          [1.62, 1.08],
-          [2.71, 1.08],
-        ].map(([cy, ch], i) => (
-          <mesh
-            key={i}
-            position={[-2.68, cy, -3.07]}
-            receiveShadow
-            castShadow
-            material={materials.ceramicFrostStone}
-          >
-            <boxGeometry args={[2.26, ch, 0.12]} />
-          </mesh>
-        ))}
+        <mesh
+          position={[-2.68, 0.54, -3.07]}
+          receiveShadow
+          castShadow
+          geometry={beveledGeoms.pierCourseLow}
+          material={materials.ceramicFrostStone}
+        />
+        <mesh
+          position={[-2.68, 1.62, -3.07]}
+          receiveShadow
+          castShadow
+          geometry={beveledGeoms.pierCourseHigh}
+          material={materials.ceramicFrostStone}
+        />
+        <mesh
+          position={[-2.68, 2.71, -3.07]}
+          receiveShadow
+          castShadow
+          geometry={beveledGeoms.pierCourseHigh}
+          material={materials.ceramicFrostStone}
+        />
 
-        {/* Vertical Brushed Titanium Architectural Reveal */}
         <mesh position={[-1.535, 1.625, -3.05]} material={materials.titaniumTrim}>
           <boxGeometry args={[0.014, 3.25, 0.13]} />
         </mesh>
 
-        {/* Cantilevered Ceramic Frost Plinth over Soft-Graphite Base (exact top y = 0.52m) */}
+        {/* Chamfered Cantilevered Limestone Plinth over Honed Basalt Base (exact top y = 0.52m) */}
         <mesh
           position={[-2.32, 0.20, -2.20]}
           castShadow
           receiveShadow
+          geometry={beveledGeoms.plinthBase}
           material={materials.softGraphiteStone}
-        >
-          <boxGeometry args={[1.02, 0.40, 0.64]} />
-        </mesh>
+        />
         <mesh position={[-2.32, 0.412, -1.78]}>
-          <boxGeometry args={[1.22, 0.012, 0.02]} />
+          <boxGeometry args={[1.22, 0.010, 0.02]} />
           <meshStandardMaterial
             ref={plinthWarmMatRef}
-            color="#E9EDF5"
-            emissive="#4263FF"
-            emissiveIntensity={1.25}
+            color="#F5EFE6"
+            emissive="#FFE3BE"
+            emissiveIntensity={0.95}
             roughness={0.28}
           />
         </mesh>
@@ -527,13 +570,12 @@ export function ListeningRoomArchitecture({
           position={[-2.32, 0.47, -2.12]}
           castShadow
           receiveShadow
+          geometry={beveledGeoms.plinthSlab}
           material={materials.ceramicFrostStone}
-        >
-          <boxGeometry args={[1.48, 0.10, 0.88]} />
-        </mesh>
+        />
       </group>
 
-      {/* 2C. RIGHT ACOUSTIC FEATURE WALL — Brushed Titanium Louvers & Ceramic Frost Panels */}
+      {/* 2C. RIGHT ACOUSTIC FEATURE WALL — Brushed Titanium Louvers & Honed Limestone */}
       <group ref={walnutAcousticRef}>
         <mesh position={[2.68, 1.625, -3.16]} material={materials.shadowReveal}>
           <boxGeometry args={[2.30, 3.26, 0.04]} />
@@ -575,20 +617,20 @@ export function ListeningRoomArchitecture({
           </mesh>
         ))}
 
-        {/* Crisp Frost / Ion-Cyan Grazing Slot Washing the Titanium Acoustic Louvers */}
+        {/* Restrained Warm-Daylight Architectural Grazing Slot Washing Titanium Acoustic Louvers */}
         <mesh position={[2.115, 1.64, -3.078]}>
           <boxGeometry args={[0.012, 2.84, 0.02]} />
           <meshStandardMaterial
             ref={acousticSlotMatRef}
-            color="#E9EDF5"
-            emissive="#26C6DA"
-            emissiveIntensity={1.35}
+            color="#F5F3EE"
+            emissive="#E8EDF7"
+            emissiveIntensity={1.10}
             roughness={0.28}
           />
         </mesh>
       </group>
 
-      {/* 3. WEST ARCHITECTURAL GLAZING & SHEER FROST TEXTILE */}
+      {/* 3. WEST ARCHITECTURAL GLAZING & SHEER LINEN DRAPERY */}
       <group ref={westGlazingRef}>
         <mesh
           position={[-4.35, -0.01, -0.35]}
@@ -635,10 +677,10 @@ export function ListeningRoomArchitecture({
       </group>
 
       <group ref={draperyRef} position={[-3.56, 0, -1.85]}>
-        <primitive object={draperyScene} />
+        <primitive object={draperyRig.scene} />
       </group>
 
-      {/* 4. EAST ARCHITECTURAL FROST WALL & TITANIUM-GRAPHITE RELIEF */}
+      {/* 4. EAST ARCHITECTURAL LIMESTONE WALL & TITANIUM-BASALT RELIEF */}
       <group ref={eastWallRef}>
         <mesh position={[3.85, 1.625, 0.45]} receiveShadow material={materials.frostGalleryPlaster}>
           <boxGeometry args={[0.16, 3.3, 7.6]} />
@@ -661,15 +703,18 @@ export function ListeningRoomArchitecture({
         </mesh>
       </group>
 
-      {/* 5. ARCHITECTURAL FROST CEILING COFFER & LINEAR STUDIO COVE */}
+      {/* 5. CHAMFERED ACOUSTIC CEILING COFFER & RECESSED ARCHITECTURAL DOWNLIGHTS */}
       <group ref={ceilingGroupRef}>
         <mesh position={[0, 3.24, 0.4]} material={materials.graphiteMediaWall}>
           <boxGeometry args={[8.2, 0.12, 8.2]} />
         </mesh>
 
-        <mesh position={[0, 2.98, -0.45]} receiveShadow material={materials.ceilingSoffit}>
-          <boxGeometry args={[6.95, 0.09, 5.9]} />
-        </mesh>
+        <mesh
+          position={[0, 2.98, -0.45]}
+          receiveShadow
+          geometry={beveledGeoms.soffitDrop}
+          material={materials.ceilingSoffit}
+        />
         <mesh position={[0, 2.932, -3.02]} material={materials.titaniumTrim}>
           <boxGeometry args={[6.96, 0.012, 0.04]} />
         </mesh>
@@ -678,9 +723,9 @@ export function ListeningRoomArchitecture({
           <boxGeometry args={[6.85, 0.018, 0.035]} />
           <meshStandardMaterial
             ref={coveLedMatRef}
-            color="#EEF3FC"
-            emissive="#DCE7FA"
-            emissiveIntensity={1.30}
+            color="#F7F3EC"
+            emissive="#FFF0D8"
+            emissiveIntensity={1.15}
             roughness={0.28}
           />
         </mesh>
@@ -693,17 +738,28 @@ export function ListeningRoomArchitecture({
         ].map(([dx, dz], idx) => (
           <group key={idx} position={[dx, 2.933, dz]}>
             <mesh rotation={[Math.PI / 2, 0, 0]} material={materials.brushedMullion}>
-              <ringGeometry args={[0.038, 0.052, 24]} />
+              <ringGeometry args={[0.036, 0.054, 28]} />
             </mesh>
             <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.002, 0]}>
-              <circleGeometry args={[0.038, 24]} />
+              <circleGeometry args={[0.036, 28]} />
               <meshStandardMaterial
-                color="#F4F7FC"
-                emissive="#E9EDF5"
-                emissiveIntensity={1.65}
+                color="#FFF8EE"
+                emissive="#FFEAD0"
+                emissiveIntensity={1.4}
                 roughness={0.26}
               />
             </mesh>
+            {/* Zero-FBO soft additive optical halation sprite */}
+            <sprite position={[0, -0.02, 0]} scale={[0.38, 0.38, 1]}>
+              <spriteMaterial
+                map={halationTex}
+                color="#FFEAD0"
+                transparent
+                opacity={0.26}
+                depthWrite={false}
+                blending={THREE.AdditiveBlending}
+              />
+            </sprite>
           </group>
         ))}
       </group>

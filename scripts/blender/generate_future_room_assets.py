@@ -34,12 +34,26 @@ def make_mat(name, color, metallic=0.0, roughness=0.5, emission=None, emission_s
     return mat
 
 
-def set_smooth(obj):
+def set_smooth(obj, sharp_deg=36.0):
     if obj.type != 'MESH':
         return
     mesh = obj.data
     mesh.polygons.foreach_set("use_smooth", [True] * len(mesh.polygons))
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bm.edges.ensure_lookup_table()
+    thresh = math.radians(sharp_deg)
+    for edge in bm.edges:
+        if len(edge.link_faces) == 2:
+            edge.smooth = edge.calc_face_angle(0.0) <= thresh
+    bm.to_mesh(mesh)
+    bm.free()
     mesh.update()
+    if not any(m.type == 'WEIGHTED_NORMAL' for m in obj.modifiers):
+        wn = obj.modifiers.new(name="WeightedNormal", type='WEIGHTED_NORMAL')
+        wn.mode = 'FACE_AREA'
+        wn.weight = 50
+        wn.keep_sharp = True
 
 
 def continuous_upholstery_uv(obj, scale_uv=1.8):
@@ -130,6 +144,9 @@ def export_glb(filename):
         export_format='GLB',
         export_yup=True,
         export_apply=True,
+        export_texcoords=True,
+        export_normals=True,
+        export_tangents=True,
     )
     print(f"Exported {filename} ({os.path.getsize(path) // 1024} KB)")
 
@@ -307,8 +324,12 @@ def build_future_coffee_table():
     mat_beam = make_mat("Mat_Walnut_Ultramarine_Beam", (0.18, 0.26, 0.68), metallic=0.78, roughness=0.32)
 
     # Fluted sculptural drum anchor on left (z = 0..0.315m)
-    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=0.22, depth=0.315, location=(-0.38, 0.0, 0.1575))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=56, radius=0.22, depth=0.315, location=(-0.38, 0.0, 0.1575))
     drum = bpy.context.active_object
+    bpy.ops.object.modifier_add(type='BEVEL')
+    drum.modifiers["Bevel"].width = 0.008
+    drum.modifiers["Bevel"].segments = 3
+    drum.modifiers["Bevel"].limit_method = 'ANGLE'
     drum.data.materials.append(mat_drum)
     box_uv(drum)
     set_smooth(drum)
@@ -349,14 +370,24 @@ def build_future_side_table():
     mat_stem = make_mat("Mat_Gunmetal_Stem", (0.76, 0.80, 0.88), metallic=0.88, roughness=0.28)
     mat_top = make_mat("Mat_Pietra_Top", (0.82, 0.86, 0.94), metallic=0.25, roughness=0.32)
 
-    bpy.ops.mesh.primitive_cylinder_add(vertices=48, radius=0.19, depth=0.05, location=(0.0, 0.0, 0.025))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=56, radius=0.19, depth=0.05, location=(0.0, 0.0, 0.025))
     base = bpy.context.active_object
+    bpy.ops.object.modifier_add(type='BEVEL')
+    base.modifiers["Bevel"].width = 0.006
+    base.modifiers["Bevel"].segments = 3
+    base.modifiers["Bevel"].limit_method = 'ANGLE'
     base.data.materials.append(mat_base)
+    box_uv(base)
     set_smooth(base)
 
-    bpy.ops.mesh.primitive_cone_add(vertices=48, radius1=0.095, radius2=0.055, depth=0.44, location=(0.0, 0.0, 0.27))
+    bpy.ops.mesh.primitive_cone_add(vertices=56, radius1=0.095, radius2=0.055, depth=0.44, location=(0.0, 0.0, 0.27))
     stem = bpy.context.active_object
+    bpy.ops.object.modifier_add(type='BEVEL')
+    stem.modifiers["Bevel"].width = 0.004
+    stem.modifiers["Bevel"].segments = 2
+    stem.modifiers["Bevel"].limit_method = 'ANGLE'
     stem.data.materials.append(mat_stem)
+    box_uv(stem)
     set_smooth(stem)
 
     # Top disc exact Z = 0.520m!
@@ -390,7 +421,12 @@ def build_future_floor_lamp():
 
     bpy.ops.mesh.primitive_cylinder_add(vertices=56, radius=0.18, depth=0.048, location=(0.0, 0.0, 0.024))
     base = bpy.context.active_object
+    bpy.ops.object.modifier_add(type='BEVEL')
+    base.modifiers["Bevel"].width = 0.006
+    base.modifiers["Bevel"].segments = 3
+    base.modifiers["Bevel"].limit_method = 'ANGLE'
     base.data.materials.append(mat_base)
+    box_uv(base)
     set_smooth(base)
 
     # Twin slender brushed titanium architectural stems
@@ -398,6 +434,7 @@ def build_future_floor_lamp():
         bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=0.0085, depth=1.58, location=(sx, 0.0, 0.82))
         blade = bpy.context.active_object
         blade.data.materials.append(mat_stem)
+        box_uv(blade)
         set_smooth(blade)
 
     # Sculpted Warm Translucent Honed Alabaster Capsule Diffuser + Brushed Bronze Crown Disc (Flos / Audo style!)
@@ -410,7 +447,12 @@ def build_future_floor_lamp():
 
     bpy.ops.mesh.primitive_cylinder_add(vertices=56, radius=0.21, depth=0.012, location=(0.0, 0.0, 1.838))
     cap = bpy.context.active_object
+    bpy.ops.object.modifier_add(type='BEVEL')
+    cap.modifiers["Bevel"].width = 0.003
+    cap.modifiers["Bevel"].segments = 2
+    cap.modifiers["Bevel"].limit_method = 'ANGLE'
     cap.data.materials.append(mat_stem)
+    box_uv(cap)
     set_smooth(cap)
 
     export_glb("residential_floor_lamp.glb")

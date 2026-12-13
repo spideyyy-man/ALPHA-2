@@ -1,4 +1,5 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
+import { useGSAP } from '@gsap/react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -17,7 +18,9 @@ import {
 } from '../catalog/products';
 import { ComparisonSheet } from '../collections/ComparisonSheet';
 import { formatUsd } from '../design-system/tokens';
-import { QualitySettings } from '../rendering/quality';
+import { ALPHA_EASE_NAMES, ensureGsapPlugins, gsap } from '../motion/eases';
+import { Magnetic } from '../motion/Magnetic';
+import { detectReducedMotion, QualitySettings } from '../rendering/quality';
 
 const StudioProductStage = lazy(() =>
   import('../rendering/StudioProductStage').then((m) => ({
@@ -37,6 +40,14 @@ interface ProductDestinationPageProps {
   quality: QualitySettings;
 }
 
+/**
+ * ALPHA 2.0 — 5-Chapter Awwwards Architectural Monograph PDP:
+ * - Chapter 1: Sticky 60/40 Obsidian Exhibition Stage + Frameless Swiss Hairline Spec Header
+ * - Chapter 2: Full-Bleed Warm Gallery Limestone (#F1EFEA) Tonal Inversion Band ("Key Engineering Advantages")
+ * - Chapter 3: Asymmetric 4/8 Obsidian Swiss Technical Ledger + Proportional Dimensional Blueprint
+ * - Chapter 4: Harmonized Obsidian Connectivity, I/O & Verified Companion Pairings
+ * - Chapter 5: Monumental 2-Column Full-Width Prev / Next Monograph Chapter Footer
+ */
 export function ProductDestinationPage({
   product,
   selectedFinish,
@@ -48,6 +59,7 @@ export function ProductDestinationPage({
   isFallback2D,
   quality,
 }: ProductDestinationPageProps) {
+  const rootRef = useRef<HTMLElement>(null);
   const [viewMode, setViewMode] = useState<'studio-3d' | 'portraits'>(
     isFallback2D ? 'portraits' : 'studio-3d'
   );
@@ -65,6 +77,42 @@ export function ProductDestinationPage({
     CATALOG_PRODUCTS[(currentIdx - 1 + CATALOG_PRODUCTS.length) % CATALOG_PRODUCTS.length];
   const nextProduct = CATALOG_PRODUCTS[(currentIdx + 1) % CATALOG_PRODUCTS.length];
 
+  const [wMm, hMm, dMm] = product.dimensionsMm;
+  const blueprintW = Math.max(48, Math.round((wMm / 1140) * 220));
+  const blueprintH = Math.max(30, Math.round((hMm / 740) * 140));
+
+  useGSAP(
+    () => {
+      if (detectReducedMotion()) return;
+      ensureGsapPlugins();
+
+      gsap.from('.pdp-hero-stagger', {
+        y: 18,
+        opacity: 0,
+        duration: 0.48,
+        stagger: 0.04,
+        ease: ALPHA_EASE_NAMES.editorial,
+        clearProps: 'transform,opacity',
+      });
+
+      gsap.utils.toArray<HTMLElement>('.pdp-reveal-band').forEach((section) => {
+        gsap.from(section, {
+          y: 28,
+          opacity: 0,
+          duration: 0.78,
+          ease: ALPHA_EASE_NAMES.editorial,
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: section,
+            start: 'top 84%',
+            once: true,
+          },
+        });
+      });
+    },
+    { scope: rootRef, dependencies: [product.id] }
+  );
+
   const openQuickComparison = () => {
     const peerId =
       product.compatibleIds[0] ?? nextProduct?.id ?? CATALOG_PRODUCTS[0].id;
@@ -79,65 +127,64 @@ export function ProductDestinationPage({
 
   return (
     <main
+      ref={rootRef}
       data-testid={`product-destination-${product.id}`}
-      className="min-h-screen bg-[#111827] pt-24 pb-24 text-[#E9EDF5] md:pt-28"
+      className="min-h-screen bg-[#08090C] pt-22 text-[#F3F4F6] md:pt-26"
     >
-      <div className="mx-auto max-w-[1580px] px-5 sm:px-8 md:px-12 lg:px-14">
-        {/* Exhibition Breadcrumb & Spatial Cross-Link */}
+      {/* =====================================================================
+          CHAPTER 1 — FULL-BLEED STICKY 60/40 OBSIDIAN MONOGRAPH HERO
+          ===================================================================== */}
+      <section className="mx-auto max-w-[1620px] px-5 pb-20 sm:px-8 md:px-12 lg:px-14 lg:pb-28">
+        {/* Frameless Hairline Breadcrumb */}
         <nav
           aria-label="Product breadcrumb"
-          className="flex flex-wrap items-center justify-between gap-4 border-b border-[#30394B] pb-4 text-[14px] text-[#AEB8CA]"
+          className="flex flex-wrap items-center justify-between gap-4 border-b border-[#F3F4F6]/11 pb-4 font-mono-tech text-[11px] uppercase tracking-[0.16em] text-[#F3F4F6]/48"
         >
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
               data-testid="back-to-collections-btn"
               onClick={() => onNavigateCollections()}
-              className="inline-flex items-center gap-2 rounded-full border border-[#30394B] bg-[#192234] px-3.5 py-1.5 text-[13px] font-medium text-[#E9EDF5] transition-colors hover:border-[#26C6DA] hover:text-[#26C6DA]"
+              className="inline-flex items-center gap-2 text-[#F3F4F6]/82 transition-colors hover:text-[#FFFFFF]"
             >
-              <ArrowLeft className="h-3.5 w-3.5 stroke-[1.8]" />
+              <ArrowLeft className="h-3.5 w-3.5" />
               <span>Circular Spatial Gallery</span>
             </button>
-            <span aria-hidden="true" className="text-[#30394B]">
-              /
-            </span>
-            <span className="text-[#AEB8CA]">{product.categoryLabel}</span>
-            <span aria-hidden="true" className="text-[#30394B]">
-              /
-            </span>
-            <span className="font-medium text-[#E9EDF5]">{product.name}</span>
+            <span aria-hidden="true" className="opacity-35">/</span>
+            <span className="hidden sm:inline">{product.categoryLabel}</span>
+            <span aria-hidden="true" className="hidden opacity-35 sm:inline">/</span>
+            <span className="text-[#F3F4F6]">{product.sku}</span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4">
-            <span className="font-mono-tech text-[12px] text-[#AEB8CA]">
-              Instrument 0{currentIdx + 1} / 0{CATALOG_PRODUCTS.length}
+          <div className="flex flex-wrap items-center gap-5">
+            <span>
+              Object 0{currentIdx + 1} / 0{CATALOG_PRODUCTS.length}
             </span>
             {product.inListeningRoom && typeof product.listeningRoomStopIndex === 'number' && (
               <button
                 type="button"
                 onClick={() => onNavigateHomeStop(product.listeningRoomStopIndex)}
-                className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-[#26C6DA] transition-colors hover:text-[#E9EDF5]"
+                className="inline-flex items-center gap-1.5 text-[#F3F4F6]/80 transition-colors hover:text-[#FFFFFF]"
               >
-                <span>Inspect inside Architectural Listening Space</span>
-                <ArrowUpRight className="h-4 w-4" />
+                <span>View in Listening Space</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
               </button>
             )}
           </div>
         </nav>
 
-        {/* Primary 60 / 40 Exhibition Split */}
-        <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start lg:gap-12">
-          {/* Left 58.5% (7 cols) — Sticky 3D Exhibition Stage */}
+        <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start lg:gap-14">
+          {/* Left 7 Cols — Sticky 3D Studio Stage (Zero Heavy Card Frame) */}
           <div className="lg:sticky lg:top-24 lg:col-span-7">
-            <div className="relative aspect-[5/4] w-full overflow-hidden rounded-2xl border border-[#30394B] bg-[#151E2E] shadow-[0_24px_64px_rgba(6,10,18,0.55)]">
-              <div className="pointer-events-none absolute top-4 left-4 z-10 flex items-center gap-2 rounded-full border border-[#E9EDF5]/12 bg-[#111827]/78 px-3 py-1 font-mono-tech text-[11px] text-[#AEB8CA] backdrop-blur-md">
+            <div className="relative aspect-[5/4] w-full overflow-hidden border border-[#F3F4F6]/11 bg-[#0B0D12]">
+              <div className="pointer-events-none absolute top-4 left-4 z-10 flex items-center gap-2.5 border border-[#F3F4F6]/14 bg-[#08090C]/84 px-3 py-1.5 font-mono-tech text-[10.5px] uppercase tracking-[0.14em] text-[#F3F4F6]/68 backdrop-blur-md">
                 <span
-                  className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: activeSwatch.accentSlitHex }}
+                  className="h-1.5 w-1.5 rounded-full"
+                  style={{ backgroundColor: activeSwatch.chassisHex }}
                 />
                 <span>{product.sku}</span>
-                <span className="text-[#30394B]">·</span>
-                <span className="text-[#E9EDF5]">{activeSwatch.name}</span>
+                <span className="opacity-35">·</span>
+                <span className="text-[#F3F4F6]">{activeSwatch.name}</span>
               </div>
 
               {viewMode === 'studio-3d' && !isFallback2D ? (
@@ -146,7 +193,7 @@ export function ProductDestinationPage({
                     <img
                       src={product.studioPortraits.primary}
                       alt={product.name}
-                      className="h-full w-full object-cover"
+                      className="h-full w-full object-contain p-6"
                     />
                   }
                 >
@@ -165,25 +212,25 @@ export function ProductDestinationPage({
                       : product.studioPortraits.alternate
                   }
                   alt={`${product.name} in ${activeSwatch.name}`}
-                  className="h-full w-full object-cover transition-opacity duration-500"
+                  className="h-full w-full object-contain p-6 transition-opacity duration-500"
                 />
               )}
             </div>
 
-            {/* Stage Mode Switcher */}
+            {/* Precision Hairline Stage Mode Strip */}
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center divide-x divide-[#F3F4F6]/11 border border-[#F3F4F6]/14 bg-[#0E1015] rounded-[2px]">
                 {!isFallback2D && (
                   <button
                     type="button"
                     onClick={() => setViewMode('studio-3d')}
-                    className={`rounded-lg border px-4 py-2 text-[13px] font-medium transition-colors ${
+                    className={`px-3.5 py-2 font-mono-tech text-[10.5px] uppercase tracking-[0.14em] transition-colors ${
                       viewMode === 'studio-3d'
-                        ? 'border-[#4263FF] bg-[#4263FF]/18 text-[#E9EDF5]'
-                        : 'border-[#30394B] bg-[#192234] text-[#AEB8CA] hover:border-[#AEB8CA]/40 hover:text-[#E9EDF5]'
+                        ? 'bg-[#F3F4F6] text-[#08090C] font-medium'
+                        : 'text-[#F3F4F6]/58 hover:text-[#F3F4F6]'
                     }`}
                   >
-                    Interactive 3D Stage
+                    3D Stage
                   </button>
                 )}
                 <button
@@ -192,13 +239,13 @@ export function ProductDestinationPage({
                     setViewMode('portraits');
                     setPortraitAngle('primary');
                   }}
-                  className={`rounded-lg border px-4 py-2 text-[13px] font-medium transition-colors ${
+                  className={`px-3.5 py-2 font-mono-tech text-[10.5px] uppercase tracking-[0.14em] transition-colors ${
                     viewMode === 'portraits' && portraitAngle === 'primary'
-                      ? 'border-[#4263FF] bg-[#4263FF]/18 text-[#E9EDF5]'
-                      : 'border-[#30394B] bg-[#192234] text-[#AEB8CA] hover:border-[#AEB8CA]/40 hover:text-[#E9EDF5]'
+                      ? 'bg-[#F3F4F6] text-[#08090C] font-medium'
+                      : 'text-[#F3F4F6]/58 hover:text-[#F3F4F6]'
                   }`}
                 >
-                  Studio Render 01
+                  Study 01
                 </button>
                 <button
                   type="button"
@@ -206,103 +253,103 @@ export function ProductDestinationPage({
                     setViewMode('portraits');
                     setPortraitAngle('alternate');
                   }}
-                  className={`rounded-lg border px-4 py-2 text-[13px] font-medium transition-colors ${
+                  className={`px-3.5 py-2 font-mono-tech text-[10.5px] uppercase tracking-[0.14em] transition-colors ${
                     viewMode === 'portraits' && portraitAngle === 'alternate'
-                      ? 'border-[#4263FF] bg-[#4263FF]/18 text-[#E9EDF5]'
-                      : 'border-[#30394B] bg-[#192234] text-[#AEB8CA] hover:border-[#AEB8CA]/40 hover:text-[#E9EDF5]'
+                      ? 'bg-[#F3F4F6] text-[#08090C] font-medium'
+                      : 'text-[#F3F4F6]/58 hover:text-[#F3F4F6]'
                   }`}
                 >
-                  Studio Render 02
+                  Study 02
                 </button>
               </div>
 
-              <span className="font-mono-tech text-[12px] text-[#AEB8CA]">
+              <span className="font-mono-tech text-[11px] tracking-[0.1em] text-[#F3F4F6]/44">
                 {product.dimensions} · {product.weight}
               </span>
             </div>
           </div>
 
-          {/* Right 41.5% (5 cols) — Structured Exhibition Sheet */}
+          {/* Right 5 Cols — Frameless Swiss Monograph Sheet */}
           <div className="flex flex-col lg:col-span-5">
-            {/* 1. Contextual Category Label */}
-            <div className="inline-flex items-center gap-2.5">
-              <span className="h-2 w-2 rounded-full bg-[#4263FF]" aria-hidden="true" />
-              <span className="text-[14px] font-medium text-[#26C6DA]">
-                {product.categoryLabel}
-              </span>
-            </div>
+            <p className="pdp-hero-stagger alpha-index-label text-[#F3F4F6]/48">
+              {product.categoryLabel}
+            </p>
 
-            {/* 2. Large, Unmistakable General Sans Product Name */}
             <h1
               data-testid="destination-product-headline"
-              className="alpha-product-title mt-2.5 text-[42px] text-[#E9EDF5] sm:text-[48px] xl:text-[54px]"
+              className="pdp-hero-stagger alpha-product-title mt-3 text-[#F3F4F6]"
             >
               {product.name}
             </h1>
 
-            {/* 3. Prominent One-Sentence Positioning Statement */}
-            <p className="alpha-positioning-line mt-3.5 text-[19px] text-[#DCE3F0] sm:text-[21px]">
+            <p className="pdp-hero-stagger alpha-positioning-line mt-4 text-[#F3F4F6]/82">
               {product.positioningStatement}
             </p>
 
-            {/* 4. Readable Supporting Description */}
-            <p className="mt-4 max-w-[58ch] text-[16px] leading-[1.68] text-[#AEB8CA]">
+            <p className="pdp-hero-stagger mt-4 max-w-[54ch] text-[15.5px] leading-[1.68] text-[#F3F4F6]/58">
               {product.description}
             </p>
 
-            {/* 5. Price, Primary Electric Blue Action & Side-by-Side Compare */}
-            <div className="mt-7 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#30394B] bg-[#192234] p-5">
-              <div>
-                <p className="font-mono-tech text-[11.5px] text-[#AEB8CA]">
-                  Direct Studio Allocation
-                </p>
-                <p
-                  data-testid="destination-product-price"
-                  className="mt-0.5 text-[34px] font-semibold tracking-[-0.025em] tabular-nums text-[#E9EDF5]"
-                >
-                  {formatUsd(product.price)}
-                </p>
-              </div>
+            {/* Hairline Price + Inverted Alabaster Monolith Action */}
+            <div className="pdp-hero-stagger mt-8 border-y border-[#F3F4F6]/12 py-6">
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <p className="alpha-index-label text-[#F3F4F6]/44">
+                    Direct Studio Allocation
+                  </p>
+                  <p
+                    data-testid="destination-product-price"
+                    className="mt-1 font-sans-brand text-[36px] leading-none font-semibold tracking-[-0.03em] tabular-nums text-[#F3F4F6]"
+                  >
+                    {formatUsd(product.price)}
+                  </p>
+                </div>
 
-              <div className="flex flex-wrap items-center gap-2.5">
-                <button
-                  type="button"
-                  data-testid="destination-reserve-btn"
-                  onClick={() => onAddToBag(product.id, selectedFinish)}
-                  className="rounded-xl bg-[#4263FF] px-7 py-3.5 text-[15px] font-semibold text-white shadow-[0_10px_28px_rgba(66,99,255,0.34)] transition-all hover:bg-[#5472FF]"
-                >
-                  Reserve {product.shortTitle}
-                </button>
-                <button
-                  type="button"
-                  onClick={openQuickComparison}
-                  title="Compare side-by-side"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#30394B] bg-[#111827] px-4 py-3.5 text-[13.5px] font-medium text-[#DCE3F0] transition-colors hover:border-[#26C6DA] hover:text-[#26C6DA]"
-                >
-                  <GitCompareArrows className="h-4 w-4" />
-                  <span>Compare</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <Magnetic strength={7}>
+                    <button
+                      type="button"
+                      data-testid="destination-reserve-btn"
+                      onClick={() => onAddToBag(product.id, selectedFinish)}
+                      className="alpha-btn-monolith group px-7 py-3.5 text-[14px]"
+                    >
+                      <span className="alpha-btn-roll">
+                        <span>Reserve {product.shortTitle}</span>
+                        <span aria-hidden="true">Reserve {product.shortTitle}</span>
+                      </span>
+                    </button>
+                  </Magnetic>
+                  <button
+                    type="button"
+                    onClick={openQuickComparison}
+                    title="Compare side-by-side"
+                    className="alpha-btn-hairline px-4 py-3.5 text-[13px]"
+                  >
+                    <GitCompareArrows className="h-4 w-4" />
+                    <span>Compare</span>
+                  </button>
+                </div>
               </div>
             </div>
 
-            {/* 6. Verified Available Finishes + Engineered Material Note */}
-            <div className="mt-6 rounded-2xl border border-[#30394B] bg-[#161F30] p-5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[13.5px] font-medium text-[#AEB8CA]">
+            {/* Engineered Finishes */}
+            <div className="pdp-hero-stagger border-b border-[#F3F4F6]/12 py-6">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="alpha-index-label text-[#F3F4F6]/44">
                   Engineered Finish
                 </span>
                 <span
                   data-testid="destination-finish-label"
-                  className="text-[14.5px] font-semibold text-[#E9EDF5]"
+                  className="text-[14.5px] font-medium text-[#F3F4F6]"
                 >
                   {activeSwatch.name}
                 </span>
               </div>
-              <p className="mt-1 font-mono-tech text-[12px] text-[#26C6DA]">
+              <p className="mt-1.5 font-mono-tech text-[11.5px] text-[#F3F4F6]/48">
                 {activeSwatch.materialNote}
               </p>
 
-              <div className="mt-4 flex flex-wrap items-center gap-3">
+              <div className="mt-4 flex flex-wrap items-center gap-2">
                 {product.availableFinishes.map((fid) => {
                   const sw = FINISH_SWATCHES[fid];
                   const isSelected = fid === selectedFinish;
@@ -317,14 +364,14 @@ export function ProductDestinationPage({
                         if (!isFallback2D) setViewMode('studio-3d');
                         onSelectFinish(product.id, fid);
                       }}
-                      className={`inline-flex items-center gap-2.5 rounded-xl border px-3.5 py-2 text-[13.5px] font-medium transition-all ${
+                      className={`inline-flex items-center gap-2 rounded-[2px] border px-3.5 py-2 text-[13px] font-medium transition-all ${
                         isSelected
-                          ? 'border-[#26C6DA] bg-[#26C6DA]/12 text-[#E9EDF5]'
-                          : 'border-[#30394B] bg-[#111827] text-[#AEB8CA] hover:border-[#AEB8CA]/45 hover:text-[#E9EDF5]'
+                          ? 'border-[#F3F4F6] bg-[#F3F4F6]/10 text-[#F3F4F6]'
+                          : 'border-[#F3F4F6]/14 bg-transparent text-[#F3F4F6]/58 hover:border-[#F3F4F6]/45 hover:text-[#F3F4F6]'
                       }`}
                     >
                       <span
-                        className="h-4 w-4 rounded-full border border-white/25"
+                        className="h-3.5 w-3.5 rounded-full border border-white/25"
                         style={{ backgroundColor: sw.chassisHex }}
                       />
                       <span>{sw.name}</span>
@@ -334,79 +381,132 @@ export function ProductDestinationPage({
               </div>
             </div>
 
-            {/* 7. Key Product Benefits — 3 Clear Visual Modules */}
-            <div className="mt-6">
-              <h2 className="text-[15px] font-semibold text-[#E9EDF5]">
-                Key Engineering Advantages
-              </h2>
-              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
-                {product.keyBenefits.map((benefit) => (
-                  <div
-                    key={benefit.title}
-                    className="rounded-xl border border-[#30394B] bg-[#182133] p-4"
-                  >
-                    <p className="font-mono-tech text-[13px] font-medium text-[#26C6DA]">
-                      {benefit.metric}
-                    </p>
-                    <h3 className="mt-1.5 text-[15px] font-semibold leading-snug text-[#E9EDF5]">
-                      {benefit.title}
-                    </h3>
-                    <p className="mt-1.5 text-[13.5px] leading-[1.52] text-[#AEB8CA]">
-                      {benefit.detail}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* 8. Verified Feature Highlights */}
-            <ul className="mt-6 space-y-2.5 border-t border-[#30394B] pt-5 text-[15px] text-[#DCE3F0]">
+            {/* Verified Hardware Architecture Highlights */}
+            <ul className="pdp-hero-stagger mt-6 space-y-3 text-[14.5px] text-[#F3F4F6]/76">
               {product.features.map((feat) => (
                 <li key={feat} className="flex items-start gap-3">
-                  <Check className="mt-1 h-4 w-4 shrink-0 text-[#26C6DA] stroke-[2]" />
+                  <Check className="mt-1 h-3.5 w-3.5 shrink-0 text-[#F3F4F6]/50" />
                   <span>{feat}</span>
                 </li>
               ))}
             </ul>
           </div>
         </div>
+      </section>
 
-        {/* 9. Structured Technical Specification Groups */}
-        <section
-          aria-label="Verified technical specifications"
-          className="mt-20 border-t border-[#30394B] pt-14"
-        >
-          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+      {/* =====================================================================
+          CHAPTER 2 — FULL-BLEED WARM GALLERY LIMESTONE (#F1EFEA) TONAL INVERSION
+          ===================================================================== */}
+      <section
+        aria-label="Key Engineering Advantages"
+        className="pdp-reveal-band w-full border-y border-[#121316]/12 bg-[#F1EFEA] py-20 text-[#121316] md:py-28"
+      >
+        <div className="mx-auto max-w-[1620px] px-5 sm:px-8 md:px-12 lg:px-14">
+          <div className="flex flex-col justify-between gap-6 border-b border-[#121316]/14 pb-10 md:flex-row md:items-end">
             <div>
-              <div className="inline-flex items-center gap-2 font-mono-tech text-[12px] text-[#26C6DA]">
-                <Layers className="h-3.5 w-3.5" />
-                <span>Verified Technical Sheet · {product.sku}</span>
-              </div>
-              <h2 className="mt-2 text-[30px] font-semibold tracking-[-0.025em] text-[#E9EDF5] md:text-[36px]">
-                Acoustic, physical &amp; interface specifications
+              <p className="alpha-index-label text-[#121316]/52">
+                02 / Architectural Thesis · {product.sku}
+              </p>
+              <h2 className="font-editorial mt-3 text-[38px] leading-[0.96] tracking-[-0.025em] text-[#121316] md:text-[58px]">
+                Key Engineering Advantages
               </h2>
             </div>
-            <p className="max-w-md text-[14.5px] text-[#AEB8CA]">
-              Measured factory parameters for {product.name}. Every figure reflects verified ALPHA hardware architecture.
+            <p className="max-w-[44ch] text-[15.5px] leading-[1.64] text-[#121316]/64">
+              {product.editorialHeadline}
             </p>
           </div>
 
-          <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
-            {product.specGroups.map((group) => (
+          <div className="grid grid-cols-1 divide-y divide-[#121316]/14 md:grid-cols-3 md:divide-x md:divide-y-0">
+            {product.keyBenefits.map((benefit, idx) => (
               <div
-                key={group.groupTitle}
-                className="rounded-2xl border border-[#30394B] bg-[#182133] p-6"
+                key={benefit.title}
+                className={`py-8 md:py-10 ${
+                  idx === 0 ? 'md:pr-10' : idx === 2 ? 'md:pl-10' : 'md:px-10'
+                }`}
               >
-                <h3 className="border-b border-[#30394B] pb-3.5 text-[16px] font-semibold text-[#E9EDF5]">
+                <div className="flex items-baseline justify-between">
+                  <span className="font-mono-tech text-[11px] uppercase tracking-[0.18em] text-[#121316]/46">
+                    Advantage 0{idx + 1}
+                  </span>
+                </div>
+                <p className="font-editorial mt-6 text-[40px] leading-none tracking-[-0.025em] text-[#121316] md:text-[50px]">
+                  {benefit.metric}
+                </p>
+                <h3 className="mt-5 text-[18px] font-semibold tracking-[-0.015em] text-[#121316]">
+                  {benefit.title}
+                </h3>
+                <p className="mt-2.5 text-[15px] leading-[1.66] text-[#121316]/66">
+                  {benefit.detail}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* =====================================================================
+          CHAPTER 3 — ASYMMETRIC 4/8 SWISS TECHNICAL SPECIFICATION LEDGER
+          ===================================================================== */}
+      <section
+        aria-label="Verified technical specifications"
+        className="pdp-reveal-band mx-auto max-w-[1620px] px-5 py-20 sm:px-8 md:px-12 md:py-28 lg:px-14"
+      >
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
+          {/* Left 4 Cols — Sticky Ledger Header + Proportional Dimensional Blueprint */}
+          <div className="lg:sticky lg:top-28 lg:col-span-4 lg:self-start">
+            <div className="inline-flex items-center gap-2 font-mono-tech text-[11px] uppercase tracking-[0.18em] text-[#F3F4F6]/48">
+              <Layers className="h-3.5 w-3.5" />
+              <span>03 / Verified Technical Sheet</span>
+            </div>
+            <h2 className="font-editorial mt-3 text-[36px] leading-[0.98] tracking-[-0.02em] text-[#F3F4F6] md:text-[48px]">
+              Acoustic, physical &amp; <span className="italic">interface ledger.</span>
+            </h2>
+            <p className="mt-4 max-w-[36ch] text-[15px] leading-[1.64] text-[#F3F4F6]/56">
+              Measured factory parameters for {product.name}. Every figure reflects verified ALPHA hardware architecture.
+            </p>
+
+            {/* Proportional CAD Footprint Schematic */}
+            <div className="mt-8 border-t border-[#F3F4F6]/12 pt-6">
+              <p className="alpha-index-label text-[#F3F4F6]/44">
+                Proportional Envelope (mm)
+              </p>
+              <div className="mt-4 flex h-[156px] items-end border-b border-dashed border-[#F3F4F6]/18 pb-2">
+                <div
+                  aria-hidden="true"
+                  style={{ width: `${blueprintW}px`, height: `${blueprintH}px` }}
+                  className="relative border border-[#F3F4F6]/55 bg-[#F3F4F6]/5"
+                >
+                  <span className="font-mono-tech absolute -top-5 left-0 text-[10px] text-[#F3F4F6]/50">
+                    W {wMm}
+                  </span>
+                  <span className="font-mono-tech absolute top-1/2 -right-12 -translate-y-1/2 text-[10px] text-[#F3F4F6]/50">
+                    H {hMm}
+                  </span>
+                </div>
+              </div>
+              <p className="mt-3 font-mono-tech text-[11.5px] text-[#F3F4F6]/62">
+                {product.dimensions} · Depth {dMm} mm · {product.weight}
+              </p>
+            </div>
+          </div>
+
+          {/* Right 8 Cols — Pure Swiss Hairline Spec Groups */}
+          <div className="divide-y divide-[#F3F4F6]/12 border-t border-[#F3F4F6]/12 lg:col-span-8">
+            {product.specGroups.map((group) => (
+              <div key={group.groupTitle} className="py-8 first:pt-6">
+                <h3 className="alpha-index-label text-[#F3F4F6]/48">
                   {group.groupTitle}
                 </h3>
-                <dl className="mt-4 space-y-4">
+                <dl className="mt-4 divide-y divide-[#F3F4F6]/8">
                   {group.items.map((row) => (
-                    <div key={row.label}>
-                      <dt className="text-[12.5px] font-medium text-[#AEB8CA]">
+                    <div
+                      key={row.label}
+                      className="grid grid-cols-1 gap-1 py-3.5 sm:grid-cols-12 sm:items-baseline sm:gap-6"
+                    >
+                      <dt className="text-[14.5px] text-[#F3F4F6]/56 sm:col-span-5">
                         {row.label}
                       </dt>
-                      <dd className="mt-1 font-mono-tech text-[14px] leading-[1.5] text-[#E9EDF5]">
+                      <dd className="font-mono-tech text-[13.5px] leading-[1.55] text-[#F3F4F6] sm:col-span-7">
                         {row.value}
                       </dd>
                     </div>
@@ -415,35 +515,40 @@ export function ProductDestinationPage({
               </div>
             ))}
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* 10. Verified Connectivity & System Compatibility */}
-        <section
-          aria-label="Compatible ALPHA instruments"
-          className="mt-16 border-t border-[#30394B] pt-14"
-        >
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-            <div className="rounded-2xl border border-[#30394B] bg-[#E9EDF5] p-7 text-[#111827] lg:col-span-5">
-              <div className="inline-flex items-center gap-2 font-mono-tech text-[12px] font-medium text-[#4263FF]">
-                <Radio className="h-4 w-4" />
-                <span>Connectivity &amp; Signal I/O</span>
+      {/* =====================================================================
+          CHAPTER 4 — HARMONIZED OBSIDIAN CONNECTIVITY & COMPANION PAIRINGS
+          ===================================================================== */}
+      <section
+        aria-label="Compatible ALPHA instruments"
+        className="pdp-reveal-band border-t border-[#F3F4F6]/11 bg-[#0E1015] py-20 md:py-24"
+      >
+        <div className="mx-auto max-w-[1620px] px-5 sm:px-8 md:px-12 lg:px-14">
+          <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
+            <div className="lg:col-span-5">
+              <div className="inline-flex items-center gap-2 font-mono-tech text-[11px] uppercase tracking-[0.18em] text-[#F3F4F6]/48">
+                <Radio className="h-3.5 w-3.5" />
+                <span>04 / Signal &amp; Power I/O</span>
               </div>
-              <h2 className="mt-2.5 text-[26px] font-semibold tracking-[-0.02em] text-[#111827]">
-                Verified Input &amp; Link Architecture
+              <h2 className="font-editorial mt-3 text-[34px] leading-[1.02] tracking-[-0.02em] text-[#F3F4F6] md:text-[42px]">
+                Verified Input &amp; <span className="italic">Link Architecture.</span>
               </h2>
-              <p className="mt-3 font-mono-tech text-[14px] leading-[1.6] text-[#30394B]">
+              <p className="mt-4 font-mono-tech text-[13.5px] leading-[1.68] text-[#F3F4F6]/72">
                 {product.connectivity}
               </p>
-              <div className="mt-5 grid grid-cols-2 gap-3 border-t border-[#111827]/12 pt-4">
+
+              <div className="mt-6 grid grid-cols-2 gap-6 border-t border-[#F3F4F6]/11 pt-5">
                 <div>
-                  <span className="text-[12px] font-medium text-[#30394B]">Power Source</span>
-                  <p className="mt-0.5 font-mono-tech text-[13px] font-medium text-[#111827]">
+                  <span className="alpha-index-label text-[#F3F4F6]/42">Power Source</span>
+                  <p className="mt-1.5 font-mono-tech text-[13px] text-[#F3F4F6]">
                     {product.powerSource}
                   </p>
                 </div>
                 <div>
-                  <span className="text-[12px] font-medium text-[#30394B]">Enclosure Rating</span>
-                  <p className="mt-0.5 font-mono-tech text-[13px] font-medium text-[#111827]">
+                  <span className="alpha-index-label text-[#F3F4F6]/42">Enclosure Rating</span>
+                  <p className="mt-1.5 font-mono-tech text-[13px] text-[#F3F4F6]">
                     {product.environmentalRating}
                   </p>
                 </div>
@@ -451,119 +556,119 @@ export function ProductDestinationPage({
             </div>
 
             <div className="lg:col-span-7">
-              <h3 className="text-[22px] font-semibold tracking-[-0.02em] text-[#E9EDF5]">
+              <p className="alpha-index-label text-[#F3F4F6]/48">
                 Verified System Pairings
-              </h3>
-              <p className="mt-1 text-[15px] text-[#AEB8CA]">
+              </p>
+              <p className="mt-2 text-[15px] text-[#F3F4F6]/58">
                 ALPHA instruments verified to integrate directly with {product.shortTitle}.
               </p>
 
               {compatibleProducts.length > 0 ? (
-                <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="mt-6 grid grid-cols-1 gap-px border border-[#F3F4F6]/11 bg-[#F3F4F6]/11 sm:grid-cols-2">
                   {compatibleProducts.map((comp) => (
-                    <div
+                    <button
                       key={comp.id}
-                      className="group flex items-center gap-4 rounded-2xl border border-[#30394B] bg-[#182133] p-4 transition-colors hover:border-[#4263FF]"
+                      type="button"
+                      onClick={() => onNavigateProduct(comp.id)}
+                      className="group flex items-center gap-5 bg-[#08090C] p-5 text-left transition-colors hover:bg-[#151821]"
                     >
-                      <div className="h-24 w-28 shrink-0 overflow-hidden rounded-xl bg-[#111827]">
+                      <div className="h-24 w-28 shrink-0 overflow-hidden border border-[#F3F4F6]/8 bg-[#0E1015]">
                         <img
                           src={comp.studioPortraits.primary}
                           alt={comp.name}
                           loading="lazy"
-                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                          className="h-full w-full object-contain p-2 transition-transform duration-500 group-hover:scale-105"
                         />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="text-[12px] font-medium text-[#26C6DA]">
+                        <p className="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[#F3F4F6]/44">
                           {comp.categoryLabel}
                         </p>
-                        <h4 className="mt-0.5 truncate text-[17px] font-semibold text-[#E9EDF5]">
+                        <h4 className="mt-1 truncate text-[17px] font-semibold text-[#F3F4F6]">
                           {comp.name}
                         </h4>
-                        <p className="mt-0.5 font-mono-tech text-[13.5px] text-[#AEB8CA]">
+                        <p className="mt-0.5 font-mono-tech text-[13px] text-[#F3F4F6]/62">
                           {formatUsd(comp.price)}
                         </p>
-                        <button
-                          type="button"
-                          onClick={() => onNavigateProduct(comp.id)}
-                          className="mt-2 inline-flex items-center gap-1 text-[13px] font-medium text-[#E9EDF5] transition-colors group-hover:text-[#26C6DA]"
-                        >
-                          <span>Inspect {comp.shortTitle}</span>
-                          <ArrowUpRight className="h-3.5 w-3.5" />
-                        </button>
+                        <span className="mt-2.5 inline-flex items-center gap-1 font-mono-tech text-[10.5px] uppercase tracking-[0.14em] text-[#F3F4F6]/60 transition-colors group-hover:text-[#F3F4F6]">
+                          <span>Inspect</span>
+                          <ArrowUpRight className="h-3 w-3" />
+                        </span>
                       </div>
-                    </div>
+                    </button>
                   ))}
                 </div>
               ) : (
-                <div className="mt-5 rounded-2xl border border-[#30394B] bg-[#182133] p-6 text-[14.5px] text-[#AEB8CA]">
+                <div className="mt-6 border border-[#F3F4F6]/11 bg-[#08090C] p-6 text-[14.5px] text-[#F3F4F6]/58">
                   Standalone calibrated architecture — operates without external companion modules.
                 </div>
               )}
             </div>
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* 11. Continuous Collection Navigation Footer (Prev / Next Instrument) */}
-        <nav
-          aria-label="Adjacent ALPHA instruments"
-          className="mt-16 grid grid-cols-1 gap-4 border-t border-[#30394B] pt-12 sm:grid-cols-2"
+      {/* =====================================================================
+          CHAPTER 5 — MONUMENTAL 2-COLUMN FULL-WIDTH PREV / NEXT FOOTER
+          ===================================================================== */}
+      <nav
+        aria-label="Adjacent ALPHA instruments"
+        className="grid grid-cols-1 divide-y divide-[#F3F4F6]/11 border-t border-[#F3F4F6]/11 bg-[#08090C] sm:grid-cols-2 sm:divide-x sm:divide-y-0"
+      >
+        <button
+          type="button"
+          onClick={() => onNavigateProduct(prevProduct.id)}
+          className="group flex items-center gap-6 px-6 py-12 text-left transition-colors hover:bg-[#0E1015] md:px-14 md:py-16"
         >
-          <button
-            type="button"
-            onClick={() => onNavigateProduct(prevProduct.id)}
-            className="group flex items-center gap-4 rounded-2xl border border-[#30394B] bg-[#161F31] p-4 text-left transition-colors hover:border-[#26C6DA]"
-          >
-            <div className="h-20 w-24 shrink-0 overflow-hidden rounded-xl bg-[#111827]">
-              <img
-                src={prevProduct.studioPortraits.primary}
-                alt={prevProduct.name}
-                loading="lazy"
-                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-              />
-            </div>
-            <div className="min-w-0 flex-1">
-              <span className="inline-flex items-center gap-1.5 font-mono-tech text-[11.5px] text-[#AEB8CA] group-hover:text-[#26C6DA]">
-                <ArrowLeft className="h-3.5 w-3.5" />
-                <span>Previous Instrument</span>
-              </span>
-              <p className="mt-1 truncate text-[18px] font-semibold text-[#E9EDF5]">
-                {prevProduct.name}
-              </p>
-              <p className="font-mono-tech text-[13px] text-[#AEB8CA]">
-                {formatUsd(prevProduct.price)}
-              </p>
-            </div>
-          </button>
+          <div className="h-24 w-28 shrink-0 overflow-hidden border border-[#F3F4F6]/10 bg-[#0E1015]">
+            <img
+              src={prevProduct.studioPortraits.primary}
+              alt={prevProduct.name}
+              loading="lazy"
+              className="h-full w-full object-contain p-2 transition-transform duration-500 group-hover:scale-106"
+            />
+          </div>
+          <div className="min-w-0 flex-1">
+            <span className="inline-flex items-center gap-2 font-mono-tech text-[10.5px] uppercase tracking-[0.18em] text-[#F3F4F6]/46 transition-colors group-hover:text-[#F3F4F6]">
+              <ArrowLeft className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-x-1" />
+              <span>Previous Object</span>
+            </span>
+            <p className="font-editorial mt-2 truncate text-[30px] leading-none text-[#F3F4F6] md:text-[38px]">
+              {prevProduct.name}
+            </p>
+            <p className="mt-2 font-mono-tech text-[12px] text-[#F3F4F6]/48">
+              {formatUsd(prevProduct.price)}
+            </p>
+          </div>
+        </button>
 
-          <button
-            type="button"
-            onClick={() => onNavigateProduct(nextProduct.id)}
-            className="group flex items-center justify-between gap-4 rounded-2xl border border-[#30394B] bg-[#161F31] p-4 text-right transition-colors hover:border-[#26C6DA]"
-          >
-            <div className="min-w-0 flex-1">
-              <span className="inline-flex items-center justify-end gap-1.5 font-mono-tech text-[11.5px] text-[#AEB8CA] group-hover:text-[#26C6DA]">
-                <span>Next Instrument</span>
-                <ArrowRight className="h-3.5 w-3.5" />
-              </span>
-              <p className="mt-1 truncate text-[18px] font-semibold text-[#E9EDF5]">
-                {nextProduct.name}
-              </p>
-              <p className="font-mono-tech text-[13px] text-[#AEB8CA]">
-                {formatUsd(nextProduct.price)}
-              </p>
-            </div>
-            <div className="h-20 w-24 shrink-0 overflow-hidden rounded-xl bg-[#111827]">
-              <img
-                src={nextProduct.studioPortraits.primary}
-                alt={nextProduct.name}
-                loading="lazy"
-                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-              />
-            </div>
-          </button>
-        </nav>
-      </div>
+        <button
+          type="button"
+          onClick={() => onNavigateProduct(nextProduct.id)}
+          className="group flex items-center justify-between gap-6 px-6 py-12 text-right transition-colors hover:bg-[#0E1015] md:px-14 md:py-16"
+        >
+          <div className="min-w-0 flex-1">
+            <span className="inline-flex items-center justify-end gap-2 font-mono-tech text-[10.5px] uppercase tracking-[0.18em] text-[#F3F4F6]/46 transition-colors group-hover:text-[#F3F4F6]">
+              <span>Next Object</span>
+              <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1" />
+            </span>
+            <p className="font-editorial mt-2 truncate text-[30px] leading-none text-[#F3F4F6] md:text-[38px]">
+              {nextProduct.name}
+            </p>
+            <p className="mt-2 font-mono-tech text-[12px] text-[#F3F4F6]/48">
+              {formatUsd(nextProduct.price)}
+            </p>
+          </div>
+          <div className="h-24 w-28 shrink-0 overflow-hidden border border-[#F3F4F6]/10 bg-[#0E1015]">
+            <img
+              src={nextProduct.studioPortraits.primary}
+              alt={nextProduct.name}
+              loading="lazy"
+              className="h-full w-full object-contain p-2 transition-transform duration-500 group-hover:scale-106"
+            />
+          </div>
+        </button>
+      </nav>
 
       <ComparisonSheet
         products={compareProducts}

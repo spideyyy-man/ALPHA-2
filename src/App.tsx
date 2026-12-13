@@ -5,7 +5,6 @@ import {
   FinishId,
   PRODUCT_MAP,
 } from './catalog/products';
-import { CollectionsPage } from './collections/CollectionsPage';
 import { useCommerce } from './commerce/useCommerce';
 import {
   scrollToStop,
@@ -13,7 +12,6 @@ import {
   startIntroAndAssembly,
   useTimelineSnapshot,
 } from './homepage/timeline/assemblyController';
-import { EditorialFallbackView } from './homepage/ui/EditorialFallbackView';
 import { FutureDestinationId, HeaderBar } from './homepage/ui/HeaderBar';
 import { HomepageClosing } from './homepage/ui/HomepageClosing';
 import {
@@ -24,15 +22,21 @@ import { OpeningSequence } from './homepage/ui/OpeningSequence';
 import { ProductFocusEditorial } from './homepage/ui/ProductFocusEditorial';
 import { ResidenceBagDrawer } from './homepage/ui/ResidenceBagDrawer';
 import { ScrollInvitationOverlay } from './homepage/ui/ScrollInvitationOverlay';
-import { ProductDestinationPage } from './product/ProductDestinationPage';
+import { initMotionEngine } from './motion/motionEngine';
+import { StudioCursor } from './motion/StudioCursor';
 import {
   detectInitialQualityTier,
   detectReducedMotion,
   detectWebGLAvailable,
   QUALITY_PRESETS,
 } from './rendering/quality';
+import {
+  RouteTransitionProvider,
+  useRouteTransition,
+} from './router/RouteTransitionProvider';
 import { useAppRouter } from './router/useAppRouter';
 
+// Route-level & 3D lazy code-splitting: keeps initial HTML entry 100% free of WebGL chunks!
 const ListeningRoomCanvas = lazy(() =>
   import('./homepage/scene/ListeningRoomCanvas').then((m) => ({
     default: m.ListeningRoomCanvas,
@@ -45,8 +49,27 @@ const StudioProductStage = lazy(() =>
   }))
 );
 
-export function App() {
+const SpatialOrbitCollections = lazy(() =>
+  import('./collections/SpatialOrbitCollections').then((m) => ({
+    default: m.SpatialOrbitCollections,
+  }))
+);
+
+const ProductDestinationPage = lazy(() =>
+  import('./product/ProductDestinationPage').then((m) => ({
+    default: m.ProductDestinationPage,
+  }))
+);
+
+const EditorialFallbackView = lazy(() =>
+  import('./homepage/ui/EditorialFallbackView').then((m) => ({
+    default: m.EditorialFallbackView,
+  }))
+);
+
+function AppShell() {
   const { route, goHome, goCollections, goProduct } = useAppRouter();
+  const { transitionNavigate } = useRouteTransition();
   const timeline = useTimelineSnapshot();
   const commerce = useCommerce();
 
@@ -59,9 +82,46 @@ export function App() {
     Object.fromEntries(CATALOG_PRODUCTS.map((p) => [p.id, p.defaultFinish]))
   );
 
+  // Boot unified Lenis + GSAP Ticker + Pointer Parallax Bus once per session
+  useEffect(() => {
+    return initMotionEngine();
+  }, []);
+
+  // Warm lazy route chunks in idle time so SPA transitions resolve instantaneously without blocking first paint
+  useEffect(() => {
+    const warm = () => {
+      import('./collections/SpatialOrbitCollections').catch(() => {});
+      import('./product/ProductDestinationPage').catch(() => {});
+    };
+    const id = window.setTimeout(warm, 900);
+    return () => window.clearTimeout(id);
+  }, []);
+
   const handleSelectFinish = useCallback((productId: string, finish: FinishId) => {
     setSelectedFinishes((prev) => ({ ...prev, [productId]: finish }));
   }, []);
+
+  const navigateHomeWithVeil = useCallback(
+    (stopIndex?: number) => {
+      transitionNavigate(() => goHome(stopIndex), 'LISTENING SPACE');
+    },
+    [goHome, transitionNavigate]
+  );
+
+  const navigateCollectionsWithVeil = useCallback(
+    (category?: string) => {
+      transitionNavigate(() => goCollections(category), 'SPATIAL GALLERY');
+    },
+    [goCollections, transitionNavigate]
+  );
+
+  const navigateProductWithVeil = useCallback(
+    (productId: string) => {
+      const title = PRODUCT_MAP[productId]?.shortTitle?.toUpperCase() || 'ALPHA';
+      transitionNavigate(() => goProduct(productId), title);
+    },
+    [goProduct, transitionNavigate]
+  );
 
   useEffect(() => {
     if (route.page !== 'home' || isFallback2D) return;
@@ -113,8 +173,8 @@ export function App() {
   if (route.page === 'studio-booth') {
     const boothProduct = PRODUCT_MAP[route.productId] ?? CATALOG_PRODUCTS[0];
     return (
-      <div className="fixed inset-0 bg-[#151E2E]">
-        <Suspense fallback={<div className="fixed inset-0 bg-[#151E2E]" />}>
+      <div className="fixed inset-0 bg-[#0B0D12]">
+        <Suspense fallback={<div className="fixed inset-0 bg-[#0B0D12]" />}>
           <StudioProductStage
             product={boothProduct}
             finish={boothProduct.defaultFinish}
@@ -135,18 +195,22 @@ export function App() {
         : 'home';
 
   return (
-    <div className="relative min-h-screen bg-[#111827] text-[#E9EDF5]">
+    <div className="relative min-h-screen bg-[#08090C] text-[#F3F4F6]">
+      {/* Subtle Photographic Film Grain Overlay (zero pointer interference) */}
+      <div className="alpha-grain-overlay" aria-hidden="true" />
+      <StudioCursor />
+
       <HeaderBar
         activePage={activeHeaderPage}
         timeline={timeline}
         bagCount={commerce.totalCount}
         onOpenBag={() => commerce.setIsBagOpen(true)}
-        onNavigateHome={goHome}
-        onNavigateCollections={() => goCollections()}
-        onNavigateProduct={goProduct}
+        onNavigateHome={navigateHomeWithVeil}
+        onNavigateCollections={() => navigateCollectionsWithVeil()}
+        onNavigateProduct={navigateProductWithVeil}
         onOpenDestination={(dest) => {
           if (dest === 'collections') {
-            goCollections();
+            navigateCollectionsWithVeil();
           } else {
             setPreviewDest(dest);
           }
@@ -156,41 +220,56 @@ export function App() {
       />
 
       {route.page === 'collections' ? (
-        <CollectionsPage
-          initialCategory={route.initialCategory}
-          selectedFinishes={selectedFinishes}
-          onSelectFinish={handleSelectFinish}
-          onAddToBag={commerce.addItem}
-          onNavigateProduct={goProduct}
-          onNavigateHomeStop={goHome}
-          isFallback2D={isFallback2D}
-          onOpenSpecs={(prod) => setSpecsProduct(prod)}
-        />
+        isFallback2D ? (
+          <Suspense fallback={<div className="min-h-screen bg-[#08090C]" aria-hidden="true" />}>
+            <EditorialFallbackView
+              selectedFinishes={selectedFinishes}
+              onSelectFinish={handleSelectFinish}
+              onAddToBag={commerce.addItem}
+              onOpenSpecs={(prod) => setSpecsProduct(prod)}
+            />
+          </Suspense>
+        ) : (
+          <Suspense fallback={<div className="fixed inset-0 bg-[#08090C]" aria-hidden="true" />}>
+            <SpatialOrbitCollections
+              initialCategory={route.initialCategory}
+              selectedFinishes={selectedFinishes}
+              onSelectFinish={handleSelectFinish}
+              onAddToBag={commerce.addItem}
+              onNavigateProduct={navigateProductWithVeil}
+              onNavigateHomeStop={navigateHomeWithVeil}
+            />
+          </Suspense>
+        )
       ) : route.page === 'product' ? (
-        <ProductDestinationPage
-          product={PRODUCT_MAP[route.productId] ?? CATALOG_PRODUCTS[0]}
-          selectedFinish={
-            selectedFinishes[route.productId] ??
-            (PRODUCT_MAP[route.productId] ?? CATALOG_PRODUCTS[0]).defaultFinish
-          }
-          onSelectFinish={handleSelectFinish}
-          onAddToBag={commerce.addItem}
-          onNavigateCollections={goCollections}
-          onNavigateProduct={goProduct}
-          onNavigateHomeStop={goHome}
-          isFallback2D={isFallback2D}
-          quality={quality}
-        />
+        <Suspense fallback={<div className="min-h-screen bg-[#08090C]" aria-hidden="true" />}>
+          <ProductDestinationPage
+            product={PRODUCT_MAP[route.productId] ?? CATALOG_PRODUCTS[0]}
+            selectedFinish={
+              selectedFinishes[route.productId] ??
+              (PRODUCT_MAP[route.productId] ?? CATALOG_PRODUCTS[0]).defaultFinish
+            }
+            onSelectFinish={handleSelectFinish}
+            onAddToBag={commerce.addItem}
+            onNavigateCollections={navigateCollectionsWithVeil}
+            onNavigateProduct={navigateProductWithVeil}
+            onNavigateHomeStop={navigateHomeWithVeil}
+            isFallback2D={isFallback2D}
+            quality={quality}
+          />
+        </Suspense>
       ) : isFallback2D ? (
-        <EditorialFallbackView
-          selectedFinishes={selectedFinishes}
-          onSelectFinish={handleSelectFinish}
-          onAddToBag={commerce.addItem}
-          onOpenSpecs={(prod) => setSpecsProduct(prod)}
-        />
+        <Suspense fallback={<div className="min-h-screen bg-[#08090C]" aria-hidden="true" />}>
+          <EditorialFallbackView
+            selectedFinishes={selectedFinishes}
+            onSelectFinish={handleSelectFinish}
+            onAddToBag={commerce.addItem}
+            onOpenSpecs={(prod) => setSpecsProduct(prod)}
+          />
+        </Suspense>
       ) : (
         <>
-          <Suspense fallback={<div className="fixed inset-0 bg-[#111827]" aria-hidden="true" />}>
+          <Suspense fallback={<div className="fixed inset-0 bg-[#08090C]" aria-hidden="true" />}>
             <ListeningRoomCanvas
               quality={quality}
               selectedFinishes={selectedFinishes}
@@ -207,15 +286,15 @@ export function App() {
             onSelectFinish={handleSelectFinish}
             onAddToBag={commerce.addItem}
             onOpenSpecs={(prod) => setSpecsProduct(prod)}
-            onNavigateProduct={goProduct}
+            onNavigateProduct={navigateProductWithVeil}
           />
 
           <HomepageClosing
             timeline={timeline}
-            onNavigateCollections={() => goCollections()}
+            onNavigateCollections={() => navigateCollectionsWithVeil()}
             onOpenDestination={(dest) => {
               if (dest === 'collections') {
-                goCollections();
+                navigateCollectionsWithVeil();
               } else {
                 setPreviewDest(dest);
               }
@@ -258,6 +337,24 @@ export function App() {
         destination={previewDest}
         onClose={() => setPreviewDest(null)}
       />
+
+      {lastAddedToast && !commerce.isBagOpen && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 border border-[#F3F4F6]/20 bg-[#0E1015]/96 px-5 py-2.5 font-mono-tech text-[11.5px] uppercase tracking-[0.14em] text-[#F3F4F6] shadow-[0_18px_48px_rgba(0,0,0,0.68)] backdrop-blur-md"
+        >
+          {lastAddedToast}
+        </div>
+      )}
     </div>
+  );
+}
+
+export function App() {
+  return (
+    <RouteTransitionProvider>
+      <AppShell />
+    </RouteTransitionProvider>
   );
 }

@@ -38,12 +38,31 @@ def make_mat(name, base_color, metallic=0.0, roughness=0.5, clearcoat=0.0, emiss
     return mat
 
 
-def set_smooth(obj):
+def set_smooth(obj, sharp_deg=34.0):
     if obj.type != 'MESH':
         return
     mesh = obj.data
     mesh.polygons.foreach_set("use_smooth", [True] * len(mesh.polygons))
+    # Mark hard edges above sharp_deg so flat CNC faces stay optically flat while bevels catch crisp specular streaks
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bm.edges.ensure_lookup_table()
+    thresh = math.radians(sharp_deg)
+    for edge in bm.edges:
+        if len(edge.link_faces) == 2:
+            if edge.calc_face_angle(0.0) > thresh:
+                edge.smooth = False
+            else:
+                edge.smooth = True
+    bm.to_mesh(mesh)
+    bm.free()
     mesh.update()
+    # Apply face-area WeightedNormal modifier so planar baffles never pillow
+    if not any(m.type == 'WEIGHTED_NORMAL' for m in obj.modifiers):
+        wn = obj.modifiers.new(name="WeightedNormal", type='WEIGHTED_NORMAL')
+        wn.mode = 'FACE_AREA'
+        wn.weight = 50
+        wn.keep_sharp = True
 
 
 def box_uv(obj, scale_uv=1.4):
@@ -402,7 +421,7 @@ def build_realistic_woofer(prefix, center_loc, radius_outer, depth_cone, m_flang
         segments=56, location=(cx, cy, cz), rotation=rotation, mat=m_surround
     )
     # Concave cone + smooth inverted concave dome dust cap (ordered inner -> outer so normal faces outward!)
-    add_lathe_profile(
+    cone_obj = add_lathe_profile(
         f"{prefix}_cone",
         [
             (0.0, -depth_cone * 0.86),
@@ -414,6 +433,17 @@ def build_realistic_woofer(prefix, center_loc, radius_outer, depth_cone, m_flang
         ],
         segments=56, location=(cx, cy, cz), rotation=rotation, mat=m_cone
     )
+    # Centered polar UV mapping [0.02..0.98] so concentric spun-aluminum normal maps align dead-center with zero seam!
+    c_mesh = cone_obj.data
+    if not c_mesh.uv_layers:
+        c_mesh.uv_layers.new(name="UVMap")
+    uv_data = c_mesh.uv_layers.active.data
+    verts = c_mesh.vertices
+    max_r = max(1e-4, r_in + 0.005)
+    for poly in c_mesh.polygons:
+        for li in poly.loop_indices:
+            co = verts[c_mesh.loops[li].vertex_index].co
+            uv_data[li].uv = (0.5 + 0.48 * (co.x / max_r), 0.5 + 0.48 * (co.y / max_r))
 
 
 def export_glb(filepath):
@@ -424,6 +454,7 @@ def export_glb(filepath):
         export_apply=True,
         export_texcoords=True,
         export_normals=True,
+        export_tangents=True,
         export_materials='EXPORT',
         export_cameras=False,
         export_lights=False,

@@ -1,25 +1,45 @@
 /**
- * ALPHA 2.0 — FUTURE-FACING AUDIO DESIGN EXHIBITION SYSTEM
- * Deliberate architectural color, material, typography, and motion token hierarchy.
+ * ALPHA 2.0 — ACHROMATIC ARCHITECTURAL MONOLITH SYSTEM (88 / 10 / 2)
  *
- * Palette:
- * - Deep Space:    #111827 (Architectural depth & primary dark canvas)
- * - Frost:         #E9EDF5 (High-legibility typography, exhibition plinths & light surfaces)
- * - Electric Blue: #4263FF (Primary brand accent & flagship anodized hardware)
- * - Ion Cyan:      #26C6DA (Selected lighting & active interface states)
- * - Violet:        #9B83FF (Selective experimental accent & acoustic grazing)
- * - Acid Lime:     #C9EF69 (Selective highlight, compact ceramic & precision indicators)
- * - Soft Graphite: #30394B (Architectural panels, secondary surfaces & structural borders)
- * - Muted Silver:  #AEB8CA (Supporting copy, machined titanium hardware & dividers)
+ * Surface Hierarchy (88%):
+ * - Void Ground:      #08090C (True obsidian-carbon canvas — zero SaaS blue tint)
+ * - Elevated Surface: #0E1015 (Curatorial drawers, sheets & secondary bands)
+ * - Subtle Surface:   #151821 (Hover states, specification rows, recessed wells)
+ * - Gallery Alabaster:#F1EFEA (Warm architectural limestone tonal inversion band)
+ * - Gallery Charcoal: #121316 (Primary ink on alabaster limestone band)
+ *
+ * Typographic Ink (10%):
+ * - Ink Primary:      #F3F4F6 (Bone-white high-legibility headlines & titles)
+ * - Ink Secondary:    rgba(243, 244, 246, 0.64) (Body editorial prose)
+ * - Ink Muted:        rgba(243, 244, 246, 0.42) (Spec indices & metadata)
+ *
+ * Signal Accents (<= 2%):
+ * - Electric Blue:    #4263FF (Primary hardware & reserved active indicator)
+ * - Ion Cyan:         #26C6DA (Focus rings, precision active telemetry line)
+ * - Violet:           #9B83FF (Selected anodized finish / harmonic cue)
+ * - Acid Lime:        #C9EF69 (Acoustic confirmation / telemetry tick)
  */
 export const ALPHA_FUTURE_PALETTE = {
-  deepSpace: '#111827',
-  deepSpaceAbyss: '#0B101B',
-  deepSpaceElevated: '#1A2334',
-  softGraphite: '#30394B',
-  mutedSilver: '#AEB8CA',
-  frost: '#E9EDF5',
-  frostBright: '#F5F7FB',
+  // Primary Obsidian-Carbon & Alabaster Gallery Tokens
+  surfaceVoid: '#08090C',
+  surfaceElevated: '#0E1015',
+  surfaceSubtle: '#151821',
+  surfaceGallery: '#F1EFEA',
+  inkPrimary: '#F3F4F6',
+  inkOnGallery: '#121316',
+  inkSecondary: 'rgba(243, 244, 246, 0.64)',
+  inkMuted: 'rgba(243, 244, 246, 0.42)',
+  hairlineSubtle: 'rgba(243, 244, 246, 0.11)',
+  hairlineStrong: 'rgba(243, 244, 246, 0.24)',
+
+  // Backward-compatible semantic aliases (mapped cleanly to the 88/10/2 hierarchy)
+  deepSpace: '#08090C',
+  deepSpaceAbyss: '#050608',
+  deepSpaceElevated: '#0E1015',
+  softGraphite: '#1F232E',
+  mutedSilver: '#A3AAB8',
+  frost: '#F3F4F6',
+  frostBright: '#FFFFFF',
   electricBlue: '#4263FF',
   electricBlueHover: '#5472FF',
   ionCyan: '#26C6DA',
@@ -29,22 +49,25 @@ export const ALPHA_FUTURE_PALETTE = {
 
 export const ALPHA_DESIGN_TOKENS = {
   colors: {
-    bgDeepSpace: '#111827',
-    bgElevated: '#1A2334',
-    bgSoftGraphite: '#30394B',
-    bgFrostSurface: '#E9EDF5',
-    textPrimary: '#E9EDF5',
-    textOnFrost: '#111827',
-    textSecondary: '#AEB8CA',
-    textMuted: '#7F8CA3',
+    bgVoid: '#08090C',
+    bgDeepSpace: '#08090C',
+    bgElevated: '#0E1015',
+    bgSubtle: '#151821',
+    bgSoftGraphite: '#1F232E',
+    bgFrostSurface: '#F1EFEA',
+    bgGalleryAlabaster: '#F1EFEA',
+    textPrimary: '#F3F4F6',
+    textOnFrost: '#121316',
+    textSecondary: 'rgba(243, 244, 246, 0.64)',
+    textMuted: 'rgba(243, 244, 246, 0.42)',
     accentPrimary: '#4263FF',
     accentPrimaryHover: '#5472FF',
     accentCyan: '#26C6DA',
     accentViolet: '#9B83FF',
     accentLime: '#C9EF69',
-    borderSubtle: 'rgba(174, 184, 202, 0.18)',
-    borderStrong: 'rgba(233, 237, 245, 0.28)',
-    borderCyan: 'rgba(38, 198, 218, 0.45)',
+    borderSubtle: 'rgba(243, 244, 246, 0.11)',
+    borderStrong: 'rgba(243, 244, 246, 0.24)',
+    borderCyan: 'rgba(38, 198, 218, 0.48)',
   },
   typography: {
     heroSerif: 'Instrument Serif',
@@ -52,11 +75,12 @@ export const ALPHA_DESIGN_TOKENS = {
     monoSpec: 'IBM Plex Mono',
   },
   motion: {
-    spatialEase: 'cubic-bezier(0.19, 1, 0.22, 1)',
+    spatialEase: 'cubic-bezier(0.16, 1, 0.3, 1)',
     editorialEase: 'cubic-bezier(0.22, 1, 0.36, 1)',
-    durationFastMs: 200,
-    durationBaseMs: 520,
-    durationSlowMs: 860,
+    curtainEase: 'cubic-bezier(0.76, 0, 0.24, 1)',
+    durationFastMs: 220,
+    durationBaseMs: 560,
+    durationSlowMs: 880,
   },
   breakpoints: {
     sm: 640,

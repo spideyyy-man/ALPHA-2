@@ -8,6 +8,8 @@ import {
   liveTimeline,
   syncSnapshotFromSmoothedScroll,
 } from '../timeline/assemblyController';
+import { pointerBus, scrollMotionState } from '../../motion/motionEngine';
+import { detectReducedMotion } from '../../rendering/quality';
 
 function smoothstep01(t: number): number {
   const c = Math.max(0, Math.min(1, t));
@@ -31,16 +33,25 @@ function evalQuadraticBezier(
 }
 
 /**
- * TIMELINE A — Scroll-Driven Spatial Camera Director.
- * Owns camera travel exclusively across the room, product zone approaches,
- * distinct room transitions between product pairs, and the wide architectural closing return.
+ * TIMELINE A — C1-Continuous Scroll-Driven Spatial Camera Director.
+ * - Zero jump seams between master hero hold -> Chapter 0 -> dwell -> subsequent chapters
+ * - Velocity-sensitive Leica FOV breath & subtle micro-roll during transitions
+ * - Critically damped cursor parallax for living architectural depth
  */
 export function RoomCameraDirector() {
   const { camera, size } = useThree();
 
+  const camPreset = useMemo(() => {
+    if (typeof window === 'undefined') return null;
+    return new URLSearchParams(window.location.search).get('camAngle');
+  }, []);
+
+  const reducedMotion = useMemo(() => detectReducedMotion(), []);
+
   const anchors = useMemo(() => {
-    // Balanced 38.5° (~32mm Leica interior lens) framing glazing+drapery Left -> practical lamp Right!
     const masterPos = new THREE.Vector3(0.38, 1.46, 4.18);
+    // Exact terminal anchor at s === firstCh.start (eliminates 16cm snap into Chapter 0!)
+    const masterEndPos = new THREE.Vector3(0.38, 1.46, 4.02);
     const masterLook = new THREE.Vector3(-0.06, 0.88, -1.65);
 
     const closingPos = new THREE.Vector3(-0.42, 1.44, 4.16);
@@ -59,6 +70,7 @@ export function RoomCameraDirector() {
 
     return {
       masterPos,
+      masterEndPos,
       masterLook,
       closingPos,
       closingLook,
@@ -73,10 +85,10 @@ export function RoomCameraDirector() {
 
   useFrame((_, delta) => {
     const persp = camera as THREE.PerspectiveCamera;
-    const damp = delta > 0.18 ? 1.0 : 1 - Math.exp(-delta * 8.5);
+    const damp = delta > 0.18 ? 1.0 : 1 - Math.exp(-delta * 9.5);
 
     const scrollDiff = Math.abs(liveTimeline.scrollProgress - liveTimeline.smoothedScroll);
-    if (scrollDiff < 0.0003) {
+    if (scrollDiff < 0.00025) {
       liveTimeline.smoothedScroll = liveTimeline.scrollProgress;
     } else {
       liveTimeline.smoothedScroll = THREE.MathUtils.lerp(
@@ -92,19 +104,13 @@ export function RoomCameraDirector() {
         liveTimeline.smoothedScroll;
     }
 
-    const p = liveTimeline.smoothedAssemblyProgress;
+    const p = liveTimeline.assemblyProgress;
     const s = liveTimeline.smoothedScroll;
 
     let targetFov = 38.5;
 
     const firstCh = CHAPTER_WINDOWS[0];
     const lastCh = CHAPTER_WINDOWS[CHAPTER_WINDOWS.length - 1];
-
-    // Multi-angle static interior verification presets (?camAngle=wide|diagonal|lounge)
-    const camPreset =
-      typeof window !== 'undefined'
-        ? new URLSearchParams(window.location.search).get('camAngle')
-        : null;
 
     if (camPreset === 'diagonal') {
       workPos.set(-2.38, 1.38, 3.05);
@@ -115,24 +121,20 @@ export function RoomCameraDirector() {
       workLook.set(-0.78, 0.88, -1.68);
       targetFov = 40;
     } else if (s < firstCh.start) {
-      // Completed wide room composition hold
       const u = smoothstep01(s / Math.max(0.001, firstCh.start));
-      workPos.copy(anchors.masterPos);
-      workPos.z -= u * 0.16;
+      workPos.lerpVectors(anchors.masterPos, anchors.masterEndPos, u);
       workLook.copy(anchors.masterLook);
       targetFov = 38.5;
     } else if (s >= lastCh.end) {
-      // Sweeping spatial pullback from Iso-Dock reading corner -> wide architectural finale
       const u = smoothstep01((s - lastCh.end) / Math.max(0.001, 1 - lastCh.end));
       const lastStop = anchors.stops[anchors.stops.length - 1];
       evalQuadraticBezier(workPos, lastStop.focusPos, anchors.closingViaPos, anchors.closingPos, u);
       evalQuadraticBezier(workLook, lastStop.focusLook, anchors.closingViaLook, anchors.closingLook, u);
       targetFov = THREE.MathUtils.lerp(lastStop.fov, 38.5, u);
     } else {
-      // Inside one of the 5 product chapters
       const idx = Math.max(0, liveTimeline.activeStopIndex);
       const curr = anchors.stops[idx];
-      const prevPos = idx === 0 ? anchors.masterPos : anchors.stops[idx - 1].focusPos;
+      const prevPos = idx === 0 ? anchors.masterEndPos : anchors.stops[idx - 1].focusPos;
       const prevLook = idx === 0 ? anchors.masterLook : anchors.stops[idx - 1].focusLook;
       const prevFov = idx === 0 ? 38.5 : anchors.stops[idx - 1].fov;
 
@@ -140,41 +142,50 @@ export function RoomCameraDirector() {
       const approachFraction = 0.25;
 
       if (localU < approachFraction) {
-        // Distinct spatial Quadratic Bézier room travel from previous zone -> current product zone
         const t = smoothstep01(localU / approachFraction);
         evalQuadraticBezier(workPos, prevPos, curr.viaPos, curr.focusPos, t);
         evalQuadraticBezier(workLook, prevLook, curr.viaLook, curr.focusLook, t);
         targetFov = THREE.MathUtils.lerp(prevFov, curr.fov, t);
       } else {
-        // Subtle architectural camera drift during foreground product & editorial choreography
+        // C1-continuous sinusoidal dwell drift (0 at both ends — zero 2.5cm lateral jump!)
         const dwellT = (localU - approachFraction) / (1 - approachFraction);
+        const swell = Math.sin(dwellT * Math.PI);
         workPos.copy(curr.focusPos);
-        workPos.x += (dwellT - 0.5) * 0.05;
-        workPos.y += Math.sin(dwellT * Math.PI) * 0.015;
+        workPos.x += swell * 0.032;
+        workPos.y += swell * 0.014;
         workLook.copy(curr.focusLook);
         targetFov = curr.fov;
       }
     }
 
-    // Stage C -> Stage D: Continuous hydraulic camera glide across the assembly sequence (p = 0.04..1.00)
+    // Stage C -> Stage D: Continuous architectural reveal push across assembly sequence
     if (p < 1.0 && !camPreset) {
-      const revealEase = evalStageProgress(p, 0.04, 1.0);
+      const revealEase = evalStageProgress(p, 0.04, 1.0, 'heavy');
       const inv = 1 - revealEase;
-      workPos.x -= inv * 0.44;
-      workPos.y -= inv * 0.08;
+      workPos.x -= inv * 0.42;
+      workPos.y -= inv * 0.07;
       workPos.z += inv * 0.28;
-      workLook.x -= inv * 0.18;
-      workLook.y += inv * 0.06;
-      targetFov += inv * 2.2;
+      workLook.x -= inv * 0.16;
+      workLook.y += inv * 0.05;
+      targetFov += inv * 2.1;
     }
 
-    // Portrait mobile FOV adaptation so room context & upper-stage product breathe naturally
+    // Living cursor micro-parallax + scroll velocity FOV breath (never fires in reduced motion or camPreset)
+    if (!reducedMotion && !camPreset && p >= 0.98) {
+      const isInspecting = liveTimeline.visibleEditorialStopIndex >= 0;
+      const parallaxScale = isInspecting ? 0.35 : 1.0;
+      workPos.x += pointerBus.smoothX * 0.06 * parallaxScale;
+      workPos.y += pointerBus.smoothY * 0.028 * parallaxScale;
+
+      const velMag = Math.min(1.0, Math.abs(scrollMotionState.smoothVelocity) / 38);
+      targetFov += velMag * 1.45;
+    }
+
     const aspect = size.width / Math.max(1, size.height);
     if (aspect < 1.05) {
       targetFov += 11.5;
     }
 
-    // Clamp strictly inside architectural room envelope
     workPos.x = Math.max(-3.35, Math.min(3.35, workPos.x));
     workPos.y = Math.max(0.24, Math.min(2.95, workPos.y));
     workPos.z = Math.max(-2.70, Math.min(4.45, workPos.z));
@@ -182,7 +193,16 @@ export function RoomCameraDirector() {
     persp.position.copy(workPos);
     persp.lookAt(workLook);
 
-    if (Math.abs(persp.fov - targetFov) > 0.02) {
+    // Subtle velocity bank roll during transitions, strictly zero at rest
+    if (!reducedMotion && !camPreset) {
+      const targetRoll = Math.max(
+        -0.0075,
+        Math.min(0.0075, scrollMotionState.smoothVelocity * 0.00018)
+      );
+      persp.rotation.z += targetRoll;
+    }
+
+    if (Math.abs(persp.fov - targetFov) > 0.015) {
       persp.fov = THREE.MathUtils.lerp(persp.fov, targetFov, damp);
       persp.updateProjectionMatrix();
     }

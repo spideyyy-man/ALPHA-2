@@ -17,14 +17,12 @@ export interface BuiltHardwareRig {
 }
 
 /**
- * ALPHA 2.0 — Future-Facing Engineered Audio Hardware Material Pipeline:
- * - `chassisMat`: Satin Anodized Aluminum, Honed Ceramic Matte Frost, or Precision Colored Industrial Enamel
- * - `secondaryMat`: Soft Graphite (#30394B) / Muted Silver (#AEB8CA) / Ion Cyan (#26C6DA) secondary structural shells & grips
- * - `fretGrilleMat`: Technical Soft-Graphite & Silver acoustic weave (`Monolith 01`, `Nomad Pro`)
- * - `perfGrilleMat`: CNC Micro-perforated satin anodized alloy mesh (`Arc Cinema Bar`, `Titan 800`, `Pulse Go`)
- * - `trimMat`: CNC-Brushed Titanium & Muted Silver (`#DCE3F0` / `#AEB8CA`) for control decks, rotary dials, bezels & badges
- * - `spunCopperMat`: Brushed Titanium-Silver Cerametallic Alloy woofer cone & passive radiator (`#CFD8E8`)
- * - `slitMat` / `contactPinMat`: Selective Ion Cyan (`#26C6DA`), Electric Blue (`#4263FF`), and Acid Lime (`#C9EF69`) indicators
+ * ALPHA 2.0 — 8K Photorealistic Industrial Audio Hardware Material Pipeline:
+ * - True physical dielectric vs metal separation (anodized aluminum 0.82–0.88 metalness w/ anisotropy;
+ *   ceramic & polymer finishes 0.0 metalness w/ satin sheen; Terra Sub deep acoustic clearcoat lacquer 0.94)
+ * - 4-map CNC micro-perforated grille (color + normal + roughness + metalness) so holes stay optically black
+ * - Orthonormal tangents from mergeSceneByMaterial enable genuine brushed titanium & spun cone anisotropy
+ * - Full geometry + material VRAM disposal inside rig.dispose()
  */
 export function buildManufacturedProductScene(
   sourceScene: THREE.Group,
@@ -32,30 +30,32 @@ export function buildManufacturedProductScene(
   textures: RoomTextureSet
 ): BuiltHardwareRig {
   const isWovenPortable = productId === 'alpha-nomad-pro';
-  const isCeramicOrEnamel =
-    productId === 'alpha-arc-atmos' ||
-    productId === 'alpha-terra-sub' ||
-    productId === 'alpha-iso-dock';
+  const isLacquerSub = productId === 'alpha-terra-sub';
 
-  // 1. Primary Engineered Enclosure (Satin Anodized Aluminum / Ceramic Matte / Industrial Enamel)
+  // 1. Primary Engineered Enclosure (Satin Anodized Aluminum / Matte Ceramic / Acoustic Lacquer)
   const chassis = new THREE.MeshPhysicalMaterial({
-    color: '#1B2436',
+    color: '#1B1F29',
     normalMap: isWovenPortable ? textures.fretGrilleNormal : textures.anodizedMicroNormal,
     roughnessMap: isWovenPortable ? undefined : textures.anodizedRoughness,
     normalScale: new THREE.Vector2(
-      isWovenPortable ? 0.36 : 0.05,
-      isWovenPortable ? 0.36 : 0.05
+      isWovenPortable ? 0.34 : 0.06,
+      isWovenPortable ? 0.34 : 0.06
     ),
-    roughness: isWovenPortable ? 0.56 : isCeramicOrEnamel ? 0.28 : 0.32,
-    metalness: isWovenPortable ? 0.18 : 0.42,
-    clearcoat: productId === 'alpha-terra-sub' ? 0.32 : 0.16,
-    clearcoatRoughness: 0.24,
-    envMapIntensity: 1.08,
+    roughness: isWovenPortable ? 0.62 : isLacquerSub ? 0.18 : 0.31,
+    metalness: isWovenPortable ? 0.04 : isLacquerSub ? 0.08 : 0.86,
+    clearcoat: isLacquerSub ? 0.94 : 0.04,
+    clearcoatRoughness: isLacquerSub ? 0.06 : 0.22,
+    anisotropy: isWovenPortable || isLacquerSub ? 0.0 : 0.24,
+    anisotropyRotation: Math.PI * 0.25,
+    sheen: isWovenPortable ? 0.32 : 0.0,
+    sheenRoughness: 0.72,
+    sheenColor: new THREE.Color('#DCE2EC'),
+    envMapIntensity: 1.15,
   });
 
   // 2. Secondary Architectural Shell / Precision Polymer Grip Accent
   const secondary = new THREE.MeshPhysicalMaterial({
-    color: '#30394B',
+    color: '#222631',
     normalMap:
       productId === 'alpha-nomad-pro'
         ? textures.tolexNormal
@@ -63,124 +63,130 @@ export function buildManufacturedProductScene(
     roughnessMap:
       productId === 'alpha-nomad-pro' ? undefined : textures.anodizedRoughness,
     normalScale: new THREE.Vector2(0.08, 0.08),
-    roughness: productId === 'alpha-nomad-pro' ? 0.50 : 0.36,
-    metalness: productId === 'alpha-nomad-pro' ? 0.14 : 0.34,
-    clearcoat: 0.12,
-    clearcoatRoughness: 0.28,
-    envMapIntensity: 0.94,
+    roughness: productId === 'alpha-nomad-pro' ? 0.64 : 0.38,
+    metalness: productId === 'alpha-nomad-pro' ? 0.0 : 0.62,
+    clearcoat: 0.02,
+    envMapIntensity: 0.95,
   });
 
-  // 3. Deep-Space Matte Anodized Acoustic Baffle, Waveguide Throat & Amplifier Backplate
+  // 3. Deep Matte Anodized Acoustic Baffle, Waveguide Throat & Amplifier Backplate
   const baffle = new THREE.MeshPhysicalMaterial({
-    color: '#141C2B',
+    color: '#0D1017',
     normalMap: textures.anodizedMicroNormal,
     roughnessMap: textures.anodizedRoughness,
     normalScale: new THREE.Vector2(0.05, 0.05),
-    roughness: 0.54,
-    metalness: 0.28,
-    clearcoat: 0.06,
-    envMapIntensity: 0.68,
+    roughness: 0.56,
+    metalness: 0.32,
+    clearcoat: 0.0,
+    envMapIntensity: 0.62,
   });
 
   // 4. CNC-Brushed Titanium & Muted Silver Hardware (Control Decks, Knobs, Bezels, Waveguide Rings)
   const trim = new THREE.MeshPhysicalMaterial({
-    color: '#DCE3F0',
+    color: '#DCE2EC',
     normalMap: textures.brushedAlloyNormal,
     roughnessMap: textures.brushedAlloyRoughness,
-    normalScale: new THREE.Vector2(0.09, 0.09),
+    normalScale: new THREE.Vector2(0.10, 0.10),
     roughness: 0.22,
-    metalness: 0.88,
-    clearcoat: 0.12,
-    clearcoatRoughness: 0.20,
-    envMapIntensity: 1.28,
+    metalness: 0.94,
+    anisotropy: 0.78,
+    anisotropyRotation: 0.0,
+    clearcoat: 0.02,
+    envMapIntensity: 1.38,
   });
 
-  // 5. Technical Soft-Graphite & Silver Acoustic Weave (Monolith 01 / Nomad Pro)
+  // 5. Kvadrat-Grade Technical Acoustic Weave (Monolith 01 / Nomad Pro)
   const fretGrilleMat = new THREE.MeshPhysicalMaterial({
-    color: '#8D9AB2',
+    color: '#8891A2',
     map: textures.fretGrilleColor,
     normalMap: textures.fretGrilleNormal,
-    normalScale: new THREE.Vector2(0.48, 0.48),
-    roughness: 0.72,
-    metalness: 0.14,
-    sheen: 0.28,
-    sheenRoughness: 0.72,
-    sheenColor: new THREE.Color('#DCE3F0'),
-    envMapIntensity: 0.56,
+    normalScale: new THREE.Vector2(0.42, 0.42),
+    roughness: 0.84,
+    metalness: 0.0,
+    sheen: 0.38,
+    sheenRoughness: 0.74,
+    sheenColor: new THREE.Color('#E3E7EF'),
+    envMapIntensity: 0.52,
   });
 
-  // 6. CNC Micro-Perforated Satin Anodized Acoustic Mesh (Arc Cinema Bar / Titan 800 / Pulse Go)
+  // 6. 4-Map CNC Micro-Perforated Satin Anodized Acoustic Mesh (Arc Cinema Bar / Titan 800 / Pulse Go)
   const perfGrilleMat = new THREE.MeshPhysicalMaterial({
-    color: '#6C7A94',
+    color: '#7E8799',
     map: textures.perfGrilleColor,
     normalMap: textures.perfGrilleNormal,
-    normalScale: new THREE.Vector2(0.48, 0.48),
-    roughness: 0.38,
-    metalness: 0.74,
-    envMapIntensity: 0.96,
+    roughnessMap: textures.perfGrilleRoughness,
+    metalnessMap: textures.perfGrilleMetalness,
+    normalScale: new THREE.Vector2(0.45, 0.45),
+    roughness: 1.0,
+    metalness: 1.0,
+    envMapIntensity: 1.08,
   });
 
-  // 7. Brushed Titanium-Silver Cerametallic Ribbed Woofer Cone & Passive Radiator Disc
+  // 7. Spun Cerametallic Alloy Woofer Cone & Passive Radiator Disc (Centered Radial Anisotropy)
   const cerametallicConeMat = new THREE.MeshPhysicalMaterial({
-    color: '#CFD8E8',
+    color: '#D2D8E3',
     normalMap: textures.driverConeNormal,
     roughnessMap: textures.driverConeRoughness,
-    normalScale: new THREE.Vector2(0.22, 0.22),
+    normalScale: new THREE.Vector2(0.24, 0.24),
     roughness: 0.24,
-    metalness: 0.86,
-    clearcoat: 0.12,
-    envMapIntensity: 1.24,
+    metalness: 0.94,
+    anisotropy: 0.82,
+    anisotropyRotation: Math.PI * 0.5,
+    envMapIntensity: 1.32,
     side: THREE.DoubleSide,
   });
 
   // 8. Woven Carbon-Graphite Acoustic Driver Cone
   const coneMat = new THREE.MeshPhysicalMaterial({
-    color: '#1E2738',
+    color: '#191E29',
     normalMap: textures.driverConeNormal,
     roughnessMap: textures.driverConeRoughness,
     normalScale: new THREE.Vector2(0.20, 0.20),
-    roughness: 0.46,
-    metalness: 0.26,
-    envMapIntensity: 0.72,
+    roughness: 0.44,
+    metalness: 0.24,
+    anisotropy: 0.35,
+    envMapIntensity: 0.76,
     side: THREE.DoubleSide,
   });
 
-  // 9. Precision Molded Soft-Graphite Elastomer Surrounds, Bumpers & Isolation Pads
+  // 9. Precision Molded Soft-Graphite Elastomer Surrounds, Bumpers & Isolation Pads (True Dielectric)
   const rubberMat = new THREE.MeshStandardMaterial({
-    color: '#20293A',
-    normalMap: textures.anodizedMicroNormal,
-    normalScale: new THREE.Vector2(0.06, 0.06),
-    roughness: 0.78,
-    metalness: 0.06,
-    envMapIntensity: 0.36,
+    color: '#1B1F27',
+    normalMap: textures.tolexNormal,
+    normalScale: new THREE.Vector2(0.08, 0.08),
+    roughness: 0.84,
+    metalness: 0.0,
+    envMapIntensity: 0.34,
   });
 
   // 10. Bead-Blasted Titanium Structural Handle & Precision Fasteners
-  const forgedMetalMat = new THREE.MeshStandardMaterial({
-    color: '#AEB8CA',
+  const forgedMetalMat = new THREE.MeshPhysicalMaterial({
+    color: '#B6BECB',
     normalMap: textures.brushedAlloyNormal,
     roughnessMap: textures.brushedAlloyRoughness,
-    normalScale: new THREE.Vector2(0.08, 0.08),
+    normalScale: new THREE.Vector2(0.09, 0.09),
     roughness: 0.26,
-    metalness: 0.88,
-    envMapIntensity: 1.15,
+    metalness: 0.94,
+    anisotropy: 0.65,
+    envMapIntensity: 1.24,
   });
 
   // 11. Selective Acid Lime / Satin Titanium Precision Pogo Contacts
   const contactPinMat = new THREE.MeshPhysicalMaterial({
-    color: productId === 'alpha-iso-dock' ? '#C9EF69' : '#DCE3F0',
+    color: productId === 'alpha-iso-dock' ? '#D6C48A' : '#DCE2EC',
     normalMap: textures.brushedAlloyNormal,
-    roughness: 0.20,
-    metalness: productId === 'alpha-iso-dock' ? 0.52 : 0.92,
-    envMapIntensity: 1.24,
+    roughness: 0.18,
+    metalness: 0.96,
+    anisotropy: 0.5,
+    envMapIntensity: 1.32,
   });
 
-  // 12. Controlled Optical Status Indicator (Ion Cyan / Electric Blue / Acid Lime — never excessive neon)
+  // 12. Controlled Optical Status Indicator (restrained surgical precision)
   const slitMat = new THREE.MeshStandardMaterial({
-    color: '#B8F2FA',
+    color: '#C7F4FA',
     emissive: '#26C6DA',
-    emissiveIntensity: 1.05,
-    roughness: 0.22,
+    emissiveIntensity: 0.95,
+    roughness: 0.2,
     metalness: 0.0,
   });
 
@@ -283,6 +289,13 @@ export function buildManufacturedProductScene(
     trimMat: trim,
     slitMat,
     dispose: () => {
+      // Dispose all merged BufferGeometries to prevent GPU VRAM leaks on route/product unmount
+      merged.traverse((obj) => {
+        const mesh = obj as THREE.Mesh;
+        if (mesh.isMesh && mesh.geometry) {
+          mesh.geometry.dispose();
+        }
+      });
       chassis.dispose();
       secondary.dispose();
       baffle.dispose();
@@ -303,20 +316,30 @@ export function applyProductFinishToMaterials(
 ): void {
   const swatch = FINISH_SWATCHES[finishId] ?? FINISH_SWATCHES.obsidian;
   const isWovenPortable = productId === 'alpha-nomad-pro';
+  const isLacquerSub = productId === 'alpha-terra-sub';
+  const isDielectricFinish = swatch.metalness < 0.05;
 
   rig.chassisMat.color.set(swatch.chassisHex);
   rig.chassisMat.roughness = isWovenPortable
-    ? Math.max(0.46, swatch.roughness)
-    : swatch.roughness;
+    ? Math.max(0.56, swatch.roughness)
+    : isLacquerSub && !isDielectricFinish
+      ? 0.18
+      : swatch.roughness;
   rig.chassisMat.metalness = isWovenPortable
-    ? Math.min(0.28, swatch.metalness)
-    : swatch.metalness;
-  rig.chassisMat.clearcoat =
-    productId === 'alpha-terra-sub' ? Math.max(0.28, swatch.clearcoat) : swatch.clearcoat;
+    ? 0.04
+    : isLacquerSub
+      ? 0.08
+      : swatch.metalness;
+  rig.chassisMat.clearcoat = isLacquerSub ? 0.94 : swatch.clearcoat;
+  rig.chassisMat.clearcoatRoughness = isLacquerSub ? 0.06 : 0.22;
+  rig.chassisMat.anisotropy =
+    isWovenPortable || isLacquerSub || isDielectricFinish ? 0.0 : 0.24;
+  rig.chassisMat.sheen = isDielectricFinish || isWovenPortable ? 0.22 : 0.0;
+  rig.chassisMat.sheenRoughness = 0.68;
 
   rig.secondaryMat.color.set(
     productId === 'alpha-nomad-pro' && finishId === 'cyan'
-      ? '#30394B'
+      ? '#242934'
       : swatch.secondaryHex
   );
   rig.baffleMat.color.set(swatch.baffleHex);

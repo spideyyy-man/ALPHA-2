@@ -4,6 +4,7 @@ import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import { RoomTextureSet } from '../../rendering/roomTextures';
 import { applyArchitecturalAmbience } from '../../rendering/architecturalShader';
+import { getOpticalHalationTexture } from '../../rendering/beveledGeometry';
 import { evalStageProgress, liveTimeline } from '../timeline/assemblyController';
 
 interface ListeningRoomFurnitureProps {
@@ -11,18 +12,17 @@ interface ListeningRoomFurnitureProps {
 }
 
 /**
- * ALPHA 2.0 — Future-Facing Architectural Pavilion Furniture Material System:
- * - Technical Frost-Silver Acoustic Bouclé Rug (#DCE3F0) contrasting Deep-Space Terra Sub
- * - Frost-Alabaster Kvadrat Bouclé Capsule Sofa (#E4E9F3) in Soft-Graphite Shell (#2B3548)
- *   with Selective Electric-Blue (#4263FF) & Soft-Graphite (#30394B) Accent Bolsters
- * - Honed Soft-Graphite Cantilevered Credenza (#232D40) contrasting Ceramic-Frost Arc Cinema Bar
- * - Honed Soft-Graphite Coffee Table (#252F43) on Satin Electric-Blue Spine (#4263FF)
- * - Honed Soft-Graphite & Brushed Titanium Side Pedestal contrasting Ceramic-Frost Iso-Dock
- * - Brushed Titanium & Dichroic Frost/Ion-Cyan Optical Floor Luminaire
+ * ALPHA 2.0 — Photorealistic Kyoto-Gallery Architectural Pavilion Furniture Materials:
+ * - Real Kvadrat woven fabric PBR maps (`fabricColor` + `fabricNormal` + `fabricRoughness`) on sofa & chairs
+ *   (fixes the rug-border stripe bleed bug cleanly!)
+ * - Real `stoneRoughness` + `stoneNormal` on honed basalt & limestone plinths/console
+ * - Warm 2700K translucent alabaster diffuser on floor luminaire + subtle optical halation
+ * - Full material disposal tracker to prevent VRAM leaks on unmount
  */
 function applyArchitecturalFurnitureMaterials(
   root: THREE.Object3D,
-  textures: RoomTextureSet
+  textures: RoomTextureSet,
+  disposables: THREE.Material[]
 ): THREE.Object3D {
   const clone = root.clone(true);
   clone.traverse((node) => {
@@ -38,150 +38,169 @@ function applyArchitecturalFurnitureMaterials(
       const src = oldMat as THREE.MeshStandardMaterial;
       const matName = (src.name || mesh.name || '').toLowerCase();
 
-      // 1. Technical Frost-Silver Acoustic Bouclé Rug
+      const track = <T extends THREE.Material>(m: T): T => {
+        disposables.push(m);
+        return m;
+      };
+
+      // 1. Warm Limestone Wool Bouclé Rug
       if (matName.includes('rug_pile')) {
-        return applyArchitecturalAmbience(
-          new THREE.MeshStandardMaterial({
-            map: textures.rugWeaveColor,
-            bumpMap: textures.rugWeaveBump,
-            bumpScale: 0.004,
-            roughness: 0.90,
-            metalness: 0.02,
-            envMapIntensity: 0.48,
-          }),
-          { aoStrength: 0.38, giStrength: 0.20, cacheKey: 'future_furn_rug_pile' }
+        return track(
+          applyArchitecturalAmbience(
+            new THREE.MeshStandardMaterial({
+              map: textures.rugWeaveColor,
+              bumpMap: textures.rugWeaveBump,
+              bumpScale: 0.004,
+              roughnessMap: textures.fabricRoughness,
+              roughness: 0.94,
+              metalness: 0.0,
+              envMapIntensity: 0.42,
+            }),
+            { aoStrength: 0.42, giStrength: 0.20 }
+          )
         );
       }
 
       if (matName.includes('rug_selvedge')) {
-        return applyArchitecturalAmbience(
-          new THREE.MeshStandardMaterial({
-            color: '#6E7C95',
-            normalMap: textures.fabricNormal,
-            normalScale: new THREE.Vector2(0.28, 0.28),
-            roughness: 0.86,
-            metalness: 0.04,
-            envMapIntensity: 0.40,
-          }),
-          { aoStrength: 0.38, giStrength: 0.16, cacheKey: 'future_furn_rug_border' }
+        return track(
+          applyArchitecturalAmbience(
+            new THREE.MeshStandardMaterial({
+              color: '#5B5E66',
+              normalMap: textures.fabricNormal,
+              roughnessMap: textures.fabricRoughness,
+              normalScale: new THREE.Vector2(0.28, 0.28),
+              roughness: 0.90,
+              metalness: 0.0,
+              envMapIntensity: 0.36,
+            }),
+            { aoStrength: 0.40, giStrength: 0.16 }
+          )
         );
       }
 
-      // 2. Controlled Ion-Cyan / Frost Linear Under-Glow under Cantilevered Credenza
+      // 2. Restrained Warm Architectural Horizon Under-Glow under Cantilevered Credenza
       if (matName.includes('console_slit')) {
-        return new THREE.MeshStandardMaterial({
-          color: '#E9EDF5',
-          emissive: '#26C6DA',
-          emissiveIntensity: 0.92,
-          roughness: 0.28,
-          metalness: 0.06,
-        });
+        return track(
+          new THREE.MeshStandardMaterial({
+            color: '#F5EFE6',
+            emissive: '#FFE4C2',
+            emissiveIntensity: 0.85,
+            roughness: 0.28,
+            metalness: 0.04,
+          })
+        );
       }
 
       if (matName.includes('joinery_gap')) {
-        return new THREE.MeshStandardMaterial({
-          color: '#0E1422',
-          roughness: 0.92,
-          metalness: 0.06,
-        });
-      }
-
-      // 3. Satin Anodized Electric-Blue Sculptural Beam (Coffee Table Structural Spine)
-      if (matName.includes('ultramarine_beam')) {
-        return applyArchitecturalAmbience(
+        return track(
           new THREE.MeshStandardMaterial({
-            color: '#4263FF',
-            normalMap: textures.anodizedMicroNormal,
-            roughnessMap: textures.anodizedRoughness,
-            normalScale: new THREE.Vector2(0.06, 0.06),
-            roughness: 0.32,
-            metalness: 0.46,
-            envMapIntensity: 0.92,
-          }),
-          { aoStrength: 0.36, giStrength: 0.18, cacheKey: 'future_furn_blue_beam' }
+            color: '#0A0B0F',
+            roughness: 0.94,
+            metalness: 0.04,
+          })
         );
       }
 
-      // 4. Honed Soft-Graphite Architectural Decks (Credenza Deck, Side Table Top, Coffee Drum)
-      //    Provides high contrast underneath Ceramic-Frost Arc Cinema Bar & Iso-Dock!
+      // 3. Satin Anodized Dark-Cobalt Sculptural Beam (Coffee Table Spine — restrained 2% color accent)
+      if (matName.includes('ultramarine_beam')) {
+        return track(
+          applyArchitecturalAmbience(
+            new THREE.MeshPhysicalMaterial({
+              color: '#2B42A8',
+              normalMap: textures.anodizedMicroNormal,
+              roughnessMap: textures.anodizedRoughness,
+              normalScale: new THREE.Vector2(0.06, 0.06),
+              roughness: 0.31,
+              metalness: 0.82,
+              anisotropy: 0.22,
+              envMapIntensity: 1.05,
+            }),
+            { aoStrength: 0.38, giStrength: 0.18 }
+          )
+        );
+      }
+
+      // 4. Honed Basalt Architectural Decks (Credenza Deck, Side Table Top, Coffee Drum)
       if (
         matName.includes('frost_stone') ||
         matName.includes('pietra_top') ||
         matName.includes('pietra_drum')
       ) {
-        return applyArchitecturalAmbience(
-          new THREE.MeshStandardMaterial({
-            color: '#FFFFFF',
-            map: textures.pietraMarbleColor,
-            normalMap: textures.stoneNormal,
-            normalScale: new THREE.Vector2(0.14, 0.14),
-            roughness: 0.48,
-            metalness: 0.10,
-            envMapIntensity: 0.68,
-          }),
-          { aoStrength: 0.38, giStrength: 0.18, cacheKey: 'future_furn_graphite_deck' }
+        return track(
+          applyArchitecturalAmbience(
+            new THREE.MeshStandardMaterial({
+              color: '#F4F5F7',
+              map: textures.pietraMarbleColor,
+              normalMap: textures.stoneNormal,
+              roughnessMap: textures.stoneRoughness,
+              normalScale: new THREE.Vector2(0.15, 0.15),
+              roughness: 0.56,
+              metalness: 0.05,
+              envMapIntensity: 0.64,
+            }),
+            { aoStrength: 0.40, giStrength: 0.18 }
+          )
         );
       }
 
-      // 5. Cool Platinum-Frost Kvadrat Bouclé Upholstery & Deep Ultramarine Wool Accent Cushion
+      // 5. Real Kvadrat Woven Bouclé Upholstery (fabricColor + fabricNormal + fabricRoughness — ZERO rug stripe!)
       if (
         matName.includes('upholstery') ||
         matName.includes('cushion') ||
         matName.includes('fabric') ||
         matName.includes('boucle')
       ) {
-        let baseHex = '#C4CDDC'; // Sculpted Platinum-Frost Kvadrat Bouclé (never blown-out flat white)
-        let sheenHex = '#E9EDF5';
-        let useWeaveMap = true;
+        let baseHex = '#D2CFC8'; // Warm Museum Stone Bouclé
+        let sheenHex = '#EFECE6';
         if (matName.includes('warmgrey')) {
-          baseHex = '#2D384D'; // Soft Graphite lumbar bolster
-          sheenHex = '#5F6E88';
-          useWeaveMap = false;
+          baseHex = '#2C2F36'; // Charcoal Felt lumbar bolster
+          sheenHex = '#626875';
         } else if (matName.includes('umber')) {
-          baseHex = '#2D4382'; // Deep Ultramarine Kvadrat wool accent pillow
-          sheenHex = '#5C77CC';
-          useWeaveMap = false;
+          baseHex = '#2B3B6B'; // Deep Midnight Indigo wool accent cushion
+          sheenHex = '#5B70B0';
         } else if (matName.includes('chair_boucle') || matName.includes('charcoal')) {
-          baseHex = '#B8C2D4'; // Cool Silver-Stone lounge chair upholstery
-          sheenHex = '#E1E7F2';
+          baseHex = '#C6C3BC'; // Warm Travertine Wool lounge chair
+          sheenHex = '#E8E5DE';
         } else if (matName.includes('seam')) {
-          baseHex = '#8C98AE';
-          sheenHex = '#C8D2E2';
-          useWeaveMap = false;
+          baseHex = '#7F838C';
+          sheenHex = '#B8BCC4';
         }
 
-        return applyArchitecturalAmbience(
-          new THREE.MeshPhysicalMaterial({
-            color: baseHex,
-            map: useWeaveMap ? textures.rugWeaveColor : undefined,
-            bumpMap: useWeaveMap ? textures.rugWeaveBump : undefined,
-            bumpScale: useWeaveMap ? 0.004 : 0,
-            normalMap: textures.fabricNormal,
-            normalScale: new THREE.Vector2(0.44, 0.44),
-            roughness: 0.90,
-            metalness: 0.01,
-            sheen: 0.32,
-            sheenRoughness: 0.82,
-            sheenColor: new THREE.Color(sheenHex),
-            envMapIntensity: 0.36,
-          }),
-          { aoStrength: 0.44, giStrength: 0.18, cacheKey: 'future_furn_upholstery' }
+        return track(
+          applyArchitecturalAmbience(
+            new THREE.MeshPhysicalMaterial({
+              color: baseHex,
+              normalMap: textures.fabricNormal,
+              roughnessMap: textures.fabricRoughness,
+              normalScale: new THREE.Vector2(0.46, 0.46),
+              roughness: 0.94,
+              metalness: 0.0,
+              sheen: 0.45,
+              sheenRoughness: 0.82,
+              sheenColor: new THREE.Color(sheenHex),
+              envMapIntensity: 0.34,
+            }),
+            { aoStrength: 0.46, giStrength: 0.18 }
+          )
         );
       }
 
-      // 6. Translucent Ceramic-Frost & Ion-Cyan Optical Capsule Diffuser on Floor Luminaire
+      // 6. Warm 2700K Honed Translucent Alabaster Luminaire Diffuser
       if (matName.includes('alabaster') || matName.includes('shade') || matName.includes('halo')) {
-        return new THREE.MeshStandardMaterial({
-          color: '#E9EDF5',
-          emissive: '#6EDBE8',
-          emissiveIntensity: 0.48,
-          roughness: 0.44,
-          metalness: 0.06,
-          envMapIntensity: 0.46,
-        });
+        return track(
+          new THREE.MeshPhysicalMaterial({
+            color: '#F5EDE0',
+            emissive: '#FFD099',
+            emissiveIntensity: 0.72,
+            roughness: 0.46,
+            metalness: 0.0,
+            sheen: 0.2,
+            envMapIntensity: 0.44,
+          })
+        );
       }
 
-      // 7. Precision Brushed Titanium Caps, Stems, Sleds & Hardware (replaces all bronze/brass)
+      // 7. CNC-Brushed Titanium Hardware, Sleds, Stems & Caps
       if (
         matName.includes('bronze') ||
         matName.includes('brass') ||
@@ -193,93 +212,109 @@ function applyArchitecturalFurnitureMaterials(
         matName.includes('alloy') ||
         matName.includes('steel')
       ) {
-        return new THREE.MeshStandardMaterial({
-          color: '#DCE3F0',
-          normalMap: textures.brushedAlloyNormal,
-          roughnessMap: textures.brushedAlloyRoughness,
-          normalScale: new THREE.Vector2(0.08, 0.08),
-          roughness: 0.24,
-          metalness: 0.88,
-          envMapIntensity: 1.04,
-        });
-      }
-
-      // 8. Botanical Foliage & Soil (MUST match BEFORE 'planter' since material names are planter_foliage / planter_soil!)
-      if (matName.includes('foliage') || matName.includes('leaf') || matName.includes('plant_leaf')) {
-        return new THREE.MeshStandardMaterial({
-          color: '#48605E',
-          roughness: 0.78,
-          metalness: 0.03,
-          envMapIntensity: 0.38,
-        });
-      }
-
-      if (matName.includes('soil') || matName.includes('earth') || matName.includes('bark')) {
-        return new THREE.MeshStandardMaterial({
-          color: '#1D2534',
-          roughness: 0.92,
-          metalness: 0.03,
-        });
-      }
-
-      if (matName.includes('urn') || matName.includes('planter')) {
-        return applyArchitecturalAmbience(
-          new THREE.MeshStandardMaterial({
-            color: '#DCE3F0',
-            map: textures.travertineColor,
-            normalMap: textures.stoneNormal,
-            normalScale: new THREE.Vector2(0.10, 0.10),
-            roughness: 0.56,
-            metalness: 0.04,
-            envMapIntensity: 0.56,
-          }),
-          { aoStrength: 0.38, giStrength: 0.18, cacheKey: 'future_furn_vessel' }
+        return track(
+          new THREE.MeshPhysicalMaterial({
+            color: '#D4D9E2',
+            normalMap: textures.brushedAlloyNormal,
+            roughnessMap: textures.brushedAlloyRoughness,
+            normalScale: new THREE.Vector2(0.08, 0.08),
+            roughness: 0.24,
+            metalness: 0.92,
+            anisotropy: 0.65,
+            envMapIntensity: 1.18,
+          })
         );
       }
 
-      // 9. Satin Soft-Graphite Architectural Shells (Credenza Body, Sofa Cradle, Structural Bases)
+      // 8. Botanical Olive-Sage Foliage & Dark Mineral Soil (matched before 'planter'!)
+      if (matName.includes('foliage') || matName.includes('leaf') || matName.includes('plant_leaf')) {
+        return track(
+          new THREE.MeshStandardMaterial({
+            color: '#3D524A',
+            roughness: 0.76,
+            metalness: 0.0,
+            envMapIntensity: 0.34,
+          })
+        );
+      }
+
+      if (matName.includes('soil') || matName.includes('earth') || matName.includes('bark')) {
+        return track(
+          new THREE.MeshStandardMaterial({
+            color: '#191B20',
+            roughness: 0.94,
+            metalness: 0.0,
+          })
+        );
+      }
+
+      if (matName.includes('urn') || matName.includes('planter')) {
+        return track(
+          applyArchitecturalAmbience(
+            new THREE.MeshStandardMaterial({
+              color: '#E6E3DC',
+              map: textures.travertineColor,
+              normalMap: textures.stoneNormal,
+              roughnessMap: textures.stoneRoughness,
+              normalScale: new THREE.Vector2(0.11, 0.11),
+              roughness: 0.70,
+              metalness: 0.0,
+              envMapIntensity: 0.48,
+            }),
+            { aoStrength: 0.40, giStrength: 0.18 }
+          )
+        );
+      }
+
+      // 9. Smoked Charcoal Architectural Walnut & Composite Carcass (Credenza Body, Sofa Cradle)
       if (
         matName.includes('walnut') ||
         matName.includes('oak') ||
         matName.includes('shell') ||
         matName.includes('polymer')
       ) {
-        return applyArchitecturalAmbience(
-          new THREE.MeshStandardMaterial({
-            color: '#2F3A50',
-            normalMap: textures.anodizedMicroNormal,
-            roughnessMap: textures.anodizedRoughness,
-            normalScale: new THREE.Vector2(0.06, 0.06),
-            roughness: 0.40,
-            metalness: 0.26,
-            envMapIntensity: 0.72,
-          }),
-          { aoStrength: 0.38, giStrength: 0.16, cacheKey: 'future_furn_graphite_body' }
+        return track(
+          applyArchitecturalAmbience(
+            new THREE.MeshStandardMaterial({
+              color: '#3A3836',
+              map: textures.walnutColor,
+              normalMap: textures.walnutNormal,
+              roughnessMap: textures.walnutRoughness,
+              normalScale: new THREE.Vector2(0.18, 0.18),
+              roughness: 0.56,
+              metalness: 0.04,
+              envMapIntensity: 0.58,
+            }),
+            { aoStrength: 0.42, giStrength: 0.16 }
+          )
         );
       }
 
-      // 10. Honed Soft-Graphite Stone (Coffee Table Top, Lamp Plinth, Shadow Base)
+      // 10. Honed Architectural Basalt Stone
       if (
         matName.includes('travertine') ||
         matName.includes('warmdark') ||
         matName.includes('pietra') ||
         matName.includes('stone')
       ) {
-        return applyArchitecturalAmbience(
-          new THREE.MeshStandardMaterial({
-            color: '#FFFFFF',
-            map: textures.pietraMarbleColor,
-            normalMap: textures.stoneNormal,
-            normalScale: new THREE.Vector2(0.14, 0.14),
-            roughness: 0.48,
-            metalness: 0.10,
-            envMapIntensity: 0.64,
-          }),
-          { aoStrength: 0.38, giStrength: 0.16, cacheKey: 'future_furn_graphite_stone' }
+        return track(
+          applyArchitecturalAmbience(
+            new THREE.MeshStandardMaterial({
+              color: '#F2F3F5',
+              map: textures.pietraMarbleColor,
+              normalMap: textures.stoneNormal,
+              roughnessMap: textures.stoneRoughness,
+              normalScale: new THREE.Vector2(0.15, 0.15),
+              roughness: 0.56,
+              metalness: 0.05,
+              envMapIntensity: 0.62,
+            }),
+            { aoStrength: 0.40, giStrength: 0.16 }
+          )
         );
       }
 
-      return src.clone();
+      return track(src.clone());
     });
 
     mesh.material = Array.isArray(mesh.material) ? nextMats : nextMats[0];
@@ -306,29 +341,32 @@ export function ListeningRoomFurniture({ textures }: ListeningRoomFurnitureProps
   const chairRef = useRef<THREE.Group>(null);
   const planterRef = useRef<THREE.Group>(null);
 
-  const scenes = useMemo(
-    () => ({
-      rug: applyArchitecturalFurnitureMaterials(rugGltf.scene, textures),
-      sofa: applyArchitecturalFurnitureMaterials(sofaGltf.scene, textures),
-      console: applyArchitecturalFurnitureMaterials(consoleGltf.scene, textures),
-      coffee: applyArchitecturalFurnitureMaterials(coffeeGltf.scene, textures),
-      sideTable: applyArchitecturalFurnitureMaterials(sideTableGltf.scene, textures),
-      floorLamp: applyArchitecturalFurnitureMaterials(floorLampGltf.scene, textures),
-      loungeChair: applyArchitecturalFurnitureMaterials(loungeChairGltf.scene, textures),
-      planterUrn: applyArchitecturalFurnitureMaterials(planterUrnGltf.scene, textures),
-    }),
-    [
-      rugGltf.scene,
-      sofaGltf.scene,
-      consoleGltf.scene,
-      coffeeGltf.scene,
-      sideTableGltf.scene,
-      floorLampGltf.scene,
-      loungeChairGltf.scene,
-      planterUrnGltf.scene,
-      textures,
-    ]
-  );
+  const halationTex = useMemo(() => getOpticalHalationTexture(), []);
+
+  const built = useMemo(() => {
+    const disposables: THREE.Material[] = [];
+    const scenes = {
+      rug: applyArchitecturalFurnitureMaterials(rugGltf.scene, textures, disposables),
+      sofa: applyArchitecturalFurnitureMaterials(sofaGltf.scene, textures, disposables),
+      console: applyArchitecturalFurnitureMaterials(consoleGltf.scene, textures, disposables),
+      coffee: applyArchitecturalFurnitureMaterials(coffeeGltf.scene, textures, disposables),
+      sideTable: applyArchitecturalFurnitureMaterials(sideTableGltf.scene, textures, disposables),
+      floorLamp: applyArchitecturalFurnitureMaterials(floorLampGltf.scene, textures, disposables),
+      loungeChair: applyArchitecturalFurnitureMaterials(loungeChairGltf.scene, textures, disposables),
+      planterUrn: applyArchitecturalFurnitureMaterials(planterUrnGltf.scene, textures, disposables),
+    };
+    return { scenes, disposables };
+  }, [
+    rugGltf.scene,
+    sofaGltf.scene,
+    consoleGltf.scene,
+    coffeeGltf.scene,
+    sideTableGltf.scene,
+    floorLampGltf.scene,
+    loungeChairGltf.scene,
+    planterUrnGltf.scene,
+    textures,
+  ]);
 
   const shadowMat = useMemo(
     () =>
@@ -346,23 +384,23 @@ export function ListeningRoomFurniture({ textures }: ListeningRoomFurnitureProps
   useEffect(() => {
     return () => {
       shadowMat.dispose();
+      built.disposables.forEach((m) => m.dispose());
     };
-  }, [shadowMat]);
+  }, [shadowMat, built]);
 
-  // Multi-Directional Hydraulic Furniture Assembly — Every piece enters from a distinct vector & settle angle
+  // Multi-Directional Monotonic Mass-Calibrated Furniture Assembly
   useFrame(() => {
-    const p = liveTimeline.smoothedAssemblyProgress;
+    const p = liveTimeline.assemblyProgress;
 
-    const tConsole = evalStageProgress(p, 0.16, 0.64);
-    const tRug = evalStageProgress(p, 0.18, 0.62);
-    const tSofa = evalStageProgress(p, 0.24, 0.74);
-    const tChair = evalStageProgress(p, 0.28, 0.76);
-    const tCoffee = evalStageProgress(p, 0.32, 0.78);
-    const tSide = evalStageProgress(p, 0.36, 0.80);
-    const tLamp = evalStageProgress(p, 0.40, 0.84);
-    const tPlanter = evalStageProgress(p, 0.42, 0.86);
+    const tConsole = evalStageProgress(p, 0.16, 0.64, 'heavy');
+    const tRug = evalStageProgress(p, 0.18, 0.62, 'medium');
+    const tSofa = evalStageProgress(p, 0.24, 0.74, 'heavy');
+    const tChair = evalStageProgress(p, 0.28, 0.76, 'medium');
+    const tCoffee = evalStageProgress(p, 0.32, 0.78, 'medium');
+    const tSide = evalStageProgress(p, 0.36, 0.80, 'light');
+    const tLamp = evalStageProgress(p, 0.40, 0.84, 'light');
+    const tPlanter = evalStageProgress(p, 0.42, 0.86, 'medium');
 
-    // Cantilevered credenza rises & locks forward out of media bay
     if (consoleRef.current) {
       const inv = 1 - tConsole;
       consoleRef.current.visible = tConsole > 0.001;
@@ -371,7 +409,6 @@ export function ListeningRoomFurniture({ textures }: ListeningRoomFurnitureProps
       consoleRef.current.rotation.y = 0;
     }
 
-    // Technical Frost acoustic rug unfurls cleanly from foreground
     if (rugRef.current) {
       const inv = 1 - tRug;
       rugRef.current.visible = tRug > 0.001;
@@ -379,7 +416,6 @@ export function ListeningRoomFurniture({ textures }: ListeningRoomFurnitureProps
       rugRef.current.position.set(0, -inv * 0.02, 0.46 + inv * 1.55);
     }
 
-    // Capsule sofa glides in from rear-south axis
     if (sofaRef.current) {
       const inv = 1 - tSofa;
       sofaRef.current.visible = tSofa > 0.001;
@@ -387,7 +423,6 @@ export function ListeningRoomFurniture({ textures }: ListeningRoomFurnitureProps
       sofaRef.current.rotation.y = Math.PI + inv * 0.06;
     }
 
-    // Lounge chair enters diagonally from front-west with rotational settle
     if (chairRef.current) {
       const inv = 1 - tChair;
       chairRef.current.visible = tChair > 0.001;
@@ -395,7 +430,6 @@ export function ListeningRoomFurniture({ textures }: ListeningRoomFurnitureProps
       chairRef.current.rotation.y = 0.88 - inv * 0.26;
     }
 
-    // Coffee table glides in diagonally from south-west
     if (coffeeRef.current) {
       const inv = 1 - tCoffee;
       coffeeRef.current.visible = tCoffee > 0.001;
@@ -403,14 +437,12 @@ export function ListeningRoomFurniture({ textures }: ListeningRoomFurnitureProps
       coffeeRef.current.rotation.y = inv * 0.14;
     }
 
-    // Side pedestal enters horizontally from east
     if (sideTableRef.current) {
       const inv = 1 - tSide;
       sideTableRef.current.visible = tSide > 0.001;
       sideTableRef.current.position.set(1.78 + inv * 2.85, inv * 0.18, 0.72 + inv * 0.65);
     }
 
-    // Optical floor luminaire descends & glides from north-east
     if (lampRef.current) {
       const inv = 1 - tLamp;
       lampRef.current.visible = tLamp > 0.001;
@@ -418,7 +450,6 @@ export function ListeningRoomFurniture({ textures }: ListeningRoomFurnitureProps
       lampRef.current.rotation.y = 0.42 + inv * 0.22;
     }
 
-    // Architectural vessel enters from rear-east corner
     if (planterRef.current) {
       const inv = 1 - tPlanter;
       planterRef.current.visible = tPlanter > 0.001;
@@ -429,53 +460,64 @@ export function ListeningRoomFurniture({ textures }: ListeningRoomFurnitureProps
   return (
     <group name="listening-room-furniture">
       <group ref={rugRef} position={[0.0, 0, 0.46]}>
-        <primitive object={scenes.rug} />
+        <primitive object={built.scenes.rug} />
       </group>
 
       <group ref={consoleRef} position={[0.0, 0, -2.62]}>
-        <primitive object={scenes.console} />
+        <primitive object={built.scenes.console} />
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.003, 0]} material={shadowMat}>
           <planeGeometry args={[3.05, 0.88]} />
         </mesh>
       </group>
 
       <group ref={sofaRef} position={[0.05, 0, 1.58]} rotation={[0, Math.PI, 0]}>
-        <primitive object={scenes.sofa} />
+        <primitive object={built.scenes.sofa} />
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.019, 0]} material={shadowMat}>
           <planeGeometry args={[3.08, 1.34]} />
         </mesh>
       </group>
 
       <group ref={coffeeRef} position={[-0.18, 0, -0.22]}>
-        <primitive object={scenes.coffee} />
+        <primitive object={built.scenes.coffee} />
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.019, 0]} material={shadowMat}>
           <planeGeometry args={[1.82, 1.14]} />
         </mesh>
       </group>
 
       <group ref={sideTableRef} position={[1.78, 0, 0.72]}>
-        <primitive object={scenes.sideTable} />
+        <primitive object={built.scenes.sideTable} />
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.019, 0]} material={shadowMat}>
           <planeGeometry args={[0.72, 0.72]} />
         </mesh>
       </group>
 
       <group ref={chairRef} position={[-1.92, 0, 0.38]} rotation={[0, 0.88, 0]} scale={0.84}>
-        <primitive object={scenes.loungeChair} />
+        <primitive object={built.scenes.loungeChair} />
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.019, 0]} material={shadowMat}>
           <planeGeometry args={[1.12, 1.12]} />
         </mesh>
       </group>
 
       <group ref={lampRef} position={[2.14, 0, -0.36]} rotation={[0, 0.42, 0]} scale={0.88}>
-        <primitive object={scenes.floorLamp} />
+        <primitive object={built.scenes.floorLamp} />
+        {/* Soft warm alabaster optical halation glow */}
+        <sprite position={[0, 1.62, 0]} scale={[0.72, 0.72, 1]}>
+          <spriteMaterial
+            map={halationTex}
+            color="#FFD5A3"
+            transparent
+            opacity={0.34}
+            depthWrite={false}
+            blending={THREE.AdditiveBlending}
+          />
+        </sprite>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.004, 0]} material={shadowMat}>
           <planeGeometry args={[0.58, 0.58]} />
         </mesh>
       </group>
 
       <group ref={planterRef} position={[3.18, 0, -2.48]} scale={0.84}>
-        <primitive object={scenes.planterUrn} />
+        <primitive object={built.scenes.planterUrn} />
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.004, 0]} material={shadowMat}>
           <planeGeometry args={[0.88, 0.88]} />
         </mesh>

@@ -18,6 +18,7 @@ import {
   productMotions,
   scrollToStop,
 } from '../timeline/assemblyController';
+import { pointerBus } from '../../motion/motionEngine';
 
 interface InstalledProductActorProps {
   placement: RoomProductPlacement;
@@ -36,6 +37,7 @@ export function InstalledProductActor({
   const outerGroupRef = useRef<THREE.Group>(null);
   const sculptGroupRef = useRef<THREE.Group>(null);
   const shadowRef = useRef<THREE.Mesh>(null);
+  const hoverLiftRef = useRef(0);
   const [hovered, setHovered] = useState(false);
 
   const camForward = useMemo(() => new THREE.Vector3(), []);
@@ -47,7 +49,6 @@ export function InstalledProductActor({
   const lastStagePosVec = useMemo(() => new THREE.Vector3(...placement.position), [placement.position]);
   const livePosVec = useMemo(() => new THREE.Vector3(), []);
 
-  // Gate B — Shared Physically Plausible Manufactured Hardware Materials
   const rig = useMemo(
     () => buildManufacturedProductScene(gltf.scene, placement.productId, textures),
     [gltf.scene, placement.productId, textures]
@@ -70,10 +71,20 @@ export function InstalledProductActor({
     };
   }, [hovered]);
 
+  const massProfile = useMemo<'heavy' | 'medium' | 'light'>(() => {
+    if (placement.productId === 'alpha-terra-sub' || placement.productId === 'alpha-monolith-01') {
+      return 'heavy';
+    }
+    if (placement.productId === 'alpha-iso-dock' || placement.productId === 'alpha-nomad-pro') {
+      return 'light';
+    }
+    return 'medium';
+  }, [placement.productId]);
+
   useFrame((_, delta) => {
-    const p = liveTimeline.smoothedAssemblyProgress;
+    const p = liveTimeline.assemblyProgress;
     const [wStart, wEnd] = placement.assemblyWindow;
-    const tAsm = evalStageProgress(p, wStart, wEnd);
+    const tAsm = evalStageProgress(p, wStart, wEnd, massProfile);
     const invAsm = 1 - tAsm;
 
     const motion = productMotions[placement.stopIndex];
@@ -83,6 +94,10 @@ export function InstalledProductActor({
 
     const isFocusedActor = liveTimeline.visibleEditorialStopIndex === placement.stopIndex;
     const manualDamp = delta > 0.18 ? 1.0 : 1 - Math.exp(-delta * 10.5);
+
+    // Tactile hover levitation when hovering a seated product in the wide architectural room
+    const targetHover = hovered && p >= 0.999 && d < 0.05 ? 1 : 0;
+    hoverLiftRef.current = THREE.MathUtils.lerp(hoverLiftRef.current, targetHover, manualDamp);
 
     if (isFocusedActor) {
       liveTimeline.manualYawOffset = THREE.MathUtils.lerp(
@@ -106,13 +121,15 @@ export function InstalledProductActor({
       outerGroupRef.current.visible = tAsm > 0.001;
 
       if (p < 0.999) {
-        const arcLift = Math.sin(tAsm * Math.PI) * 0.06 * invAsm;
-        const entryScale = Math.min(1, tAsm / 0.16);
+        // Weighted arc approach + crisp 14mm gravitational Sorbothane final seat (never penetrates below Y=0!)
+        const arcLift = Math.sin(tAsm * Math.PI) * 0.055 * invAsm;
+        const seatDrop = tAsm > 0.88 ? Math.sin(((1 - tAsm) / 0.12) * Math.PI * 0.5) * 0.014 : 0.014;
+        const entryScale = Math.min(1, tAsm / 0.15);
         const smoothScale = entryScale * entryScale * (3 - 2 * entryScale);
 
         outerGroupRef.current.position.set(
           placement.position[0] + placement.assemblyOffset[0] * invAsm,
-          placement.position[1] + placement.assemblyOffset[1] * invAsm + arcLift,
+          placement.position[1] + placement.assemblyOffset[1] * invAsm + arcLift + seatDrop * invAsm,
           placement.position[2] + placement.assemblyOffset[2] * invAsm
         );
         outerGroupRef.current.scale.setScalar(
@@ -174,10 +191,12 @@ export function InstalledProductActor({
       } else {
         outerGroupRef.current.position.set(
           placement.position[0],
-          placement.position[1],
+          placement.position[1] + hoverLiftRef.current * 0.014,
           placement.position[2]
         );
-        outerGroupRef.current.scale.setScalar(placement.scale);
+        outerGroupRef.current.scale.setScalar(
+          placement.scale * (1 + hoverLiftRef.current * 0.016)
+        );
 
         if (liveTimeline.activeStopIndex === placement.stopIndex) {
           liveTimeline.activeDepartProgress = 0;
@@ -190,8 +209,10 @@ export function InstalledProductActor({
     if (shadowRef.current) {
       shadowRef.current.visible = p >= wStart;
       const mat = shadowRef.current.material as THREE.MeshBasicMaterial;
-      mat.opacity = tAsm * 0.72 * (1 - d * 0.84);
-      shadowRef.current.scale.setScalar((0.55 + 0.45 * tAsm) * (1 + d * 0.38));
+      mat.opacity = tAsm * 0.74 * (1 - d * 0.84) * (1 - hoverLiftRef.current * 0.22);
+      shadowRef.current.scale.setScalar(
+        (0.55 + 0.45 * tAsm) * (1 + d * 0.38 + hoverLiftRef.current * 0.06)
+      );
     }
 
     if (sculptGroupRef.current) {
@@ -222,12 +243,17 @@ export function InstalledProductActor({
         const userYaw = isFocusedActor ? liveTimeline.manualYawOffset : 0;
         const userPitch = isFocusedActor ? liveTimeline.manualPitchOffset * 0.55 : 0;
 
-        desiredYaw = homeYaw + pose.yaw + userYaw * d;
+        // Subtle living specular response to cursor during hero stage inspection (yields when dragging)
+        const cursorRestWeight =
+          isFocusedActor && !liveTimeline.isManualInspect ? d * 0.045 : 0;
+
+        desiredYaw = homeYaw + pose.yaw + userYaw * d + pointerBus.smoothX * cursorRestWeight;
         desiredPitchX =
           placement.rotation[0] +
           placement.stageBasePitch * d +
           pose.pitchX +
-          userPitch * d;
+          userPitch * d -
+          pointerBus.smoothY * cursorRestWeight * 0.55;
         desiredSlantZ = placement.rotation[2] + pose.slantZ;
       }
 
@@ -258,7 +284,7 @@ export function InstalledProductActor({
         <meshBasicMaterial
           map={textures.contactShadowDisc}
           transparent
-          opacity={0.72}
+          opacity={0.74}
           depthWrite={false}
           polygonOffset
           polygonOffsetFactor={-2}

@@ -1,11 +1,16 @@
-import { Component, ReactNode, Suspense, useEffect, useRef } from 'react';
+import { Component, ReactNode, Suspense, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { useGLTF, useTexture } from '@react-three/drei';
+import { ContactShadows, useGLTF, useTexture } from '@react-three/drei';
 import { FinishId, ROOM_PRODUCT_PLACEMENTS } from '../../catalog/products';
 import { QualitySettings } from '../../rendering/quality';
 import { useRoomTextures } from '../../rendering/roomTextures';
-import { liveTimeline, notifyRoomSceneMounted } from '../timeline/assemblyController';
+import {
+  liveTimeline,
+  notifyRoomSceneMounted,
+  productMotions,
+  useTimelineSnapshot,
+} from '../timeline/assemblyController';
 import { ListeningRoomLighting } from './ListeningRoomLighting';
 import { ListeningRoomArchitecture } from './ListeningRoomArchitecture';
 import { ListeningRoomFurniture } from './ListeningRoomFurniture';
@@ -28,10 +33,16 @@ import { RoomCameraDirector } from './RoomCameraDirector';
 useTexture.preload([
   '/textures/walnut/color.webp',
   '/textures/walnut/normal.webp',
+  '/textures/walnut/roughness.webp',
   '/textures/stone/color.webp',
   '/textures/stone/normal.webp',
+  '/textures/stone/roughness.webp',
+  '/textures/granite/color.webp',
+  '/textures/granite/normal.webp',
+  '/textures/granite/roughness.webp',
   '/textures/fabric/color.webp',
   '/textures/fabric/normal.webp',
+  '/textures/fabric/roughness.webp',
 ]);
 
 interface ListeningRoomCanvasProps {
@@ -60,10 +71,24 @@ class SceneErrorBoundary extends Component<
   }
 }
 
-function RendererDiagnosticsProbe() {
+/**
+ * Manages shader pre-compilation, diagnostics, and smart on-demand PCFSoft shadow updates:
+ * - While room assembly or product departure/retraction is moving, updates shadow maps every frame.
+ * - Once settled, freezes shadowMap.autoUpdate = false so Intel Iris Xe gets crisp 1024px soft shadows at 0ms GPU cost!
+ */
+function RendererDiagnosticsProbe({ shadowsEnabled }: { shadowsEnabled: boolean }) {
   const { gl, scene, camera } = useThree();
   const warmFramesRef = useRef(0);
   const notifiedRef = useRef(false);
+  const lastAssemblyRef = useRef(-1);
+  const shadowRefreshFramesRef = useRef(4);
+
+  useEffect(() => {
+    if (shadowsEnabled) {
+      gl.shadowMap.autoUpdate = false;
+      gl.shadowMap.needsUpdate = true;
+    }
+  }, [gl, shadowsEnabled]);
 
   if (typeof window !== 'undefined') {
     (window as unknown as { __ALPHA2_RENDER_INFO__?: () => unknown }).__ALPHA2_RENDER_INFO__ = () => ({
@@ -75,16 +100,28 @@ function RendererDiagnosticsProbe() {
     });
   }
 
-  useFrame((_, delta) => {
-    const targetP = liveTimeline.assemblyProgress;
-    if (targetP <= 0.0001 || Math.abs(targetP - liveTimeline.smoothedAssemblyProgress) > 0.65) {
-      liveTimeline.smoothedAssemblyProgress = targetP;
-    } else if (targetP >= 1 && liveTimeline.smoothedAssemblyProgress > 0.9992) {
-      liveTimeline.smoothedAssemblyProgress = 1;
-    } else {
-      const k = 1 - Math.exp(-Math.min(0.05, delta) * 7.2);
-      liveTimeline.smoothedAssemblyProgress +=
-        (targetP - liveTimeline.smoothedAssemblyProgress) * k;
+  useFrame(() => {
+    // 1:1 synced assembly progress (zero 200ms audio-visual lag)
+    const p = liveTimeline.assemblyProgress;
+    liveTimeline.smoothedAssemblyProgress = p;
+
+    if (shadowsEnabled) {
+      const assemblyChanged = Math.abs(p - lastAssemblyRef.current) > 0.0005;
+      lastAssemblyRef.current = p;
+
+      let anyProductAnimating = false;
+      for (let i = 0; i < productMotions.length; i++) {
+        const ph = productMotions[i].stagePhase;
+        if (ph === 'entering' || ph === 'exiting' || ph === 'zooming') {
+          anyProductAnimating = true;
+          break;
+        }
+      }
+
+      if (assemblyChanged || anyProductAnimating || shadowRefreshFramesRef.current > 0) {
+        gl.shadowMap.needsUpdate = true;
+        if (shadowRefreshFramesRef.current > 0) shadowRefreshFramesRef.current -= 1;
+      }
     }
 
     if (notifiedRef.current) return;
@@ -98,6 +135,7 @@ function RendererDiagnosticsProbe() {
     }
     if (warmFramesRef.current >= 3) {
       notifiedRef.current = true;
+      shadowRefreshFramesRef.current = 3;
       notifyRoomSceneMounted();
     }
   });
@@ -113,20 +151,38 @@ function ListeningRoomWorld({
   selectedFinishes: Record<string, FinishId>;
 }) {
   const textures = useRoomTextures();
-  const hideProductsForRoomAudit =
-    typeof window !== 'undefined' &&
-    new URLSearchParams(window.location.search).get('roomOnly') === '1';
+  const snap = useTimelineSnapshot();
+  const hideProductsForRoomAudit = useMemo(
+    () =>
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('roomOnly') === '1',
+    []
+  );
 
   return (
     <>
-      <color attach="background" args={['#141D2E']} />
-      <fog attach="fog" args={['#141D2E', 12.2, 26.5]} />
+      <color attach="background" args={['#08090C']} />
+      <fog attach="fog" args={['#08090C', 11.8, 25.0]} />
 
-      <RendererDiagnosticsProbe />
+      <RendererDiagnosticsProbe shadowsEnabled={quality.shadows} />
       <RoomCameraDirector />
       <ListeningRoomLighting quality={quality} />
       <ListeningRoomArchitecture textures={textures} quality={quality} />
       <ListeningRoomFurniture textures={textures} />
+
+      {/* 1-frame baked architectural ContactShadows once room assembly lands (0ms steady-state GPU cost!) */}
+      {quality.contactShadows && snap.phase === 'ready' && (
+        <ContactShadows
+          position={[0, 0.004, -0.3]}
+          opacity={0.44}
+          scale={11.5}
+          blur={2.1}
+          far={2.6}
+          resolution={256}
+          frames={1}
+          color="#06070B"
+        />
+      )}
 
       {!hideProductsForRoomAudit &&
         ROOM_PRODUCT_PLACEMENTS.map((placement) => (
@@ -163,7 +219,7 @@ export function ListeningRoomCanvas({
       <div className="fixed inset-0 z-0 select-none" aria-hidden="true">
         <Canvas
           dpr={quality.dpr}
-          shadows={quality.shadows}
+          shadows={quality.shadows ? 'percentage' : false}
           camera={{
             position: [0.38, 1.46, 4.18],
             fov: 38.5,
@@ -173,8 +229,8 @@ export function ListeningRoomCanvas({
           gl={{
             antialias: quality.antialias,
             powerPreference: 'high-performance',
-            toneMapping: THREE.ACESFilmicToneMapping,
-            toneMappingExposure: 1.05,
+            toneMapping: THREE.AgXToneMapping,
+            toneMappingExposure: 1.02,
           }}
           onCreated={({ gl }) => {
             const onLost = (e: Event) => {

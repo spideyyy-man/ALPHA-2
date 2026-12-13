@@ -11,6 +11,7 @@ import {
   applyProductFinishToMaterials,
   buildManufacturedProductScene,
 } from '../rendering/productHardwareMaterial';
+import { getOpticalHalationTexture } from '../rendering/beveledGeometry';
 import { detectReducedMotion } from '../rendering/quality';
 import { RoomTextureSet } from '../rendering/roomTextures';
 
@@ -30,10 +31,10 @@ export function getOrbitStageWorldPos(
 }
 
 /**
- * Museum-Grade Circular Exhibition Rotunda & Low-Profile Central Acoustic Compass Datum.
- * - Low-profile central datum (height <= 0.56m) NEVER collides with front or rear speakers.
- * - Curved architectural rotunda perimeter wall (r = 13.4m) with 16 brushed-titanium pilasters
- *   and overhead cove-lit skylight ring eliminates raw floating floor edges.
+ * Museum-Grade Obsidian & Limestone Circular Exhibition Rotunda + Low-Profile Optical Compass Datum.
+ * - Real granite/stone PBR roughness & normal maps on honed floor and gallery plinths.
+ * - Smooth 64-segment optical glass & brushed titanium central waveguide lens (replaces chunky 8-sided cylinder).
+ * - Low-profile central datum (height <= 0.44m) preserves 100% open sightlines across all 8 stages.
  */
 export function CentralArchitecturalAnchor({
   textures,
@@ -47,71 +48,83 @@ export function CentralArchitecturalAnchor({
   const coreRef = useRef<THREE.Mesh>(null);
   const coreMatRef = useRef<THREE.MeshPhysicalMaterial>(null);
   const targetColor = useMemo(() => new THREE.Color(activeAccentHex), [activeAccentHex]);
+  const halationTex = useMemo(() => getOpticalHalationTexture(), []);
 
   const mats = useMemo(() => {
     const graphiteStone = new THREE.MeshStandardMaterial({
-      color: '#FFFFFF',
+      color: '#F2F3F5',
       map: textures.pietraMarbleColor,
       normalMap: textures.stoneNormal,
+      roughnessMap: textures.stoneRoughness,
       normalScale: new THREE.Vector2(0.14, 0.14),
-      roughness: 0.48,
-      metalness: 0.10,
-      envMapIntensity: 0.68,
+      roughness: 0.56,
+      metalness: 0.05,
+      envMapIntensity: 0.65,
     });
 
     const frostSlab = new THREE.MeshStandardMaterial({
-      color: '#E6ECF5',
+      color: '#EAE7E0',
       map: textures.travertineColor,
       normalMap: textures.stoneNormal,
+      roughnessMap: textures.stoneRoughness,
       normalScale: new THREE.Vector2(0.10, 0.10),
-      roughness: 0.48,
-      metalness: 0.04,
-      envMapIntensity: 0.68,
+      roughness: 0.62,
+      metalness: 0.0,
+      envMapIntensity: 0.56,
     });
 
     const frostTrackRing = new THREE.MeshStandardMaterial({
-      color: '#DCE4F0',
+      color: '#E5E2DB',
       map: textures.travertineColor,
-      roughness: 0.52,
-      metalness: 0.05,
-      envMapIntensity: 0.60,
+      normalMap: textures.stoneNormal,
+      roughnessMap: textures.stoneRoughness,
+      normalScale: new THREE.Vector2(0.08, 0.08),
+      roughness: 0.64,
+      metalness: 0.0,
+      envMapIntensity: 0.52,
     });
 
-    const titaniumFin = new THREE.MeshStandardMaterial({
-      color: '#D5DDEC',
+    const titaniumFin = new THREE.MeshPhysicalMaterial({
+      color: '#D5DAE3',
       normalMap: textures.brushedAlloyNormal,
       roughnessMap: textures.brushedAlloyRoughness,
-      roughness: 0.24,
-      metalness: 0.88,
-      envMapIntensity: 1.06,
+      roughness: 0.22,
+      metalness: 0.94,
+      anisotropy: 0.65,
+      envMapIntensity: 1.24,
     });
 
     const rotundaWall = new THREE.MeshStandardMaterial({
-      color: '#1A2335',
-      roughness: 0.86,
-      metalness: 0.08,
-      envMapIntensity: 0.35,
+      color: '#0D0F14',
+      normalMap: textures.stoneNormal,
+      normalScale: new THREE.Vector2(0.08, 0.08),
+      roughness: 0.90,
+      metalness: 0.02,
+      envMapIntensity: 0.30,
       side: THREE.BackSide,
     });
 
     const pilasterGraphite = new THREE.MeshStandardMaterial({
-      color: '#263147',
-      normalMap: textures.anodizedMicroNormal,
-      normalScale: new THREE.Vector2(0.06, 0.06),
-      roughness: 0.48,
-      metalness: 0.22,
-      envMapIntensity: 0.65,
+      color: '#171A22',
+      normalMap: textures.graniteNormal,
+      roughnessMap: textures.graniteRoughness,
+      normalScale: new THREE.Vector2(0.10, 0.10),
+      roughness: 0.66,
+      metalness: 0.08,
+      envMapIntensity: 0.54,
     });
 
     const rotundaFloor = new THREE.MeshStandardMaterial({
-      color: '#D4DDEC',
+      color: '#E6E8ED',
       map: textures.oakPlankColor,
+      normalMap: textures.graniteNormal,
+      normalScale: new THREE.Vector2(0.14, 0.14),
       bumpMap: textures.oakPlankBump,
-      bumpScale: 0.005,
-      roughnessMap: textures.oakPlankRoughness,
-      roughness: 0.52,
-      metalness: 0.08,
-      envMapIntensity: 0.54,
+      bumpScale: 0.004,
+      roughnessMap: textures.graniteRoughness,
+      roughness: 0.54,
+      metalness: 0.06,
+      envMapIntensity: 0.72,
     });
 
     return {
@@ -137,7 +150,7 @@ export function CentralArchitecturalAnchor({
       coreMatRef.current.emissive.lerp(targetColor, 1 - Math.exp(-delta * 4.5));
     }
     if (coreRef.current && !detectReducedMotion()) {
-      coreRef.current.rotation.y = state.clock.elapsedTime * 0.28;
+      coreRef.current.rotation.y = state.clock.elapsedTime * 0.24;
     }
   });
 
@@ -148,7 +161,7 @@ export function CentralArchitecturalAnchor({
 
   return (
     <group name="central-orbit-anchor">
-      {/* Honed Soft-Graphite Architectural Rotunda Floor */}
+      {/* Honed Architectural Basalt Rotunda Floor */}
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
         position={[0, -0.006, 0]}
@@ -158,12 +171,12 @@ export function CentralArchitecturalAnchor({
         <circleGeometry args={[13.6, 96]} />
       </mesh>
 
-      {/* Curved Architectural Rotunda Wall Envelope (Eliminates raw floating circle edge!) */}
+      {/* Curved Obsidian Rotunda Wall Envelope */}
       <mesh position={[0, 2.55, 0]} material={mats.rotundaWall}>
         <cylinderGeometry args={[13.4, 13.4, 5.2, 72, 1, true]} />
       </mesh>
 
-      {/* 16 Architectural Acoustic Pilasters & Brushed-Titanium Vertical Reveals Around Rotunda */}
+      {/* 16 Architectural Acoustic Pilasters & Brushed-Titanium Vertical Reveals */}
       {Array.from({ length: 16 }, (_, i) => {
         const ang = ((i + 0.5) / 16) * Math.PI * 2;
         return (
@@ -176,22 +189,22 @@ export function CentralArchitecturalAnchor({
               <boxGeometry args={[0.46, 4.9, 0.24]} />
             </mesh>
             <mesh position={[0, 2.45, -0.13]} material={mats.titaniumFin}>
-              <boxGeometry args={[0.035, 4.6, 0.02]} />
+              <boxGeometry args={[0.028, 4.6, 0.02]} />
             </mesh>
           </group>
         );
       })}
 
-      {/* Overhead Coffered Rotunda Skylight Cove Ring (y = 4.75m) */}
+      {/* Overhead Coffered Rotunda Skylight Oculus Ring (y = 4.75m) */}
       <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 4.75, 0]} material={mats.pilasterGraphite}>
         <ringGeometry args={[4.4, 13.4, 72]} />
       </mesh>
       <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 4.72, 0]}>
-        <ringGeometry args={[4.85, 5.25, 72]} />
-        <meshStandardMaterial color="#EEF3FC" emissive="#DCE7FA" emissiveIntensity={1.15} roughness={0.3} />
+        <ringGeometry args={[4.88, 5.20, 72]} />
+        <meshStandardMaterial color="#FAF8F4" emissive="#F2EDE4" emissiveIntensity={1.15} roughness={0.3} />
       </mesh>
 
-      {/* High-Contrast Ceramic Frost Circular Exhibition Track Ring Under All Product Stages */}
+      {/* High-Contrast Warm Limestone Circular Exhibition Track Ring */}
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
         position={[0, 0.001, 0]}
@@ -219,12 +232,12 @@ export function CentralArchitecturalAnchor({
             rotation={[0, ang, 0]}
             material={mats.titaniumFin}
           >
-            <boxGeometry args={[0.020, 0.005, 2.44]} />
+            <boxGeometry args={[0.018, 0.005, 2.44]} />
           </mesh>
         );
       })}
 
-      {/* Low-Profile Sculpted Central Acoustic Compass Datum (height <= 0.46m — zero rear stage occlusion!) */}
+      {/* Low-Profile Sculpted Central Acoustic Compass Datum (height <= 0.44m) */}
       <mesh position={[0, 0.05, 0]} receiveShadow castShadow material={mats.graphiteStone}>
         <cylinderGeometry args={[1.42, 1.52, 0.10, 64]} />
       </mesh>
@@ -235,32 +248,43 @@ export function CentralArchitecturalAnchor({
         <cylinderGeometry args={[0.62, 0.68, 0.04, 64]} />
       </mesh>
       <mesh position={[0, 0.165, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[1.08, 0.009, 12, 64]} />
-        <meshStandardMaterial color="#E9EDF5" emissive={activeAccentHex} emissiveIntensity={1.1} />
+        <torusGeometry args={[1.08, 0.008, 16, 72]} />
+        <meshStandardMaterial color="#F3F4F6" emissive={activeAccentHex} emissiveIntensity={0.95} />
       </mesh>
 
-      {/* Low Sculpted Dichroic Acoustic Waveguide Lens at Center (y = 0.28m) */}
-      <mesh ref={coreRef} position={[0, 0.28, 0]}>
-        <cylinderGeometry args={[0.24, 0.42, 0.16, 8]} />
+      {/* Smooth 64-Segment Machined Optical Acoustic Waveguide Lens */}
+      <mesh ref={coreRef} position={[0, 0.255, 0]}>
+        <cylinderGeometry args={[0.26, 0.40, 0.11, 64]} />
         <meshPhysicalMaterial
           ref={coreMatRef}
-          color="#DCE4F2"
+          color="#DCE2EC"
           emissive={activeAccentHex}
-          emissiveIntensity={0.75}
-          roughness={0.22}
-          metalness={0.35}
-          clearcoat={0.6}
+          emissiveIntensity={0.45}
+          roughness={0.14}
+          metalness={0.25}
+          clearcoat={1.0}
+          clearcoatRoughness={0.04}
+          iridescence={0.65}
+          iridescenceIOR={1.38}
+          envMapIntensity={1.35}
         />
       </mesh>
+      <sprite position={[0, 0.34, 0]} scale={[1.15, 0.72, 1]}>
+        <spriteMaterial
+          map={halationTex}
+          color={activeAccentHex}
+          transparent
+          opacity={0.20}
+          depthWrite={false}
+          blending={THREE.AdditiveBlending}
+        />
+      </sprite>
     </group>
   );
 }
 
 /**
  * 8 Unobstructed Lathe-Turned & Stepped Museum Pedestals Proportioned & Contrast-Paired per Product.
- * - Zero tall opaque walls or boxy goalposts blocking sightlines across the circular gallery!
- * - Light finishes (`frost`, `lime`) rest on a Honed Soft-Graphite pad; dark/colored finishes rest
- *   on a Honed Ceramic-Frost pad framed by CNC-Brushed Titanium.
  */
 function StagePlinthGeometry({
   archetype,
@@ -284,13 +308,12 @@ function StagePlinthGeometry({
     titanium: THREE.Material;
   };
 }) {
-  const emissiveStrength = isSelected ? 1.45 : isHovered ? 1.05 : 0.45;
+  const emissiveStrength = isSelected ? 1.25 : isHovered ? 0.85 : 0.32;
   const topDeckMat = useDarkDeck ? mats.obsidian : mats.frost;
   const bodySupportMat = useDarkDeck ? mats.indigo : mats.obsidian;
 
   switch (archetype) {
     case 'portal-monolith': {
-      // Sculpted oval museum turntable podium for Monolith 01
       const bodyH = Math.max(0.12, plinthHeight - 0.08);
       return (
         <group scale={[1.15, 1, 0.92]}>
@@ -304,15 +327,14 @@ function StagePlinthGeometry({
             <cylinderGeometry args={[0.69, 0.70, 0.048, 56]} />
           </mesh>
           <mesh position={[0, plinthHeight - 0.076, 0]} rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[0.71, 0.009, 12, 56]} />
-            <meshStandardMaterial color="#E9EDF5" emissive={accentHex} emissiveIntensity={emissiveStrength} />
+            <torusGeometry args={[0.71, 0.008, 12, 56]} />
+            <meshStandardMaterial color="#F3F4F6" emissive={accentHex} emissiveIntensity={emissiveStrength} />
           </mesh>
         </group>
       );
     }
 
     case 'stereo-alcove': {
-      // Twin-column cantilevered oval bridge podium for Reference Duo (100% open sightline behind!)
       const legH = Math.max(0.14, plinthHeight - 0.08);
       return (
         <group>
@@ -330,8 +352,8 @@ function StagePlinthGeometry({
               <cylinderGeometry args={[0.71, 0.72, 0.05, 56]} />
             </mesh>
             <mesh position={[0, plinthHeight - 0.076, 0]} rotation={[Math.PI / 2, 0, 0]}>
-              <torusGeometry args={[0.73, 0.008, 12, 56]} />
-              <meshStandardMaterial color="#E9EDF5" emissive={accentHex} emissiveIntensity={emissiveStrength} />
+              <torusGeometry args={[0.73, 0.007, 12, 56]} />
+              <meshStandardMaterial color="#F3F4F6" emissive={accentHex} emissiveIntensity={emissiveStrength} />
             </mesh>
           </group>
         </group>
@@ -339,7 +361,6 @@ function StagePlinthGeometry({
     }
 
     case 'horizon-blade': {
-      // Wide aerodynamic cantilevered stadium blade podium for Arc Cinema Bar (zero blocking wall!)
       const stemH = Math.max(0.14, plinthHeight - 0.07);
       return (
         <group>
@@ -360,8 +381,8 @@ function StagePlinthGeometry({
               <cylinderGeometry args={[0.69, 0.70, 0.044, 56]} />
             </mesh>
             <mesh position={[0, plinthHeight - 0.070, 0]} rotation={[Math.PI / 2, 0, 0]}>
-              <torusGeometry args={[0.71, 0.008, 12, 56]} />
-              <meshStandardMaterial color="#E9EDF5" emissive={accentHex} emissiveIntensity={emissiveStrength} />
+              <torusGeometry args={[0.71, 0.007, 12, 56]} />
+              <meshStandardMaterial color="#F3F4F6" emissive={accentHex} emissiveIntensity={emissiveStrength} />
             </mesh>
           </group>
         </group>
@@ -369,7 +390,6 @@ function StagePlinthGeometry({
     }
 
     case 'seismic-well': {
-      // Low stepped acoustic isolation podium for Terra Sub (zero tall vertical bars!)
       return (
         <group>
           <mesh position={[0, plinthHeight * 0.36, 0]} castShadow receiveShadow material={bodySupportMat}>
@@ -382,15 +402,14 @@ function StagePlinthGeometry({
             <cylinderGeometry args={[0.73, 0.75, 0.036, 56]} />
           </mesh>
           <mesh position={[0, 0.03, 0]} rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[0.88, 0.010, 12, 56]} />
-            <meshStandardMaterial color="#E9EDF5" emissive={accentHex} emissiveIntensity={emissiveStrength} />
+            <torusGeometry args={[0.88, 0.008, 12, 56]} />
+            <meshStandardMaterial color="#F3F4F6" emissive={accentHex} emissiveIntensity={emissiveStrength} />
           </mesh>
         </group>
       );
     }
 
     case 'tower-columns': {
-      // Low heavy-duty octagonal/cylindrical stage deck for Titan 800
       return (
         <group>
           <mesh position={[0, plinthHeight * 0.42, 0]} castShadow receiveShadow material={bodySupportMat}>
@@ -400,15 +419,14 @@ function StagePlinthGeometry({
             <cylinderGeometry args={[0.76, 0.78, 0.044, 48]} />
           </mesh>
           <mesh position={[0, plinthHeight - 0.048, 0]} rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[0.80, 0.010, 12, 48]} />
-            <meshStandardMaterial color="#E9EDF5" emissive={accentHex} emissiveIntensity={emissiveStrength} />
+            <torusGeometry args={[0.80, 0.008, 12, 48]} />
+            <meshStandardMaterial color="#F3F4F6" emissive={accentHex} emissiveIntensity={emissiveStrength} />
           </mesh>
         </group>
       );
     }
 
     case 'terrace-steps': {
-      // Stepped concentric cylinder pedestal for Nomad Pro
       const midH = Math.max(0.16, plinthHeight - 0.18);
       return (
         <group>
@@ -425,15 +443,14 @@ function StagePlinthGeometry({
             <cylinderGeometry args={[0.57, 0.58, 0.044, 48]} />
           </mesh>
           <mesh position={[0, plinthHeight - 0.070, 0]} rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[0.59, 0.008, 12, 48]} />
-            <meshStandardMaterial color="#E9EDF5" emissive={accentHex} emissiveIntensity={emissiveStrength} />
+            <torusGeometry args={[0.59, 0.007, 12, 48]} />
+            <meshStandardMaterial color="#F3F4F6" emissive={accentHex} emissiveIntensity={emissiveStrength} />
           </mesh>
         </group>
       );
     }
 
     case 'elevated-needle': {
-      // Precision lathe-turned titanium stem pedestal for Pulse Go
       return (
         <group>
           <mesh position={[0, 0.05, 0]} receiveShadow material={bodySupportMat}>
@@ -449,8 +466,8 @@ function StagePlinthGeometry({
             <cylinderGeometry args={[0.49, 0.50, 0.044, 48]} />
           </mesh>
           <mesh position={[0, plinthHeight - 0.064, 0]} rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[0.51, 0.008, 12, 48]} />
-            <meshStandardMaterial color="#E9EDF5" emissive={accentHex} emissiveIntensity={emissiveStrength} />
+            <torusGeometry args={[0.51, 0.007, 12, 48]} />
+            <meshStandardMaterial color="#F3F4F6" emissive={accentHex} emissiveIntensity={emissiveStrength} />
           </mesh>
         </group>
       );
@@ -458,7 +475,6 @@ function StagePlinthGeometry({
 
     case 'atelier-vitrine':
     default: {
-      // Twin titanium blade & circular showcase turntable for Iso-Dock
       const stemH = Math.max(0.16, plinthHeight - 0.07);
       return (
         <group>
@@ -478,8 +494,8 @@ function StagePlinthGeometry({
             <cylinderGeometry args={[0.53, 0.54, 0.044, 48]} />
           </mesh>
           <mesh position={[0, plinthHeight - 0.064, 0]} rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[0.55, 0.008, 12, 48]} />
-            <meshStandardMaterial color="#E9EDF5" emissive={accentHex} emissiveIntensity={emissiveStrength} />
+            <torusGeometry args={[0.55, 0.007, 12, 48]} />
+            <meshStandardMaterial color="#F3F4F6" emissive={accentHex} emissiveIntensity={emissiveStrength} />
           </mesh>
         </group>
       );
@@ -534,6 +550,7 @@ export function OrbitProductStageNode({
   const productSpinRef = useRef<THREE.Group>(null);
   const currentYaw = useRef(0);
   const currentPitch = useRef(0);
+  const currentHoverLift = useRef(0);
 
   const rig = useMemo(
     () => buildManufacturedProductScene(gltf.scene, product.id, textures),
@@ -589,11 +606,17 @@ export function OrbitProductStageNode({
 
     currentYaw.current = THREE.MathUtils.lerp(currentYaw.current, desiredYaw, damp);
     currentPitch.current = THREE.MathUtils.lerp(currentPitch.current, desiredPitch, damp);
+    currentHoverLift.current = THREE.MathUtils.lerp(
+      currentHoverLift.current,
+      isHovered && !isSelected ? 0.028 : 0,
+      damp
+    );
 
     if (productSpinRef.current) {
       const tiltClearance =
         Math.abs(Math.sin(currentPitch.current)) * (rig.localSize[2] * normalizedScale * 0.55);
-      productSpinRef.current.position.y = product.orbitPlinthHeight + tiltClearance;
+      productSpinRef.current.position.y =
+        product.orbitPlinthHeight + tiltClearance + currentHoverLift.current;
       productSpinRef.current.rotation.set(currentPitch.current, currentYaw.current, 0);
     }
   });
@@ -638,7 +661,7 @@ export function OrbitProductStageNode({
         <planeGeometry args={[shadowW, shadowD]} />
       </mesh>
 
-      {/* Spatial 3D Callout Marker Over Surrounding Stages in Overview Mode */}
+      {/* Architectural Hairline Exhibition Marker Over Surrounding Stages */}
       {showOverviewBadges && !isFrontInOverview && (
         <Html
           position={[0, badgeY, 0]}
@@ -655,20 +678,16 @@ export function OrbitProductStageNode({
             }}
             onMouseEnter={() => onHoverStage(product.id)}
             onMouseLeave={() => onHoverStage(null)}
-            className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono-tech text-[10.5px] whitespace-nowrap shadow-[0_8px_20px_rgba(6,10,20,0.45)] backdrop-blur-md transition-all md:inline-flex ${
+            className={`hidden items-center gap-2 rounded-[2px] border px-2.5 py-1 font-mono-tech text-[10px] tracking-[0.12em] whitespace-nowrap shadow-[0_8px_24px_rgba(0,0,0,0.52)] backdrop-blur-md transition-all md:inline-flex ${
               isHovered
-                ? 'scale-105 border-[#26C6DA] bg-[#111827]/95 text-[#E9EDF5]'
+                ? 'scale-105 border-[#F3F4F6] bg-[#F3F4F6] text-[#08090C]'
                 : isCategoryMatch
-                  ? 'border-[#E9EDF5]/20 bg-[#111827]/80 text-[#DCE3F0] hover:border-[#26C6DA]'
-                  : 'border-[#30394B]/60 bg-[#111827]/55 text-[#AEB8CA]/65'
+                  ? 'border-[#F3F4F6]/18 bg-[#08090C]/84 text-[#F3F4F6]/85 hover:border-[#F3F4F6]/55'
+                  : 'border-[#F3F4F6]/8 bg-[#08090C]/48 text-[#F3F4F6]/35'
             }`}
           >
-            <span
-              className="h-1.5 w-1.5 rounded-full"
-              style={{ backgroundColor: product.orbitAccentHex }}
-            />
-            <span>0{stageIndex + 1}</span>
-            <span className="font-sans-brand font-medium">{product.shortTitle}</span>
+            <span className="opacity-55">0{stageIndex + 1}</span>
+            <span className="font-sans-brand font-medium tracking-normal">{product.shortTitle}</span>
           </button>
         </Html>
       )}

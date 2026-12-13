@@ -8,6 +8,9 @@ import {
   ROOM_PRODUCT_PLACEMENTS,
 } from '../../catalog/products';
 import { installationSound } from '../../audio/installationSound';
+import { gsap } from '../../motion/eases';
+import { scrollMotionState } from '../../motion/motionEngine';
+import { Magnetic } from '../../motion/Magnetic';
 import {
   adjustProductOrbit,
   adjustProductZoom,
@@ -26,9 +29,10 @@ interface ProductFocusEditorialProps {
 }
 
 /**
- * ALPHA 2.0 — Exhibition-Grade Product Focus Composition:
- * - 58% Foreground 3D Product Stage (large, brightly lit, zero text overlap)
- * - 42% Structured Exhibition Sheet in General Sans & IBM Plex Mono
+ * ALPHA 2.0 — Frameless Swiss Architectural Editorial Overlay (88/10/2 System):
+ * - Eliminates generic floating SaaS rounded-2xl cards and nested mini-boxes over the 3D scene
+ * - Uses 1px architectural hairlines, 3-column divide-x telemetry strip, and inverted alabaster monolith CTA
+ * - Driven by unified gsap.ticker ONLY while a chapter is active (eliminates zombie RAF loop!)
  */
 export function ProductFocusEditorial({
   timeline,
@@ -67,65 +71,70 @@ export function ProductFocusEditorial({
     const placement = ROOM_PRODUCT_PLACEMENTS[stopIdx];
     if (!placement) return;
 
-    let raf = 0;
     const enterSign = placement.editorialEnterFrom === 'left' ? -1 : 1;
 
     const syncDom = () => {
       const m = productMotions[stopIdx];
-      if (m) {
-        const isDesktop = window.innerWidth >= 768;
-        const travelVw = isDesktop ? 28 : 10;
-        const dxVw = (1 - m.editorialCross) * enterSign * travelVw;
-        const dyPx = isDesktop ? 0 : (1 - m.editorialCross) * 14;
-        const scaleVal = 0.97 + 0.03 * m.editorialSurface;
+      if (!m) return;
 
-        if (fieldBackdropRef.current) {
-          fieldBackdropRef.current.style.opacity = m.editorialSurface.toFixed(3);
-        }
+      const isDesktop = window.innerWidth >= 768;
+      const travelVw = isDesktop ? 24 : 8;
+      const dxVw = (1 - m.editorialCross) * enterSign * travelVw;
+      const dyPx = isDesktop ? 0 : (1 - m.editorialCross) * 14;
+      // Subtle Awwwards velocity micro-skew elasticity (clamped <= 1.2deg, strictly 0 at rest)
+      const velSkew = Math.max(
+        -1.2,
+        Math.min(1.2, scrollMotionState.smoothVelocity * 0.045)
+      );
 
-        if (crossWrapRef.current) {
-          crossWrapRef.current.style.transform = `translate3d(${dxVw.toFixed(2)}vw, ${dyPx.toFixed(1)}px, 0) scale(${scaleVal.toFixed(3)})`;
-        }
-
-        if (eyebrowRef.current) {
-          eyebrowRef.current.style.opacity = m.eyebrowReveal.toFixed(3);
-          eyebrowRef.current.style.transform = `translate3d(${((1 - m.eyebrowReveal) * enterSign * 16).toFixed(1)}px, 0, 0)`;
-        }
-
-        if (nameRef.current) {
-          nameRef.current.style.opacity = m.headlineReveal.toFixed(3);
-          nameRef.current.style.transform = `translate3d(${((1 - m.headlineReveal) * enterSign * 22).toFixed(1)}px, 0, 0)`;
-        }
-
-        if (headlineRef.current) {
-          headlineRef.current.style.opacity = m.headlineReveal.toFixed(3);
-          headlineRef.current.style.transform = `translate3d(${((1 - m.headlineReveal) * enterSign * 28).toFixed(1)}px, 0, 0)`;
-        }
-
-        if (copyRef.current) {
-          copyRef.current.style.opacity = m.copyReveal.toFixed(3);
-          copyRef.current.style.transform = `translate3d(0, ${((1 - m.copyReveal) * 14).toFixed(1)}px, 0)`;
-        }
-
-        if (specsRef.current) {
-          specsRef.current.style.opacity = m.specsReveal.toFixed(3);
-          specsRef.current.style.transform = `translate3d(0, ${((1 - m.specsReveal) * 12).toFixed(1)}px, 0)`;
-        }
-
-        if (actionRef.current) {
-          actionRef.current.style.opacity = m.actionReveal.toFixed(3);
-          actionRef.current.style.transform = `translate3d(0, ${((1 - m.actionReveal) * 10).toFixed(1)}px, 0)`;
-        }
-
-        if (hintWrapRef.current) {
-          hintWrapRef.current.style.opacity = m.actionReveal.toFixed(3);
-        }
+      if (fieldBackdropRef.current) {
+        fieldBackdropRef.current.style.opacity = m.editorialSurface.toFixed(3);
       }
-      raf = requestAnimationFrame(syncDom);
+
+      if (crossWrapRef.current) {
+        crossWrapRef.current.style.transform = `translate3d(${dxVw.toFixed(2)}vw, ${dyPx.toFixed(1)}px, 0) skewY(${velSkew.toFixed(2)}deg)`;
+      }
+
+      if (eyebrowRef.current) {
+        eyebrowRef.current.style.opacity = m.eyebrowReveal.toFixed(3);
+        eyebrowRef.current.style.transform = `translate3d(${((1 - m.eyebrowReveal) * enterSign * 14).toFixed(1)}px, 0, 0)`;
+      }
+
+      if (nameRef.current) {
+        nameRef.current.style.opacity = m.headlineReveal.toFixed(3);
+        nameRef.current.style.transform = `translate3d(0, ${((1 - m.headlineReveal) * 26).toFixed(1)}px, 0)`;
+      }
+
+      if (headlineRef.current) {
+        headlineRef.current.style.opacity = m.headlineReveal.toFixed(3);
+        headlineRef.current.style.transform = `translate3d(0, ${((1 - m.headlineReveal) * 18).toFixed(1)}px, 0)`;
+      }
+
+      if (copyRef.current) {
+        copyRef.current.style.opacity = m.copyReveal.toFixed(3);
+        copyRef.current.style.transform = `translate3d(0, ${((1 - m.copyReveal) * 12).toFixed(1)}px, 0)`;
+      }
+
+      if (specsRef.current) {
+        specsRef.current.style.opacity = m.specsReveal.toFixed(3);
+        specsRef.current.style.transform = `translate3d(0, ${((1 - m.specsReveal) * 10).toFixed(1)}px, 0)`;
+      }
+
+      if (actionRef.current) {
+        actionRef.current.style.opacity = m.actionReveal.toFixed(3);
+        actionRef.current.style.transform = `translate3d(0, ${((1 - m.actionReveal) * 8).toFixed(1)}px, 0)`;
+      }
+
+      if (hintWrapRef.current) {
+        hintWrapRef.current.style.opacity = m.actionReveal.toFixed(3);
+      }
     };
 
     syncDom();
-    return () => cancelAnimationFrame(raf);
+    gsap.ticker.add(syncDom);
+    return () => {
+      gsap.ticker.remove(syncDom);
+    };
   }, [stopIdx]);
 
   if (timeline.phase !== 'ready' || stopIdx < 0 || timeline.isClosingSection) {
@@ -155,11 +164,11 @@ export function ProductFocusEditorial({
         isEditorialRight ? 'md:flex-row' : 'md:flex-row-reverse'
       }`}
     >
-      {/* Controlled Deep-Space Feathered Backdrop Behind Information Sheet Only */}
+      {/* Pure Obsidian Feathered Architectural Backdrop Behind Typography Only */}
       <div
         ref={fieldBackdropRef}
         aria-hidden="true"
-        className={`pointer-events-none fixed inset-y-0 hidden w-[50vw] md:block ${
+        className={`pointer-events-none fixed inset-y-0 hidden w-[49vw] md:block ${
           isEditorialRight
             ? 'right-0 alpha-editorial-field-right'
             : 'left-0 alpha-editorial-field-left'
@@ -173,6 +182,7 @@ export function ProductFocusEditorial({
       <div className="relative z-10 flex h-[38vh] w-full shrink-0 flex-col justify-end px-5 pb-2 md:h-full md:w-[58%] md:px-12 md:pb-9">
         <div
           data-testid="product-interactive-stage"
+          data-cursor="DRAG"
           role="application"
           aria-label={`Interactive 3D view of ${product.name}. Drag to rotate, use + or - to zoom.`}
           tabIndex={0}
@@ -230,19 +240,19 @@ export function ProductFocusEditorial({
           {!timeline.hasInteractedWithProduct && (
             <span
               data-testid="drag-hint"
-              className="rounded-full border border-[#E9EDF5]/14 bg-[#111827]/78 px-3.5 py-1.5 font-mono-tech text-[11.5px] text-[#DCE3F0] backdrop-blur-md"
+              className="rounded-[2px] border border-[#F3F4F6]/16 bg-[#08090C]/80 px-3 py-1.5 font-mono-tech text-[10.5px] uppercase tracking-[0.14em] text-[#F3F4F6]/75 backdrop-blur-md"
             >
               {placement.interactionHint}
             </span>
           )}
 
           {timeline.canInteractWithProduct && (
-            <div className="pointer-events-auto hidden items-center gap-1.5 md:flex">
+            <div className="pointer-events-auto hidden items-center divide-x divide-[#F3F4F6]/12 border border-[#F3F4F6]/16 bg-[#08090C]/82 rounded-[2px] md:flex">
               <button
                 type="button"
                 aria-label="Zoom out"
                 onClick={() => adjustProductZoom(0.08)}
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E9EDF5]/16 bg-[#111827]/80 text-[#E9EDF5] transition-colors hover:border-[#26C6DA] hover:text-[#26C6DA]"
+                className="flex h-8 w-8 items-center justify-center text-[#F3F4F6]/75 transition-colors hover:bg-[#F3F4F6]/10 hover:text-[#F3F4F6]"
               >
                 <Minus className="h-3.5 w-3.5" />
               </button>
@@ -250,7 +260,7 @@ export function ProductFocusEditorial({
                 type="button"
                 aria-label="Zoom in"
                 onClick={() => adjustProductZoom(-0.08)}
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E9EDF5]/16 bg-[#111827]/80 text-[#E9EDF5] transition-colors hover:border-[#26C6DA] hover:text-[#26C6DA]"
+                className="flex h-8 w-8 items-center justify-center text-[#F3F4F6]/75 transition-colors hover:bg-[#F3F4F6]/10 hover:text-[#F3F4F6]"
               >
                 <Plus className="h-3.5 w-3.5" />
               </button>
@@ -262,106 +272,102 @@ export function ProductFocusEditorial({
               type="button"
               data-testid="reset-view-btn"
               onClick={() => resetProductInspection()}
-              className="pointer-events-auto inline-flex h-8 items-center gap-1.5 rounded-full border border-[#26C6DA]/55 bg-[#111827]/88 px-3.5 font-mono-tech text-[11.5px] text-[#26C6DA] transition-colors hover:bg-[#26C6DA]/14"
+              className="pointer-events-auto inline-flex h-8 items-center gap-1.5 rounded-[2px] border border-[#F3F4F6]/28 bg-[#08090C]/90 px-3 font-mono-tech text-[10.5px] uppercase tracking-[0.14em] text-[#F3F4F6] transition-colors hover:bg-[#F3F4F6] hover:text-[#08090C]"
             >
               <RotateCcw className="h-3 w-3" />
-              <span>Reset view</span>
+              <span>Reset View</span>
             </button>
           )}
         </div>
       </div>
 
       {/* =====================================================================
-          42% STRUCTURED EXHIBITION PRODUCT SHEET (General Sans + IBM Plex Mono)
+          42% FRAMELESS SWISS ARCHITECTURAL EDITORIAL SHEET
           ===================================================================== */}
       <aside
         aria-label={product.name}
-        className={`pointer-events-auto relative z-10 w-full bg-gradient-to-t from-[#111827] via-[#111827]/96 to-transparent px-4 pt-2 pb-4 md:w-[42%] md:max-w-[580px] md:bg-none md:pt-0 md:pb-0 ${
-          isEditorialRight ? 'md:pr-14 md:pl-2' : 'md:pl-14 md:pr-2'
+        className={`pointer-events-auto relative z-10 w-full bg-gradient-to-t from-[#08090C] via-[#08090C]/96 to-transparent px-5 pt-4 pb-5 md:w-[42%] md:max-w-[540px] md:bg-none md:pt-0 md:pb-0 ${
+          isEditorialRight ? 'md:pr-14 md:pl-4' : 'md:pl-14 md:pr-4'
         }`}
       >
-        <div
-          ref={crossWrapRef}
-          className="rounded-2xl border border-[#30394B]/85 bg-[#111827]/88 p-4 shadow-[0_24px_60px_rgba(6,10,20,0.58)] backdrop-blur-xl will-change-transform md:p-7"
-        >
-          {/* 1. Category, Chapter Counter & SKU */}
+        <div ref={crossWrapRef} className="will-change-transform">
+          {/* 1. Architectural Index Header */}
           <div
             ref={eyebrowRef}
-            className="flex items-center justify-between gap-3"
+            className="flex items-center justify-between gap-3 border-b border-[#F3F4F6]/12 pb-3"
             style={{ opacity: 0 }}
           >
-            <div className="inline-flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-[#4263FF]" aria-hidden="true" />
-              <span className="text-[12.5px] font-medium text-[#26C6DA] md:text-[13.5px]">
-                {product.categoryLabel}
-              </span>
-            </div>
-            <span className="font-mono-tech text-[11px] text-[#AEB8CA] md:text-[11.5px]">
-              0{stopIdx + 1}/05 · {product.sku}
+            <span className="alpha-index-label text-[#F3F4F6]/58">
+              0{stopIdx + 1} / 05 — {product.categoryLabel}
+            </span>
+            <span className="font-mono-tech text-[10.5px] tracking-[0.14em] text-[#F3F4F6]/40">
+              {product.sku}
             </span>
           </div>
 
-          {/* 2. Strong, Unmistakable General Sans Product Name */}
-          <h2
-            ref={nameRef}
-            data-testid="focused-product-name"
-            className="alpha-product-title mt-1.5 text-[24px] text-[#E9EDF5] md:mt-2 md:text-[34px] xl:text-[38px]"
-            style={{ opacity: 0 }}
-          >
-            {product.name}
-          </h2>
+          {/* 2. Monumental General Sans Product Name */}
+          <div className="overflow-hidden pt-3 md:pt-4">
+            <h2
+              ref={nameRef}
+              data-testid="focused-product-name"
+              className="alpha-product-title-compact text-[#F3F4F6]"
+              style={{ opacity: 0 }}
+            >
+              {product.name}
+            </h2>
+          </div>
 
-          {/* 3. Prominent Positioning Statement */}
+          {/* 3. Editorial Positioning Statement */}
           <p
             ref={headlineRef}
-            className="alpha-positioning-line mt-1 line-clamp-2 text-[14.5px] text-[#DCE3F0] md:mt-2 md:line-clamp-none md:text-[18px]"
+            className="alpha-positioning-line mt-2 line-clamp-2 text-[15px] text-[#F3F4F6]/82 md:mt-3 md:line-clamp-none md:text-[18px]"
             style={{ opacity: 0 }}
           >
             {product.positioningStatement}
           </p>
 
-          {/* 4. Readable Supporting Description */}
+          {/* 4. Concise Supporting Copy */}
           <p
             ref={copyRef}
-            className="mt-1.5 hidden text-[14px] leading-[1.58] text-[#AEB8CA] sm:line-clamp-2 md:mt-2.5 md:block md:line-clamp-none md:text-[15px] md:leading-[1.62]"
+            className="mt-2 hidden text-[14.5px] leading-[1.64] text-[#F3F4F6]/56 md:mt-3 md:block"
             style={{ opacity: 0 }}
           >
             {product.description}
           </p>
 
-          {/* 5. Key Benefit Modules + Verified Finishes */}
-          <div ref={specsRef} className="mt-3 md:mt-5" style={{ opacity: 0 }}>
-            <div className="hidden grid-cols-3 gap-2.5 md:grid">
-              {product.keyBenefits.map((b) => (
+          {/* 5. Frameless 3-Column Architectural Telemetry Strip + Finish Selector */}
+          <div ref={specsRef} className="mt-4 md:mt-6" style={{ opacity: 0 }}>
+            <div className="hidden grid-cols-3 divide-x divide-[#F3F4F6]/12 border-y border-[#F3F4F6]/12 py-3.5 md:grid">
+              {product.keyBenefits.map((b, i) => (
                 <div
                   key={b.title}
-                  className="rounded-xl border border-[#30394B] bg-[#182235] p-3"
+                  className={`${i === 0 ? 'pr-3.5' : i === 2 ? 'pl-3.5' : 'px-3.5'}`}
                 >
-                  <p className="font-mono-tech text-[12px] font-medium text-[#26C6DA]">
+                  <p className="font-mono-tech text-[12px] font-medium text-[#F3F4F6]">
                     {b.metric}
                   </p>
-                  <p className="mt-1 text-[13px] font-semibold leading-tight text-[#E9EDF5]">
+                  <p className="mt-1 text-[12px] leading-snug text-[#F3F4F6]/52">
                     {b.title}
                   </p>
                 </div>
               ))}
             </div>
 
-            {/* Mobile compact spec bar */}
-            <div className="flex flex-wrap gap-1.5 md:hidden">
+            {/* Mobile compact hairline specs */}
+            <div className="flex flex-wrap gap-3 border-y border-[#F3F4F6]/12 py-2.5 md:hidden">
               {product.essentialSpecs.slice(0, 2).map((s) => (
                 <span
                   key={s.label}
-                  className="rounded-md border border-[#30394B] bg-[#182235] px-2 py-0.5 font-mono-tech text-[11px] text-[#DCE3F0]"
+                  className="font-mono-tech text-[11px] text-[#F3F4F6]/72"
                 >
                   {s.value}
                 </span>
               ))}
             </div>
 
-            {/* Finish Swatch Row + Compatibility */}
-            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-3 border-t border-[#30394B]/80 pt-2.5 md:mt-3.5 md:pt-3.5">
-              <div className="flex items-center gap-3">
+            {/* Finish Swatch Row */}
+            <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3 md:mt-5">
+              <div className="flex items-center gap-3.5">
                 <div className="flex items-center gap-2.5">
                   {product.availableFinishes.map((finId) => {
                     const sw = FINISH_SWATCHES[finId];
@@ -379,8 +385,8 @@ export function ProductFocusEditorial({
                         aria-pressed={selected}
                         className={`h-5 w-5 rounded-full border border-white/25 transition-transform ${
                           selected
-                            ? 'scale-120 ring-2 ring-[#26C6DA] ring-offset-2 ring-offset-[#111827]'
-                            : 'opacity-80 hover:opacity-100'
+                            ? 'scale-120 ring-1 ring-[#F3F4F6] ring-offset-2 ring-offset-[#08090C]'
+                            : 'opacity-70 hover:opacity-100'
                         }`}
                         style={{ backgroundColor: sw.chassisHex }}
                       />
@@ -390,11 +396,11 @@ export function ProductFocusEditorial({
                 <div>
                   <span
                     data-testid="active-finish-label"
-                    className="block text-[13.5px] font-medium text-[#E9EDF5]"
+                    className="block text-[13.5px] font-medium text-[#F3F4F6]"
                   >
                     {activeSwatch.name}
                   </span>
-                  <span className="hidden font-mono-tech text-[11px] text-[#AEB8CA] md:block">
+                  <span className="hidden font-mono-tech text-[10.5px] text-[#F3F4F6]/44 md:block">
                     {compatibleNames ? `Pairs with ${compatibleNames}` : activeSwatch.materialNote}
                   </span>
                 </div>
@@ -402,37 +408,42 @@ export function ProductFocusEditorial({
             </div>
           </div>
 
-          {/* 6. Price & Primary Electric Blue Action */}
+          {/* 6. Price & Inverted Alabaster Monolith Action Row */}
           <div
             ref={actionRef}
-            className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-[#30394B]/80 pt-4 md:mt-5"
+            className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-[#F3F4F6]/12 pt-4 md:mt-6 md:pt-5"
             style={{ opacity: 0 }}
           >
             <span
               data-testid="focused-product-price"
-              className="text-[26px] font-semibold tracking-[-0.025em] tabular-nums text-[#E9EDF5] md:text-[32px]"
+              className="font-sans-brand text-[26px] font-semibold tracking-[-0.03em] tabular-nums text-[#F3F4F6] md:text-[32px]"
             >
               ${product.price.toLocaleString()}
             </span>
 
-            <div className="flex flex-wrap items-center gap-2.5 md:gap-3.5">
-              <button
-                type="button"
-                data-testid="add-to-bag-btn"
-                onClick={() => {
-                  installationSound.triggerUiTick(760);
-                  onAddToBag(product.id, activeFinish);
-                }}
-                className="rounded-xl bg-[#4263FF] px-6 py-2.5 text-[14px] font-semibold text-white shadow-[0_8px_24px_rgba(66,99,255,0.34)] transition-colors hover:bg-[#5472FF] md:px-7 md:py-3 md:text-[14.5px]"
-              >
-                Reserve
-              </button>
+            <div className="flex flex-wrap items-center gap-2.5 md:gap-3">
+              <Magnetic strength={7}>
+                <button
+                  type="button"
+                  data-testid="add-to-bag-btn"
+                  onClick={() => {
+                    installationSound.triggerUiTick(760);
+                    onAddToBag(product.id, activeFinish);
+                  }}
+                  className="alpha-btn-monolith group px-6 py-2.5 text-[13.5px] md:px-7 md:py-3"
+                >
+                  <span className="alpha-btn-roll">
+                    <span>Reserve</span>
+                    <span aria-hidden="true">Reserve</span>
+                  </span>
+                </button>
+              </Magnetic>
 
               <button
                 type="button"
                 data-testid="open-specs-btn"
                 onClick={() => onOpenSpecs(product)}
-                className="rounded-xl border border-[#30394B] bg-[#182235] px-4 py-2.5 text-[13.5px] font-medium text-[#E9EDF5] transition-colors hover:border-[#26C6DA] hover:text-[#26C6DA] md:py-3"
+                className="alpha-btn-hairline px-4 py-2.5 text-[13px] md:py-3"
               >
                 Specs
               </button>
@@ -441,7 +452,7 @@ export function ProductFocusEditorial({
                 type="button"
                 data-testid="focused-product-route-btn"
                 onClick={() => onNavigateProduct(product.id)}
-                className="inline-flex items-center gap-1 px-2 py-2 text-[13.5px] font-medium text-[#AEB8CA] transition-colors hover:text-[#E9EDF5]"
+                className="inline-flex items-center gap-1 px-1.5 py-2 font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#F3F4F6]/62 transition-colors hover:text-[#F3F4F6]"
               >
                 <span>Details</span>
                 <ArrowUpRight className="h-3.5 w-3.5" />

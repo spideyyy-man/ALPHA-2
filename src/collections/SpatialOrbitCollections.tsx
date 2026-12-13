@@ -1,7 +1,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Environment, useGLTF } from '@react-three/drei';
+import { ContactShadows } from '@react-three/drei';
 import {
   ArrowLeft,
   ArrowRight,
@@ -20,12 +20,15 @@ import {
 } from '../catalog/products';
 import { formatUsd } from '../design-system/tokens';
 import { installationSound } from '../audio/installationSound';
+import { Magnetic } from '../motion/Magnetic';
+import { pointerBus } from '../motion/motionEngine';
 import {
   detectInitialQualityTier,
   detectReducedMotion,
   QUALITY_PRESETS,
   QualitySettings,
 } from '../rendering/quality';
+import { StudioEnvironmentRig } from '../rendering/StudioEnvironmentRig';
 import { useRoomTextures } from '../rendering/roomTextures';
 import { ComparisonSheet } from './ComparisonSheet';
 import {
@@ -35,8 +38,6 @@ import {
   ORBIT_RADIUS,
   OrbitProductStageNode,
 } from './OrbitStageArchitecture';
-
-CATALOG_PRODUCTS.forEach((p) => useGLTF.preload(p.modelUrl));
 
 export type OrbitViewMode = 'overview' | 'focus' | 'inspect360';
 type OrbitCategoryFilter = 'all' | 'home' | 'cinema' | 'portable';
@@ -157,16 +158,20 @@ function OrbitCameraAndLightingDirector({
     return o;
   }, []);
 
+  // Hoisted scratch vectors (0 per-frame GC allocations!)
   const desiredCam = useMemo(() => new THREE.Vector3(), []);
   const desiredLook = useMemo(() => new THREE.Vector3(), []);
   const radialDir = useMemo(() => new THREE.Vector3(), []);
   const rightDir = useMemo(() => new THREE.Vector3(), []);
   const worldUp = useMemo(() => new THREE.Vector3(0, 1, 0), []);
-  const rimColorObj = useMemo(() => new THREE.Color('#26C6DA'), []);
+  const tmpTargetPos = useMemo(() => new THREE.Vector3(), []);
+  const tmpSpotPos = useMemo(() => new THREE.Vector3(), []);
+  const tmpRimPos = useMemo(() => new THREE.Vector3(), []);
+  const rimColorObj = useMemo(() => new THREE.Color('#DCE8FF'), []);
+  const reducedMotion = useMemo(() => detectReducedMotion(), []);
 
   useFrame((_, delta) => {
-    const reduced = detectReducedMotion();
-    const damp = reduced || delta > 0.2 ? 1.0 : 1 - Math.exp(-delta * 5.8);
+    const damp = reducedMotion || delta > 0.2 ? 1.0 : 1 - Math.exp(-delta * 6.0);
     const persp = camera as THREE.PerspectiveCamera;
     const isPortrait = size.width < 768;
 
@@ -195,14 +200,15 @@ function OrbitCameraAndLightingDirector({
     const [sx, , sz] = getOrbitStageWorldPos(activeIdx, total);
     const prodCenterY = activeProduct.orbitPlinthHeight + activeProduct.orbitProductScale * 0.44;
 
+    const parallaxX = !reducedMotion && !isPortrait ? pointerBus.smoothX * 0.16 : 0;
+    const parallaxY = !reducedMotion && !isPortrait ? pointerBus.smoothY * 0.08 : 0;
+
     if (mode === 'overview') {
-      // Portrait mobile aims lower (-0.84) so the front 3D speaker sits cleanly in the open
-      // middle window above the discovery card with zero text overlapping the product!
       const overviewDist = isPortrait ? 13.1 : 10.45;
       const overviewY = isPortrait ? 4.35 : 3.32;
       desiredCam.set(
-        Math.sin(currentAzimuth.current) * overviewDist,
-        overviewY,
+        Math.sin(currentAzimuth.current) * overviewDist + parallaxX,
+        overviewY + parallaxY,
         Math.cos(currentAzimuth.current) * overviewDist
       );
       desiredLook.set(0, isPortrait ? -0.86 : 0.48, 0);
@@ -230,9 +236,9 @@ function OrbitCameraAndLightingDirector({
       } else {
         const lateralShift = mode === 'focus' ? (isWideStage ? 0.86 : 0.72) : 0.0;
         desiredCam
-          .set(sx, prodCenterY + (mode === 'inspect360' ? 0.22 : 0.34), sz)
+          .set(sx, prodCenterY + (mode === 'inspect360' ? 0.22 : 0.34) + parallaxY * 0.45, sz)
           .addScaledVector(radialDir, baseFocusDist)
-          .addScaledVector(rightDir, mode === 'focus' ? 0.36 : 0.06);
+          .addScaledVector(rightDir, (mode === 'focus' ? 0.36 : 0.06) + parallaxX * 0.45);
 
         desiredLook
           .set(sx, prodCenterY - 0.02, sz)
@@ -248,31 +254,28 @@ function OrbitCameraAndLightingDirector({
     persp.lookAt(currentLookAt.current);
     persp.updateProjectionMatrix();
 
-    keyTargetObj.position.lerp(new THREE.Vector3(sx, prodCenterY, sz), damp);
+    tmpTargetPos.set(sx, prodCenterY, sz);
+    keyTargetObj.position.lerp(tmpTargetPos, damp);
     keyTargetObj.updateMatrixWorld();
 
     if (stageKeySpotRef.current) {
-      stageKeySpotRef.current.position.lerp(
-        new THREE.Vector3(sx * 1.32, prodCenterY + 2.8, sz * 1.32),
-        damp
-      );
+      tmpSpotPos.set(sx * 1.32, prodCenterY + 2.8, sz * 1.32);
+      stageKeySpotRef.current.position.lerp(tmpSpotPos, damp);
       stageKeySpotRef.current.intensity = THREE.MathUtils.lerp(
         stageKeySpotRef.current.intensity,
-        mode === 'overview' ? 2.8 : 3.9,
+        mode === 'overview' ? 6.5 : 10.5,
         damp
       );
     }
 
-    rimColorObj.set(activeProduct.orbitRimHex);
+    rimColorObj.set(activeProduct.orbitRimHex || '#DCE8FF');
     if (stageRimLightRef.current) {
-      stageRimLightRef.current.position.lerp(
-        new THREE.Vector3(sx * 0.72, prodCenterY + 0.98, sz * 0.72),
-        damp
-      );
+      tmpRimPos.set(sx * 0.72, prodCenterY + 0.98, sz * 0.72);
+      stageRimLightRef.current.position.lerp(tmpRimPos, damp);
       stageRimLightRef.current.color.lerp(rimColorObj, damp);
       stageRimLightRef.current.intensity = THREE.MathUtils.lerp(
         stageRimLightRef.current.intensity,
-        mode === 'overview' ? 1.85 : 2.9,
+        mode === 'overview' ? 2.6 : 4.4,
         damp
       );
     }
@@ -280,7 +283,7 @@ function OrbitCameraAndLightingDirector({
     if (ambientHemiRef.current) {
       ambientHemiRef.current.intensity = THREE.MathUtils.lerp(
         ambientHemiRef.current.intensity,
-        mode === 'overview' ? 0.92 : 0.74,
+        mode === 'overview' ? 0.62 : 0.48,
         damp
       );
     }
@@ -290,57 +293,52 @@ function OrbitCameraAndLightingDirector({
     <group name="orbit-lighting-rig">
       <primitive object={keyTargetObj} />
 
-      <Environment
-        files="/hdri/studio_small_09_1k.hdr"
-        environmentIntensity={quality.envIntensity * 0.98}
-      />
+      <StudioEnvironmentRig preset="rotunda" intensity={quality.envIntensity} />
 
-      <hemisphereLight ref={ambientHemiRef} args={['#DCE5F5', '#242F44', 0.92]} />
+      <hemisphereLight ref={ambientHemiRef} args={['#EDEFF4', '#161922', 0.62]} />
 
       {/* Primary Overhead Rotunda Daylight Key */}
       <directionalLight
         position={[5.5, 9.6, 6.5]}
-        color="#F2F6FC"
-        intensity={2.25}
+        color="#FAF8F4"
+        intensity={2.15}
         castShadow={quality.shadows}
         shadow-mapSize-width={quality.shadowMapSize}
         shadow-mapSize-height={quality.shadowMapSize}
         shadow-camera-near={1}
-        shadow-camera-far={26}
-        shadow-camera-left={-8.5}
-        shadow-camera-right={8.5}
-        shadow-camera-top={8.5}
-        shadow-camera-bottom={-8.5}
-        shadow-bias={-0.0004}
+        shadow-camera-far={24}
+        shadow-camera-left={-7.8}
+        shadow-camera-right={7.8}
+        shadow-camera-top={7.8}
+        shadow-camera-bottom={-7.8}
+        shadow-bias={-0.0003}
+        shadow-normalBias={0.022}
       />
 
-      {/* Opposite Architectural Fill so All 8 Stages Stay Evenly Sculpted */}
-      <directionalLight position={[-6.2, 6.8, -5.8]} color="#D2DDF0" intensity={1.25} />
+      {/* Opposite Architectural Gallery Fill */}
+      <directionalLight position={[-6.2, 6.8, -5.8]} color="#D6E2F5" intensity={1.05} />
 
-      {/* Central Rotunda Skylight Fill */}
-      <pointLight position={[0, 3.6, 0]} color="#DCE7FA" intensity={1.95} distance={16} decay={1.4} />
-
-      {/* Active Stage Sculpting Key */}
+      {/* Active Stage Sculpting Key (Physical decay=2) */}
       <spotLight
         ref={stageKeySpotRef}
         position={[0, 3.8, 7.2]}
         target={keyTargetObj}
-        color="#F4F7FC"
-        intensity={3.0}
-        distance={12}
-        angle={0.76}
+        color="#FAF8F5"
+        intensity={6.5}
+        distance={13}
+        angle={0.74}
         penumbra={0.90}
-        decay={1.35}
+        decay={2}
       />
 
-      {/* Product-Specific Controlled Rim Accent */}
+      {/* Product-Specific Controlled Edge Rim */}
       <pointLight
         ref={stageRimLightRef}
         position={[0, 1.8, 4.2]}
-        color="#26C6DA"
-        intensity={2.0}
-        distance={7.2}
-        decay={1.45}
+        color="#DCE8FF"
+        intensity={2.8}
+        distance={7.5}
+        decay={2}
       />
     </group>
   );
@@ -385,43 +383,47 @@ function SpatialOrbitWorld({
 
   const stageMats = useMemo(() => {
     const obsidian = new THREE.MeshStandardMaterial({
-      color: '#FFFFFF',
+      color: '#F2F3F5',
       map: textures.pietraMarbleColor,
       normalMap: textures.stoneNormal,
+      roughnessMap: textures.stoneRoughness,
       normalScale: new THREE.Vector2(0.14, 0.14),
-      roughness: 0.46,
-      metalness: 0.12,
-      envMapIntensity: 0.72,
+      roughness: 0.50,
+      metalness: 0.06,
+      envMapIntensity: 0.68,
     });
     const frost = new THREE.MeshStandardMaterial({
-      color: '#E6ECF5',
+      color: '#EAE7E0',
       map: textures.travertineColor,
       normalMap: textures.stoneNormal,
+      roughnessMap: textures.stoneRoughness,
       normalScale: new THREE.Vector2(0.10, 0.10),
-      roughness: 0.46,
-      metalness: 0.05,
-      envMapIntensity: 0.72,
+      roughness: 0.56,
+      metalness: 0.0,
+      envMapIntensity: 0.56,
     });
     const indigo = new THREE.MeshStandardMaterial({
-      color: '#2C364B',
+      color: '#191D26',
       normalMap: textures.anodizedMicroNormal,
+      roughnessMap: textures.anodizedRoughness,
       normalScale: new THREE.Vector2(0.06, 0.06),
       roughness: 0.44,
-      metalness: 0.26,
-      envMapIntensity: 0.74,
+      metalness: 0.34,
+      envMapIntensity: 0.68,
     });
-    const titanium = new THREE.MeshStandardMaterial({
-      color: '#D5DDEC',
+    const titanium = new THREE.MeshPhysicalMaterial({
+      color: '#D5DAE3',
       normalMap: textures.brushedAlloyNormal,
       roughnessMap: textures.brushedAlloyRoughness,
-      roughness: 0.24,
-      metalness: 0.88,
-      envMapIntensity: 1.08,
+      roughness: 0.22,
+      metalness: 0.94,
+      anisotropy: 0.68,
+      envMapIntensity: 1.24,
     });
     const shadow = new THREE.MeshBasicMaterial({
       map: textures.contactShadowDisc,
       transparent: true,
-      opacity: 0.70,
+      opacity: 0.72,
       depthWrite: false,
       polygonOffset: true,
       polygonOffsetFactor: -1,
@@ -439,8 +441,8 @@ function SpatialOrbitWorld({
 
   return (
     <>
-      <color attach="background" args={['#141D2E']} />
-      <fog attach="fog" args={['#141D2E', 18.0, 38.0]} />
+      <color attach="background" args={['#08090C']} />
+      <fog attach="fog" args={['#08090C', 17.5, 36.0]} />
 
       <OrbitDiagnosticsProbe />
 
@@ -459,6 +461,20 @@ function SpatialOrbitWorld({
         activeAccentHex={activeProd.orbitAccentHex}
         stageCount={products.length}
       />
+
+      {/* Baked 1-Frame Architectural Floor Contact Shadows once all stages mount */}
+      {quality.contactShadows && mountedCount >= products.length && (
+        <ContactShadows
+          position={[0, 0.005, 0]}
+          opacity={0.42}
+          scale={15.0}
+          blur={2.2}
+          far={2.8}
+          resolution={256}
+          frames={1}
+          color="#040508"
+        />
+      )}
 
       {products.slice(0, mountedCount).map((prod, idx) => (
         <OrbitProductStageNode
@@ -532,9 +548,19 @@ export function SpatialOrbitCollections({
   const [inspectYaw, setInspectYaw] = useState(0);
   const [inspectPitch, setInspectPitch] = useState(0);
   const [inspectZoom, setInspectZoom] = useState(1.0);
+  const [contextLost, setContextLost] = useState(false);
 
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [isCompareOpen, setIsCompareOpen] = useState(false);
+
+  const cleanupLossRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      cleanupLossRef.current?.();
+      cleanupLossRef.current = null;
+    };
+  }, []);
 
   const categoryProductIds = useMemo(() => {
     const found = CATEGORY_FILTERS.find((c) => c.id === categoryFilter) ?? CATEGORY_FILTERS[0];
@@ -676,18 +702,22 @@ export function SpatialOrbitCollections({
     .map((id) => CATALOG_PRODUCTS.find((p) => p.id === id))
     .filter((p): p is CatalogProduct => Boolean(p));
 
+  const yawDeg = Math.round(((inspectYaw * 180) / Math.PI) % 360);
+  const pitchDeg = Math.round((inspectPitch * 180) / Math.PI);
+
   return (
     <main
       data-testid="spatial-orbit-collections"
       data-orbit-mode={mode}
       aria-label="ALPHA Circular Spatial Collections"
-      className="fixed inset-0 overflow-hidden bg-[#111827] text-[#E9EDF5] select-none"
+      className="fixed inset-0 overflow-hidden bg-[#08090C] text-[#F3F4F6] select-none"
     >
       {/* =====================================================================
           INTERACTIVE 3D CIRCULAR ROTUNDA VIEWPORT
           ===================================================================== */}
       <div
         data-testid="orbit-3d-viewport"
+        data-cursor={mode === 'overview' ? 'DRAG' : '360°'}
         className="absolute inset-0 z-0 cursor-grab active:cursor-grabbing"
         style={{ touchAction: 'none' }}
         onWheel={(e) => {
@@ -743,138 +773,173 @@ export function SpatialOrbitCollections({
           dragRef.current.moved = false;
         }}
       >
-        <Canvas
-          dpr={quality.dpr}
-          shadows={quality.shadows}
-          camera={{ position: [0, 3.32, 10.45], fov: 40, near: 0.05, far: 54 }}
-          gl={{
-            antialias: quality.antialias,
-            powerPreference: 'high-performance',
-            toneMapping: THREE.ACESFilmicToneMapping,
-            toneMappingExposure: 1.06,
-          }}
-        >
-          <Suspense fallback={null}>
-            <SpatialOrbitWorld
-              products={orbitProducts}
-              mountedCount={mountedCount}
-              mode={mode}
-              targetOrbitAzimuth={targetAzimuth}
-              frontIndex={frontIndex}
-              selectedIndex={selectedIndex}
-              categoryProductIds={categoryProductIds}
-              hoveredProductId={hoveredProductId}
-              selectedFinishes={selectedFinishes}
-              inspectYaw={inspectYaw}
-              inspectPitch={inspectPitch}
-              inspectZoom={inspectZoom}
-              quality={quality}
-              onHoverStage={setHoveredProductId}
-              onSelectStage={handleSelectStage}
-              onFrontIndexChange={setFrontIndex}
+        {contextLost ? (
+          <div className="flex h-full w-full items-center justify-center bg-[#08090C] p-12 text-center">
+            <img
+              src={discoverProduct.studioPortraits.primary}
+              alt={discoverProduct.name}
+              className="max-h-[60vh] max-w-full object-contain"
             />
-          </Suspense>
-        </Canvas>
+          </div>
+        ) : (
+          <Canvas
+            dpr={quality.dpr}
+            shadows={quality.shadows ? 'percentage' : false}
+            camera={{ position: [0, 3.32, 10.45], fov: 40, near: 0.05, far: 54 }}
+            gl={{
+              antialias: quality.antialias,
+              powerPreference: 'high-performance',
+              toneMapping: THREE.AgXToneMapping,
+              toneMappingExposure: 1.02,
+            }}
+            onCreated={({ gl }) => {
+              const onLost = (e: Event) => {
+                e.preventDefault();
+                setContextLost(true);
+              };
+              gl.domElement.addEventListener('webglcontextlost', onLost, false);
+              cleanupLossRef.current = () => {
+                gl.domElement.removeEventListener('webglcontextlost', onLost, false);
+              };
+            }}
+          >
+            <Suspense fallback={null}>
+              <SpatialOrbitWorld
+                products={orbitProducts}
+                mountedCount={mountedCount}
+                mode={mode}
+                targetOrbitAzimuth={targetAzimuth}
+                frontIndex={frontIndex}
+                selectedIndex={selectedIndex}
+                categoryProductIds={categoryProductIds}
+                hoveredProductId={hoveredProductId}
+                selectedFinishes={selectedFinishes}
+                inspectYaw={inspectYaw}
+                inspectPitch={inspectPitch}
+                inspectZoom={inspectZoom}
+                quality={quality}
+                onHoverStage={setHoveredProductId}
+                onSelectStage={handleSelectStage}
+                onFrontIndexChange={setFrontIndex}
+              />
+            </Suspense>
+          </Canvas>
+        )}
       </div>
 
       {/* =====================================================================
-          LAYER 1 & 2: OVERVIEW & DISCOVER SPATIAL OVERLAY
+          LAYER 1 & 2: OVERVIEW & DISCOVER FRAMELESS SWISS HUD
           ===================================================================== */}
       {mode === 'overview' && discoverProduct && (
         <>
-          <div className="pointer-events-none fixed inset-x-4 top-18 z-20 flex flex-wrap items-start justify-between gap-4 md:inset-x-12 md:top-20">
+          <div className="pointer-events-none fixed inset-x-6 top-18 z-20 flex flex-wrap items-start justify-between gap-4 md:inset-x-12 md:top-20">
             <div className="max-w-md">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#E9EDF5]/14 bg-[#111827]/78 px-3 py-1 font-mono-tech text-[11px] text-[#26C6DA] backdrop-blur-md">
-                <span className="h-2 w-2 rounded-full bg-[#4263FF]" aria-hidden="true" />
-                <span>
-                  Circular Gallery · 0{orbitProducts.indexOf(discoverProduct) + 1} / 0
-                  {orbitProducts.length}
-                </span>
-              </div>
-              <h1 className="font-editorial mt-2 text-[28px] leading-[0.98] tracking-[-0.02em] text-[#E9EDF5] md:text-[46px]">
-                Engineered Objects in Orbit.
+              <p className="alpha-index-label text-[#F3F4F6]/50">
+                Spatial Gallery · 0{orbitProducts.indexOf(discoverProduct) + 1} / 0
+                {orbitProducts.length}
+              </p>
+              <h1 className="font-editorial mt-2 text-[30px] leading-[0.95] tracking-[-0.02em] text-[#F3F4F6] md:text-[48px]">
+                Engineered Objects <span className="italic">in Orbit.</span>
               </h1>
-              <p className="mt-1.5 hidden max-w-[38ch] text-[14px] leading-[1.55] text-[#DCE3F0]/85 md:block">
-                Drag or scroll around the circular rotunda. Select any architectural pedestal or 3D badge to inspect in 360°.
+              <p className="mt-2 hidden max-w-[38ch] text-[13.5px] leading-[1.58] text-[#F3F4F6]/58 md:block">
+                Drag or scroll around the rotunda. Select any pedestal to inspect in 360°.
               </p>
             </div>
 
-            {/* Category Filter Pill Bar */}
-            {orbitProducts.length > 3 && (
-              <div
-                role="group"
-                aria-label="Filter collection by category"
-                className="pointer-events-auto hidden items-center gap-1 rounded-full border border-[#30394B] bg-[#111827]/84 p-1 backdrop-blur-md lg:flex"
-              >
-                {CATEGORY_FILTERS.map((cat) => {
-                  const active = categoryFilter === cat.id;
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => handleSelectCategory(cat.id)}
-                      className={`rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition-colors ${
-                        active
-                          ? 'bg-[#4263FF] text-white'
-                          : 'text-[#AEB8CA] hover:text-[#E9EDF5]'
-                      }`}
-                    >
-                      {cat.label}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
+            {/* Right Top Rail: Category Filter Hairlines + Zero-Overlap Compare Trigger */}
+            <div className="pointer-events-auto flex items-center gap-3">
+              {orbitProducts.length > 3 && (
+                <div
+                  role="group"
+                  aria-label="Filter collection by category"
+                  className="hidden items-center divide-x divide-[#F3F4F6]/10 border border-[#F3F4F6]/14 bg-[#08090C]/82 backdrop-blur-md rounded-[2px] lg:flex"
+                >
+                  {CATEGORY_FILTERS.map((cat) => {
+                    const active = categoryFilter === cat.id;
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => handleSelectCategory(cat.id)}
+                        className={`px-3.5 py-2 font-mono-tech text-[10.5px] uppercase tracking-[0.12em] transition-colors ${
+                          active
+                            ? 'bg-[#F3F4F6] text-[#08090C] font-medium'
+                            : 'text-[#F3F4F6]/58 hover:text-[#F3F4F6]'
+                        }`}
+                      >
+                        {cat.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {compareIds.length > 0 && (
+                <button
+                  type="button"
+                  data-testid="open-compare-sheet-btn"
+                  onClick={() => setIsCompareOpen(true)}
+                  className="alpha-btn-monolith px-4 py-2 font-mono-tech text-[11px] uppercase tracking-[0.14em]"
+                >
+                  <GitCompareArrows className="h-3.5 w-3.5" />
+                  <span>Compare ({compareIds.length})</span>
+                </button>
+              )}
+            </div>
           </div>
 
-          <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#111827] via-[#111827]/88 to-transparent px-4 pt-8 pb-4 md:px-12 md:pt-12 md:pb-7">
-            <div className="mx-auto flex max-w-[1620px] flex-col justify-between gap-3.5 md:flex-row md:items-end">
+          <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#08090C] via-[#08090C]/88 to-transparent px-5 pt-10 pb-5 md:px-12 md:pt-14 md:pb-8">
+            <div className="mx-auto flex max-w-[1620px] flex-col justify-between gap-4 md:flex-row md:items-end">
               <div className="pointer-events-auto max-w-xl">
-                <div className="flex items-center gap-2 text-[12.5px] font-medium text-[#26C6DA]">
+                <div className="flex items-center gap-2.5 font-mono-tech text-[10.5px] uppercase tracking-[0.16em] text-[#F3F4F6]/50">
                   <span>{discoverProduct.categoryLabel}</span>
-                  <span className="text-[#30394B]">·</span>
-                  <span className="font-mono-tech text-[11.5px] text-[#AEB8CA]">
-                    {discoverProduct.sku}
-                  </span>
+                  <span>/</span>
+                  <span>{discoverProduct.sku}</span>
                 </div>
 
-                <div className="mt-0.5 flex flex-wrap items-baseline gap-3 md:mt-1 md:gap-4">
+                <div className="mt-1 flex flex-wrap items-baseline gap-3 md:gap-5">
                   <h2
                     data-testid="orbit-discover-name"
-                    className="alpha-product-title text-[25px] text-[#E9EDF5] md:text-[40px]"
+                    className="alpha-product-title-compact text-[#F3F4F6]"
                   >
                     {discoverProduct.name}
                   </h2>
-                  <span className="text-[20px] font-semibold tabular-nums text-[#DCE3F0] md:text-[26px]">
+                  <span className="font-sans-brand text-[20px] font-semibold tabular-nums text-[#F3F4F6]/78 md:text-[26px]">
                     {formatUsd(discoverProduct.price)}
                   </span>
                 </div>
 
-                <p className="mt-1 line-clamp-2 max-w-[48ch] text-[13.5px] leading-[1.5] text-[#AEB8CA] md:line-clamp-none md:text-[15px] md:leading-[1.55]">
+                <p className="mt-1.5 line-clamp-2 max-w-[46ch] text-[13.5px] leading-[1.54] text-[#F3F4F6]/58 md:line-clamp-none md:text-[15px]">
                   {discoverProduct.positioningStatement}
                 </p>
 
-                <div className="mt-3 flex flex-wrap items-center gap-2.5 md:mt-4">
-                  <button
-                    type="button"
-                    data-testid="orbit-enter-stage-btn"
-                    onClick={() => handleSelectStage(orbitProducts.indexOf(discoverProduct))}
-                    className="rounded-xl bg-[#4263FF] px-5 py-2 text-[13.5px] font-semibold text-white shadow-[0_8px_24px_rgba(66,99,255,0.36)] transition-colors hover:bg-[#5472FF] md:px-6 md:py-2.5 md:text-[14px]"
-                  >
-                    Focus Stage →
-                  </button>
+                <div className="mt-4 flex flex-wrap items-center gap-2.5 md:mt-5">
+                  <Magnetic strength={7}>
+                    <button
+                      type="button"
+                      data-testid="orbit-enter-stage-btn"
+                      onClick={() => handleSelectStage(orbitProducts.indexOf(discoverProduct))}
+                      className="alpha-btn-monolith group px-6 py-2.5 text-[13.5px]"
+                    >
+                      <span className="alpha-btn-roll">
+                        <span>Focus Stage</span>
+                        <span aria-hidden="true">Focus Stage</span>
+                      </span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  </Magnetic>
                   <button
                     type="button"
                     onClick={() => onNavigateProduct(discoverProduct.id)}
-                    className="inline-flex items-center gap-1 rounded-xl border border-[#30394B] bg-[#182236]/90 px-3.5 py-2 text-[13px] font-medium text-[#E9EDF5] transition-colors hover:border-[#26C6DA] hover:text-[#26C6DA] md:px-4 md:py-2.5 md:text-[13.5px]"
+                    className="alpha-btn-hairline px-4 py-2.5 text-[13px]"
                   >
-                    <span>Full Exhibition</span>
+                    <span>Full Monograph</span>
                     <ArrowUpRight className="h-3.5 w-3.5" />
                   </button>
                   <button
                     type="button"
                     onClick={() => toggleCompare(discoverProduct.id)}
-                    className="hidden items-center gap-1.5 rounded-xl border border-[#30394B] bg-[#141D2E]/88 px-3.5 py-2.5 text-[13px] font-medium text-[#AEB8CA] transition-colors hover:border-[#26C6DA] hover:text-[#E9EDF5] sm:inline-flex"
+                    className="hidden items-center gap-1.5 px-2.5 py-2 font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#F3F4F6]/56 transition-colors hover:text-[#F3F4F6] sm:inline-flex"
                   >
                     {compareIds.includes(discoverProduct.id) ? (
                       <>
@@ -892,8 +957,9 @@ export function SpatialOrbitCollections({
               </div>
 
               <div className="pointer-events-auto flex flex-row items-center justify-between gap-2.5 md:flex-col md:items-end md:gap-3">
+                {/* Precision Hairline Station Index Strip */}
                 <div
-                  className="flex items-center gap-1 rounded-full border border-[#30394B] bg-[#141D2E]/90 px-2.5 py-1.5 backdrop-blur-md"
+                  className="flex items-center divide-x divide-[#F3F4F6]/10 border border-[#F3F4F6]/14 bg-[#08090C]/86 backdrop-blur-md rounded-[2px]"
                   role="tablist"
                   aria-label="Orbit Product Stages"
                 >
@@ -919,46 +985,40 @@ export function SpatialOrbitCollections({
                           installationSound.triggerUiTick(620);
                         }}
                         onDoubleClick={() => handleSelectStage(idx)}
-                        className={`flex items-center gap-1.5 rounded-full px-2 py-1 text-[11.5px] font-medium whitespace-nowrap transition-all ${
+                        className={`flex items-center gap-1.5 px-2.5 py-2 font-mono-tech text-[10.5px] whitespace-nowrap transition-colors ${
                           isFront
-                            ? 'bg-[#4263FF] text-white'
+                            ? 'bg-[#F3F4F6] text-[#08090C] font-medium'
                             : inCat
-                              ? 'text-[#DCE3F0] hover:text-white'
-                              : 'text-[#AEB8CA]/45 hover:text-[#AEB8CA]'
+                              ? 'text-[#F3F4F6]/72 hover:text-[#F3F4F6]'
+                              : 'text-[#F3F4F6]/28 hover:text-[#F3F4F6]/62'
                         }`}
                       >
-                        <span
-                          className={`h-1.5 w-1.5 rounded-full ${
-                            isFront
-                              ? 'bg-[#C9EF69]'
-                              : inCat
-                                ? 'bg-[#26C6DA]'
-                                : 'bg-[#AEB8CA]/40'
-                          }`}
-                        />
-                        <span className="hidden xl:inline">{compactLabel}</span>
+                        <span>0{idx + 1}</span>
+                        <span className="hidden font-sans-brand text-[11.5px] font-medium xl:inline">
+                          {compactLabel}
+                        </span>
                       </button>
                     );
                   })}
                 </div>
 
-                <div className="flex items-center gap-2 text-[12.5px] font-medium text-[#E9EDF5] md:text-[13px]">
+                <div className="flex items-center divide-x divide-[#F3F4F6]/12 border border-[#F3F4F6]/14 bg-[#08090C]/86 rounded-[2px] font-mono-tech text-[10.5px] uppercase tracking-[0.14em] text-[#F3F4F6]">
                   <button
                     type="button"
                     data-testid="orbit-prev-btn"
                     onClick={() => stepOrbitStation(-1)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#30394B] bg-[#182236]/90 px-3 py-1.5 transition-colors hover:border-[#26C6DA] hover:text-[#26C6DA] md:px-4 md:py-2"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 transition-colors hover:bg-[#F3F4F6]/10"
                   >
                     <ArrowLeft className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline">Prev Stage</span>
+                    <span className="hidden sm:inline">Prev</span>
                   </button>
                   <button
                     type="button"
                     data-testid="orbit-next-btn"
                     onClick={() => stepOrbitStation(1)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#30394B] bg-[#182236]/90 px-3 py-1.5 transition-colors hover:border-[#26C6DA] hover:text-[#26C6DA] md:px-4 md:py-2"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 transition-colors hover:bg-[#F3F4F6]/10"
                   >
-                    <span className="hidden sm:inline">Next Stage</span>
+                    <span className="hidden sm:inline">Next</span>
                     <ArrowRight className="h-3.5 w-3.5" />
                   </button>
                 </div>
@@ -969,49 +1029,63 @@ export function SpatialOrbitCollections({
       )}
 
       {/* =====================================================================
-          LAYER 3: FOCUSED STAGE EXHIBITION SHEET & 360° PRODUCT INSPECTION
+          LAYER 3: FOCUSED STAGE FRAMELESS SWISS SHEET & 360° CAD INSPECTION
           ===================================================================== */}
       {mode !== 'overview' && (
         <>
-          <div className="pointer-events-auto fixed top-18 left-5 z-30 flex flex-wrap items-center gap-2.5 md:top-20 md:left-12">
-            <button
-              type="button"
-              data-testid="return-to-orbit-btn"
-              onClick={handleReturnToOrbit}
-              className="inline-flex items-center gap-2 rounded-xl border border-[#30394B] bg-[#141D2E]/92 px-4 py-2 text-[13.5px] font-medium text-[#E9EDF5] backdrop-blur-md transition-colors hover:border-[#26C6DA] hover:text-[#26C6DA]"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              <span>Return to Orbit</span>
-            </button>
+          <div className="pointer-events-auto fixed top-18 right-5 left-5 z-30 flex flex-wrap items-center justify-between gap-3 md:top-20 md:right-12 md:left-12">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                data-testid="return-to-orbit-btn"
+                onClick={handleReturnToOrbit}
+                className="alpha-btn-hairline px-4 py-2 font-mono-tech text-[11px] uppercase tracking-[0.14em] backdrop-blur-md"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>Return to Orbit</span>
+              </button>
 
-            <div className="hidden items-center gap-1 rounded-xl border border-[#30394B] bg-[#141D2E]/88 px-2 py-1 text-[12.5px] text-[#AEB8CA] backdrop-blur-md sm:flex">
-              <button
-                type="button"
-                aria-label="Previous stage in orbit"
-                onClick={() => stepOrbitStation(-1)}
-                className="px-2.5 py-1 transition-colors hover:text-[#E9EDF5]"
-              >
-                ← Prev
-              </button>
-              <span className="font-mono-tech text-[11.5px] text-[#26C6DA]">
-                0{selectedIndex + 1} / 0{orbitProducts.length}
-              </span>
-              <button
-                type="button"
-                aria-label="Next stage in orbit"
-                onClick={() => stepOrbitStation(1)}
-                className="px-2.5 py-1 transition-colors hover:text-[#E9EDF5]"
-              >
-                Next →
-              </button>
+              <div className="hidden items-center divide-x divide-[#F3F4F6]/12 border border-[#F3F4F6]/16 bg-[#08090C]/84 backdrop-blur-md rounded-[2px] font-mono-tech text-[10.5px] uppercase tracking-[0.14em] text-[#F3F4F6]/68 sm:flex">
+                <button
+                  type="button"
+                  aria-label="Previous stage in orbit"
+                  onClick={() => stepOrbitStation(-1)}
+                  className="px-3 py-2 transition-colors hover:text-[#F3F4F6]"
+                >
+                  ← Prev
+                </button>
+                <span className="px-3 py-2 text-[#F3F4F6]">
+                  0{selectedIndex + 1} / 0{orbitProducts.length}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Next stage in orbit"
+                  onClick={() => stepOrbitStation(1)}
+                  className="px-3 py-2 transition-colors hover:text-[#F3F4F6]"
+                >
+                  Next →
+                </button>
+              </div>
             </div>
+
+            {compareIds.length > 0 && (
+              <button
+                type="button"
+                data-testid="open-compare-sheet-btn"
+                onClick={() => setIsCompareOpen(true)}
+                className="alpha-btn-monolith px-4 py-2 font-mono-tech text-[11px] uppercase tracking-[0.14em]"
+              >
+                <GitCompareArrows className="h-3.5 w-3.5" />
+                <span>Compare ({compareIds.length})</span>
+              </button>
+            )}
           </div>
 
           {mode === 'focus' ? (
             <>
               <div
                 aria-hidden="true"
-                className="alpha-editorial-field-right pointer-events-none fixed inset-y-0 right-0 z-10 hidden w-[50vw] md:block"
+                className="alpha-editorial-field-right pointer-events-none fixed inset-y-0 right-0 z-10 hidden w-[49vw] md:block"
               />
 
               <div className="pointer-events-auto fixed bottom-8 left-5 z-20 hidden items-center gap-3 md:left-12 md:flex">
@@ -1022,73 +1096,67 @@ export function SpatialOrbitCollections({
                     setMode('inspect360');
                     installationSound.triggerUiTick(740);
                   }}
-                  className="inline-flex items-center gap-2 rounded-xl border border-[#26C6DA]/55 bg-[#111827]/86 px-4 py-2 text-[12.5px] font-medium text-[#26C6DA] backdrop-blur-md transition-colors hover:bg-[#26C6DA]/14 hover:text-[#E9EDF5]"
+                  className="alpha-btn-hairline px-4 py-2 font-mono-tech text-[11px] uppercase tracking-[0.14em] backdrop-blur-md"
                 >
-                  <Rotate3d className="h-4 w-4" />
+                  <Rotate3d className="h-3.5 w-3.5" />
                   <span>Inspect 360° Stage</span>
                 </button>
-                <span className="rounded-full border border-[#E9EDF5]/12 bg-[#111827]/76 px-3.5 py-1.5 font-mono-tech text-[11px] text-[#AEB8CA] backdrop-blur-md">
-                  Or drag product directly
+                <span className="font-mono-tech text-[10.5px] uppercase tracking-[0.14em] text-[#F3F4F6]/44">
+                  Or drag object directly
                 </span>
               </div>
 
+              {/* Frameless Swiss Architectural Focus Sheet */}
               <aside
                 data-testid={`orbit-stage-editorial-${focusedProduct.id}`}
                 aria-label={focusedProduct.name}
-                className="pointer-events-auto fixed inset-x-0 bottom-0 z-20 max-h-[54vh] overflow-y-auto bg-gradient-to-t from-[#111827] via-[#111827]/96 to-transparent px-4 pt-5 pb-5 md:inset-y-0 md:right-0 md:left-auto md:flex md:max-h-none md:w-[42%] md:max-w-[580px] md:flex-col md:justify-center md:bg-none md:pr-12 md:pl-4"
+                className="pointer-events-auto fixed inset-x-0 bottom-0 z-20 max-h-[54vh] overflow-y-auto bg-gradient-to-t from-[#08090C] via-[#08090C]/96 to-transparent px-5 pt-6 pb-5 md:inset-y-0 md:right-0 md:left-auto md:flex md:max-h-none md:w-[42%] md:max-w-[540px] md:flex-col md:justify-center md:bg-none md:pr-14 md:pl-4"
               >
-                <div className="rounded-2xl border border-[#30394B]/90 bg-[#141D2E]/92 p-5 shadow-[0_24px_64px_rgba(5,9,18,0.62)] backdrop-blur-xl md:p-7">
-                  {/* 1. Category & SKU */}
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="inline-flex items-center gap-2">
-                      <span className="h-2 w-2 rounded-full bg-[#4263FF]" aria-hidden="true" />
-                      <span className="text-[13.5px] font-medium text-[#26C6DA]">
-                        {focusedProduct.categoryLabel}
-                      </span>
-                    </div>
-                    <span className="font-mono-tech text-[11.5px] text-[#AEB8CA]">
+                <div>
+                  <div className="flex items-center justify-between gap-3 border-b border-[#F3F4F6]/12 pb-3">
+                    <span className="alpha-index-label text-[#F3F4F6]/58">
+                      0{selectedIndex + 1} / 0{orbitProducts.length} — {focusedProduct.categoryLabel}
+                    </span>
+                    <span className="font-mono-tech text-[10.5px] tracking-[0.14em] text-[#F3F4F6]/40">
                       {focusedProduct.sku}
                     </span>
                   </div>
 
-                  {/* 2. Strong, Unmistakable General Sans Product Name */}
                   <h2
                     data-testid="orbit-focused-product-name"
-                    className="alpha-product-title mt-2 text-[26px] text-[#E9EDF5] md:text-[36px]"
+                    className="alpha-product-title-compact mt-3.5 text-[#F3F4F6]"
                   >
                     {focusedProduct.name}
                   </h2>
 
-                  {/* 3. Prominent Positioning Statement */}
-                  <p className="alpha-positioning-line mt-2 text-[15px] text-[#DCE3F0] md:text-[17.5px]">
+                  <p className="alpha-positioning-line mt-2.5 text-[15px] text-[#F3F4F6]/82 md:text-[17.5px]">
                     {focusedProduct.positioningStatement}
                   </p>
 
-                  {/* 4. Readable Description */}
-                  <p className="mt-2.5 text-[14px] leading-[1.6] text-[#AEB8CA] md:text-[15px]">
+                  <p className="mt-2.5 text-[14px] leading-[1.64] text-[#F3F4F6]/56 md:text-[14.5px]">
                     {focusedProduct.description}
                   </p>
 
-                  {/* 5. Key Benefit Modules */}
-                  <div className="mt-4 hidden grid-cols-3 gap-2.5 sm:grid">
-                    {focusedProduct.keyBenefits.map((b) => (
+                  {/* 3-Column Frameless Telemetry Strip */}
+                  <div className="mt-5 hidden grid-cols-3 divide-x divide-[#F3F4F6]/12 border-y border-[#F3F4F6]/12 py-3.5 sm:grid">
+                    {focusedProduct.keyBenefits.map((b, i) => (
                       <div
                         key={b.title}
-                        className="rounded-xl border border-[#30394B] bg-[#182338] p-3"
+                        className={`${i === 0 ? 'pr-3.5' : i === 2 ? 'pl-3.5' : 'px-3.5'}`}
                       >
-                        <p className="font-mono-tech text-[12px] font-medium text-[#26C6DA]">
+                        <p className="font-mono-tech text-[12px] font-medium text-[#F3F4F6]">
                           {b.metric}
                         </p>
-                        <p className="mt-1 text-[13px] font-semibold leading-tight text-[#E9EDF5]">
+                        <p className="mt-1 text-[12px] leading-snug text-[#F3F4F6]/52">
                           {b.title}
                         </p>
                       </div>
                     ))}
                   </div>
 
-                  {/* 6. Finish Swatches + System Compatibility */}
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#30394B] pt-3.5">
-                    <div className="flex items-center gap-3">
+                  {/* Finish Swatches */}
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 md:mt-5">
+                    <div className="flex items-center gap-3.5">
                       <div className="flex items-center gap-2.5">
                         {focusedProduct.availableFinishes.map((finId) => {
                           const sw = FINISH_SWATCHES[finId];
@@ -1106,8 +1174,8 @@ export function SpatialOrbitCollections({
                               aria-pressed={selected}
                               className={`h-5 w-5 rounded-full border border-white/25 transition-transform ${
                                 selected
-                                  ? 'scale-120 ring-2 ring-[#26C6DA] ring-offset-2 ring-offset-[#141D2E]'
-                                  : 'opacity-80 hover:opacity-100'
+                                  ? 'scale-120 ring-1 ring-[#F3F4F6] ring-offset-2 ring-offset-[#08090C]'
+                                  : 'opacity-72 hover:opacity-100'
                               }`}
                               style={{ backgroundColor: sw.chassisHex }}
                             />
@@ -1115,10 +1183,10 @@ export function SpatialOrbitCollections({
                         })}
                       </div>
                       <div>
-                        <span className="block text-[13.5px] font-medium text-[#E9EDF5]">
+                        <span className="block text-[13.5px] font-medium text-[#F3F4F6]">
                           {activeSwatch.name}
                         </span>
-                        <span className="hidden font-mono-tech text-[11px] text-[#AEB8CA] md:block">
+                        <span className="hidden font-mono-tech text-[10.5px] text-[#F3F4F6]/44 md:block">
                           {compatibleNames
                             ? `Pairs with ${compatibleNames}`
                             : activeSwatch.materialNote}
@@ -1127,33 +1195,38 @@ export function SpatialOrbitCollections({
                     </div>
                   </div>
 
-                  {/* 7. Price & Electric Blue Primary Action */}
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-[#30394B] pt-4">
+                  {/* Price & Inverted Alabaster Monolith Action */}
+                  <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-[#F3F4F6]/12 pt-5">
                     <span
                       data-testid="orbit-focused-product-price"
-                      className="text-[26px] font-semibold tracking-[-0.025em] tabular-nums text-[#E9EDF5] md:text-[32px]"
+                      className="font-sans-brand text-[26px] font-semibold tracking-[-0.03em] tabular-nums text-[#F3F4F6] md:text-[32px]"
                     >
                       {formatUsd(focusedProduct.price)}
                     </span>
 
                     <div className="flex flex-wrap items-center gap-2.5">
-                      <button
-                        type="button"
-                        data-testid="orbit-reserve-btn"
-                        onClick={() => {
-                          installationSound.triggerUiTick(760);
-                          onAddToBag(focusedProduct.id, activeFinish);
-                        }}
-                        className="rounded-xl bg-[#4263FF] px-6 py-2.5 text-[14px] font-semibold text-white shadow-[0_8px_24px_rgba(66,99,255,0.36)] transition-colors hover:bg-[#5472FF] md:px-7 md:py-3"
-                      >
-                        Reserve
-                      </button>
+                      <Magnetic strength={7}>
+                        <button
+                          type="button"
+                          data-testid="orbit-reserve-btn"
+                          onClick={() => {
+                            installationSound.triggerUiTick(760);
+                            onAddToBag(focusedProduct.id, activeFinish);
+                          }}
+                          className="alpha-btn-monolith group px-6 py-2.5 text-[13.5px] md:px-7 md:py-3"
+                        >
+                          <span className="alpha-btn-roll">
+                            <span>Reserve</span>
+                            <span aria-hidden="true">Reserve</span>
+                          </span>
+                        </button>
+                      </Magnetic>
 
                       <button
                         type="button"
                         data-testid="orbit-product-details-btn"
                         onClick={() => onNavigateProduct(focusedProduct.id)}
-                        className="inline-flex items-center gap-1 rounded-xl border border-[#30394B] bg-[#182338] px-4 py-2.5 text-[13.5px] font-medium text-[#E9EDF5] transition-colors hover:border-[#26C6DA] hover:text-[#26C6DA] md:py-3"
+                        className="alpha-btn-hairline px-4 py-2.5 text-[13px] md:py-3"
                       >
                         <span>Product Details</span>
                         <ArrowUpRight className="h-3.5 w-3.5" />
@@ -1162,7 +1235,7 @@ export function SpatialOrbitCollections({
                       <button
                         type="button"
                         onClick={() => toggleCompare(focusedProduct.id)}
-                        className="inline-flex items-center gap-1.5 px-2 py-2 text-[13px] font-medium text-[#AEB8CA] transition-colors hover:text-[#E9EDF5]"
+                        className="inline-flex items-center gap-1.5 px-2 py-2 font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#F3F4F6]/54 transition-colors hover:text-[#F3F4F6]"
                       >
                         {compareIds.includes(focusedProduct.id) ? (
                           <>
@@ -1178,14 +1251,14 @@ export function SpatialOrbitCollections({
 
                   {focusedProduct.inListeningRoom &&
                     typeof focusedProduct.listeningRoomStopIndex === 'number' && (
-                      <div className="mt-3.5 hidden border-t border-[#30394B]/70 pt-3 md:block">
+                      <div className="mt-4 hidden border-t border-[#F3F4F6]/10 pt-3.5 md:block">
                         <button
                           type="button"
                           onClick={() => onNavigateHomeStop(focusedProduct.listeningRoomStopIndex)}
-                          className="inline-flex items-center gap-2 text-[13px] font-medium text-[#26C6DA] transition-colors hover:text-[#E9EDF5]"
+                          className="inline-flex items-center gap-2 font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#F3F4F6]/58 transition-colors hover:text-[#F3F4F6]"
                         >
                           <Sparkles className="h-3.5 w-3.5" />
-                          <span>View installed inside Architectural Listening Space →</span>
+                          <span>View Installed in Listening Space →</span>
                         </button>
                       </div>
                     )}
@@ -1193,16 +1266,18 @@ export function SpatialOrbitCollections({
               </aside>
             </>
           ) : (
+            /* 360° CAD Telemetry HUD */
             <div
               data-testid="orbit-360-hud"
-              className="pointer-events-none fixed inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#111827]/96 via-[#111827]/60 to-transparent px-6 pt-12 pb-8 md:px-12"
+              className="pointer-events-none fixed inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#08090C]/96 via-[#08090C]/58 to-transparent px-6 pt-12 pb-8 md:px-12"
             >
               <div className="mx-auto flex max-w-[1560px] flex-wrap items-end justify-between gap-6">
                 <div className="pointer-events-auto">
-                  <p className="font-mono-tech text-[11.5px] text-[#26C6DA]">
-                    360° Stage Inspection · Drag to rotate · Scroll to zoom
+                  <p className="font-mono-tech text-[10.5px] uppercase tracking-[0.18em] text-[#F3F4F6]/52">
+                    360° Stage Inspection · YAW {yawDeg >= 0 ? `+${yawDeg}` : yawDeg}° · PITCH{' '}
+                    {pitchDeg >= 0 ? `+${pitchDeg}` : pitchDeg}° · ZOOM {(1 / inspectZoom).toFixed(2)}×
                   </p>
-                  <h2 className="alpha-product-title mt-1 text-[30px] text-[#E9EDF5] md:text-[38px]">
+                  <h2 className="alpha-product-title-compact mt-1.5 text-[#F3F4F6]">
                     {focusedProduct.name} — {activeSwatch.name}
                   </h2>
                 </div>
@@ -1220,8 +1295,8 @@ export function SpatialOrbitCollections({
                           aria-label={sw.name}
                           className={`h-5 w-5 rounded-full border border-white/25 ${
                             selected
-                              ? 'scale-120 ring-2 ring-[#26C6DA] ring-offset-2 ring-offset-[#111827]'
-                              : 'opacity-80'
+                              ? 'scale-120 ring-1 ring-[#F3F4F6] ring-offset-2 ring-offset-[#08090C]'
+                              : 'opacity-72 hover:opacity-100'
                           }`}
                           style={{ backgroundColor: sw.chassisHex }}
                         />
@@ -1236,7 +1311,7 @@ export function SpatialOrbitCollections({
                       setInspectPitch(0);
                       setInspectZoom(1.0);
                     }}
-                    className="rounded-xl border border-[#30394B] bg-[#182236] px-4 py-2 text-[13.5px] font-medium text-[#E9EDF5] hover:border-[#26C6DA]"
+                    className="alpha-btn-hairline px-4 py-2 font-mono-tech text-[11px] uppercase tracking-[0.14em]"
                   >
                     Reset Angle
                   </button>
@@ -1245,7 +1320,7 @@ export function SpatialOrbitCollections({
                     type="button"
                     data-testid="exit-360-inspect-btn"
                     onClick={() => setMode('focus')}
-                    className="rounded-xl bg-[#4263FF] px-5 py-2 text-[13.5px] font-semibold text-white hover:bg-[#5472FF]"
+                    className="alpha-btn-monolith px-5 py-2 text-[13px]"
                   >
                     Exhibition Sheet
                   </button>
@@ -1254,20 +1329,6 @@ export function SpatialOrbitCollections({
             </div>
           )}
         </>
-      )}
-
-      {compareIds.length > 0 && (
-        <div className="pointer-events-auto fixed top-18 right-5 z-30 md:top-20 md:right-12 lg:top-auto lg:right-12 lg:bottom-24">
-          <button
-            type="button"
-            data-testid="open-compare-sheet-btn"
-            onClick={() => setIsCompareOpen(true)}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#26C6DA]/70 bg-[#141D2E]/95 px-4 py-2.5 text-[13px] font-semibold text-[#E9EDF5] shadow-[0_12px_32px_rgba(6,10,20,0.55)] backdrop-blur-md transition-colors hover:bg-[#1B273E]"
-          >
-            <GitCompareArrows className="h-4 w-4 text-[#26C6DA]" />
-            <span>Compare ({compareIds.length})</span>
-          </button>
-        </div>
       )}
 
       <ComparisonSheet

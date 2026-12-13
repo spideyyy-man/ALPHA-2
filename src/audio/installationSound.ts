@@ -341,6 +341,37 @@ class InstallationSoundEngine {
     osc.start(now);
     osc.stop(now + 0.042);
   }
+
+  /** Restrained breathy low-pass air sweep when the architectural route curtain glides */
+  public triggerRouteVeil(): void {
+    if (!this.enabled) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.noiseBuffer || !this.masterGain) return;
+
+    const now = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(160, now);
+    lp.frequency.exponentialRampToValueAtTime(520, now + 0.16);
+    lp.frequency.exponentialRampToValueAtTime(120, now + 0.44);
+
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(0.028, now + 0.1);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.46);
+
+    src.connect(lp);
+    lp.connect(g);
+    g.connect(this.masterGain);
+    src.start(now, Math.random() * 0.4, 0.48);
+  }
 }
 
 export const installationSound = new InstallationSoundEngine();
+
+export function playRouteVeilCue(): void {
+  installationSound.triggerRouteVeil();
+}

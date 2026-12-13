@@ -1,30 +1,29 @@
 import { useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { Environment } from '@react-three/drei';
 import { QualitySettings } from '../../rendering/quality';
+import { StudioEnvironmentRig } from '../../rendering/StudioEnvironmentRig';
 import { ROOM_PRODUCT_PLACEMENTS } from '../../catalog/products';
 import { evalStageProgress, liveTimeline } from '../timeline/assemblyController';
+import { pointerBus } from '../../motion/motionEngine';
 
 interface ListeningRoomLightingProps {
   quality: QualitySettings;
 }
 
 /**
- * ALPHA 2.0 — Future-Facing Architectural Exhibition Pavilion Lighting:
- * - Layer A: Crisp Frost Sky to Soft-Graphite Floor Hemisphere Bounce (#E9EDF5 -> #283347)
- * - Layer B: Controlled Studio Cove & Optical Floor Luminaire Pools (#DCE8FC / #26C6DA)
- * - Layer C: High-Altitude West Glazing Architectural Daylight Key (#F4F7FC)
- * - Layer D: Dedicated Exhibition Product Photography Rig (Crisp Studio Key + Controlled Rim)
- * - Layer E: Architectural Grazing Wash Sculpting Right Brushed-Titanium Acoustic Louvers
+ * ALPHA 2.0 — Calibrated Architectural & Studio Photography Lighting Rig:
+ * - Procedural <StudioEnvironmentRig preset="room" /> (zero 1.58 MB HDRI fetch, crisp negative-fill contrast)
+ * - 4 disciplined physical lights (decay={2}) with genuine dark-to-light contrast hierarchy:
+ *   1. Neutral Gallery Hemisphere Bounce
+ *   2. West Architectural Daylight Key (4600K warm-neutral, PCFSoft shadow caster)
+ *   3. Dedicated Product Photography Key Spot (sweeps subtly with cursor for living brushed-metal glints)
+ *   4. Warm 2700K Practical Alabaster Luminaire + Controlled Product Edge Rim
  */
 export function ListeningRoomLighting({ quality }: ListeningRoomLightingProps) {
   const hemiRef = useRef<THREE.HemisphereLight>(null);
   const windowDirRef = useRef<THREE.DirectionalLight>(null);
-  const practicalNicheRef = useRef<THREE.PointLight>(null);
   const practicalLampRef = useRef<THREE.PointLight>(null);
-  const materialGrazeRightRef = useRef<THREE.PointLight>(null);
-  const indirectSofaFillRef = useRef<THREE.PointLight>(null);
   const productKeySpotRef = useRef<THREE.SpotLight>(null);
   const productRimRef = useRef<THREE.PointLight>(null);
 
@@ -37,45 +36,30 @@ export function ListeningRoomLighting({ quality }: ListeningRoomLightingProps) {
   const desiredKeyPos = useMemo(() => new THREE.Vector3(), []);
   const desiredKeyTarget = useMemo(() => new THREE.Vector3(), []);
   const desiredRimPos = useMemo(() => new THREE.Vector3(), []);
-  const workColorKey = useMemo(() => new THREE.Color('#F4F7FC'), []);
-  const workColorRim = useMemo(() => new THREE.Color('#26C6DA'), []);
+  const workColorKey = useMemo(() => new THREE.Color('#F8F7F4'), []);
+  const workColorRim = useMemo(() => new THREE.Color('#B8D8F8'), []);
 
   useFrame((_, delta) => {
-    const p = liveTimeline.smoothedAssemblyProgress;
+    const p = liveTimeline.assemblyProgress;
     const damp = delta > 0.18 ? 1.0 : 1 - Math.exp(-delta * 6.5);
 
-    const daylightBuild = evalStageProgress(p, 0.04, 0.62);
-    const practicalActivation = evalStageProgress(p, 0.52, 0.98);
-    const stageFocusDim = 1 - (liveTimeline.activeDepartProgress ?? 0) * 0.24;
+    const daylightBuild = evalStageProgress(p, 0.04, 0.64, 'heavy');
+    const practicalActivation = evalStageProgress(p, 0.56, 0.98, 'medium');
+    const stageFocusDim = 1 - (liveTimeline.activeDepartProgress ?? 0) * 0.34;
 
     if (hemiRef.current) {
       hemiRef.current.intensity =
-        (0.36 + daylightBuild * 0.28 + practicalActivation * 0.14) * stageFocusDim;
+        (0.24 + daylightBuild * 0.24 + practicalActivation * 0.10) * stageFocusDim;
     }
 
     if (windowDirRef.current) {
       windowDirRef.current.intensity =
-        (0.88 + daylightBuild * 1.28 + practicalActivation * 0.24) * stageFocusDim;
-    }
-
-    if (practicalNicheRef.current) {
-      practicalNicheRef.current.intensity =
-        (0.12 + practicalActivation * 1.25) * stageFocusDim;
-    }
-
-    if (materialGrazeRightRef.current) {
-      materialGrazeRightRef.current.intensity =
-        (0.12 + practicalActivation * 1.65) * stageFocusDim;
-    }
-
-    if (indirectSofaFillRef.current) {
-      indirectSofaFillRef.current.intensity =
-        (0.14 + daylightBuild * 0.42 + practicalActivation * 0.22) * stageFocusDim;
+        (0.75 + daylightBuild * 1.55 + practicalActivation * 0.22) * stageFocusDim;
     }
 
     if (practicalLampRef.current) {
       practicalLampRef.current.intensity =
-        (0.10 + practicalActivation * 1.65) * stageFocusDim;
+        (0.15 + practicalActivation * 3.8) * stageFocusDim;
     }
 
     const stopIdx = liveTimeline.activeStopIndex;
@@ -83,11 +67,15 @@ export function ListeningRoomLighting({ quality }: ListeningRoomLightingProps) {
       const stop = ROOM_PRODUCT_PLACEMENTS[stopIdx];
       const rig = stop.lightingRig;
       const livePos = liveTimeline.activeProductWorldPos ?? stop.position;
-      const departBoost = 1 + (liveTimeline.activeDepartProgress ?? 0) * 0.45;
+      const departBoost = 1 + (liveTimeline.activeDepartProgress ?? 0) * 0.65;
+
+      // Living studio key specular sweep driven by damped cursor bus
+      const cursorSweepX = pointerBus.smoothX * 0.38 * (liveTimeline.activeDepartProgress ?? 0);
+      const cursorSweepY = pointerBus.smoothY * 0.22 * (liveTimeline.activeDepartProgress ?? 0);
 
       desiredKeyPos.set(
-        livePos[0] + rig.keyOffset[0],
-        livePos[1] + rig.keyOffset[1],
+        livePos[0] + rig.keyOffset[0] + cursorSweepX,
+        livePos[1] + rig.keyOffset[1] + cursorSweepY,
         livePos[2] + rig.keyOffset[2]
       );
       desiredKeyTarget.set(
@@ -96,12 +84,12 @@ export function ListeningRoomLighting({ quality }: ListeningRoomLightingProps) {
         livePos[2]
       );
       desiredRimPos.set(
-        livePos[0] + rig.rimOffset[0],
+        livePos[0] + rig.rimOffset[0] - cursorSweepX * 0.45,
         livePos[1] + rig.rimOffset[1],
         livePos[2] + rig.rimOffset[2]
       );
 
-      workColorKey.set(rig.keyColor);
+      workColorKey.set('#F8F7F4');
       workColorRim.set(rig.rimColor);
 
       if (productKeySpotRef.current) {
@@ -109,7 +97,7 @@ export function ListeningRoomLighting({ quality }: ListeningRoomLightingProps) {
         productKeySpotRef.current.color.lerp(workColorKey, damp);
         productKeySpotRef.current.intensity = THREE.MathUtils.lerp(
           productKeySpotRef.current.intensity,
-          rig.keyIntensity * departBoost,
+          rig.keyIntensity * 2.15 * departBoost,
           damp
         );
       }
@@ -118,23 +106,23 @@ export function ListeningRoomLighting({ quality }: ListeningRoomLightingProps) {
         productRimRef.current.color.lerp(workColorRim, damp);
         productRimRef.current.intensity = THREE.MathUtils.lerp(
           productRimRef.current.intensity,
-          rig.rimIntensity * departBoost,
+          rig.rimIntensity * 1.45 * departBoost,
           damp
         );
       }
     } else {
-      desiredKeyPos.set(-0.35, 3.02, 0.75);
-      desiredKeyTarget.set(-0.45, 0.58, -1.85);
-      desiredRimPos.set(-2.75, 1.75, -1.35);
-      workColorKey.set('#F4F7FC');
-      workColorRim.set('#26C6DA');
+      desiredKeyPos.set(-0.35, 3.04, 0.82);
+      desiredKeyTarget.set(-0.25, 0.62, -1.85);
+      desiredRimPos.set(2.35, 2.68, -2.42);
+      workColorKey.set('#F8F7F4');
+      workColorRim.set('#DCE8FA');
 
       if (productKeySpotRef.current) {
         productKeySpotRef.current.position.lerp(desiredKeyPos, damp);
         productKeySpotRef.current.color.lerp(workColorKey, damp);
         productKeySpotRef.current.intensity = THREE.MathUtils.lerp(
           productKeySpotRef.current.intensity,
-          0.55 + practicalActivation * 2.45,
+          1.4 + practicalActivation * 5.2,
           damp
         );
       }
@@ -143,7 +131,7 @@ export function ListeningRoomLighting({ quality }: ListeningRoomLightingProps) {
         productRimRef.current.color.lerp(workColorRim, damp);
         productRimRef.current.intensity = THREE.MathUtils.lerp(
           productRimRef.current.intensity,
-          0.35 + daylightBuild * 1.35,
+          0.4 + practicalActivation * 2.8,
           damp
         );
       }
@@ -157,93 +145,61 @@ export function ListeningRoomLighting({ quality }: ListeningRoomLightingProps) {
     <group name="layered-architectural-lighting">
       <primitive object={keyTargetObj} />
 
-      <Environment
-        files="/hdri/studio_small_09_1k.hdr"
-        environmentIntensity={quality.envIntensity * 1.02}
-      />
+      <StudioEnvironmentRig preset="room" intensity={quality.envIntensity} />
 
-      {/* Layer A: Crisp Frost Sky to Soft-Graphite Floor Spatial Bounce */}
-      <hemisphereLight ref={hemiRef} args={['#E9EDF5', '#283347', 0.92]} />
+      {/* 1. Neutral Gallery Sky -> Basalt Floor Hemisphere Bounce */}
+      <hemisphereLight ref={hemiRef} args={['#EDEFF4', '#181B22', 0.54]} />
 
-      {/* Layer C: West Glazing Natural Architectural Daylight */}
+      {/* 2. West Architectural Glazing Daylight Key (Warm-Neutral 4600K, PCFSoft Shadow Caster) */}
       <directionalLight
         ref={windowDirRef}
-        position={[-6.6, 3.75, 0.55]}
-        color="#F4F7FC"
-        intensity={2.95}
+        position={[-6.4, 3.85, 0.65]}
+        color="#FFF3E2"
+        intensity={2.45}
         castShadow={quality.shadows}
         shadow-mapSize-width={quality.shadowMapSize}
         shadow-mapSize-height={quality.shadowMapSize}
         shadow-camera-near={1.0}
-        shadow-camera-far={15.5}
-        shadow-camera-left={-4.6}
-        shadow-camera-right={4.6}
-        shadow-camera-top={3.6}
-        shadow-camera-bottom={-3.6}
-        shadow-bias={-0.0004}
+        shadow-camera-far={15.0}
+        shadow-camera-left={-4.4}
+        shadow-camera-right={4.4}
+        shadow-camera-top={3.5}
+        shadow-camera-bottom={-3.5}
+        shadow-bias={-0.0003}
+        shadow-normalBias={0.024}
       />
 
-      {/* Layer D: Dedicated Product Studio Key */}
+      {/* 3. Dedicated Studio Product Photography Key Spot (Physical Inverse-Square Decay) */}
       <spotLight
         ref={productKeySpotRef}
-        position={[-0.35, 3.02, 0.75]}
+        position={[-0.35, 3.04, 0.82]}
         target={keyTargetObj}
-        color="#F4F7FC"
-        intensity={2.95}
-        distance={10.0}
-        angle={0.78}
+        color="#F8F7F4"
+        intensity={6.2}
+        distance={11.0}
+        angle={0.76}
         penumbra={0.92}
-        decay={1.4}
+        decay={2}
       />
 
-      {/* Layer D: Controlled Ion-Cyan / Studio Rim Light */}
+      {/* 4A. Controlled Sculptural Edge Rim / Right Architectural Grazing Light */}
       <pointLight
         ref={productRimRef}
-        position={[-2.75, 1.75, -1.35]}
-        color="#26C6DA"
-        intensity={1.75}
-        distance={6.2}
-        decay={1.55}
+        position={[2.35, 2.68, -2.42]}
+        color="#DCE8FA"
+        intensity={2.8}
+        distance={7.5}
+        decay={2}
       />
 
-      {/* Layer B: Architectural Media Niche Cove Wash */}
-      <pointLight
-        ref={practicalNicheRef}
-        position={[0.0, 2.08, -2.15]}
-        color="#DCE8FC"
-        intensity={1.55}
-        distance={6.0}
-        decay={1.6}
-      />
-
-      {/* Layer E: Grazing Wash Sculpting Right Titanium Acoustic Louvers */}
-      <pointLight
-        ref={materialGrazeRightRef}
-        position={[2.35, 2.75, -2.52]}
-        color="#DCE7FA"
-        intensity={2.05}
-        distance={7.0}
-        decay={1.55}
-      />
-
-      {/* Layer C: Frost Capsule Lounge Fill */}
-      <pointLight
-        ref={indirectSofaFillRef}
-        position={[1.85, 2.55, 2.35]}
-        color="#E9EDF5"
-        intensity={1.35}
-        distance={8.2}
-        decay={1.6}
-      />
-
-      {/* Layer B: Optical Floor Luminaire Pool */}
+      {/* 4B. Practical 2700K Warm Alabaster Floor Luminaire Pool */}
       <pointLight
         ref={practicalLampRef}
-        position={[1.92, 1.82, 0.94]}
-        color="#B8EBF5"
-        intensity={2.10}
-        distance={5.8}
-        decay={1.6}
+        position={[1.92, 1.78, 0.94]}
+        color="#FFD4A0"
+        intensity={3.6}
+        distance={6.8}
+        decay={2}
       />
     </group>
   );

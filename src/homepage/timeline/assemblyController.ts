@@ -3,6 +3,9 @@ import gsap from 'gsap';
 import { installationSound } from '../../audio/installationSound';
 import { ROOM_PRODUCT_PLACEMENTS } from '../../catalog/products';
 import { detectReducedMotion } from '../../rendering/quality';
+import { ARCH_SHADER_SHARED } from '../../rendering/architecturalShader';
+import { evaluateMassEase } from '../../motion/eases';
+import { scrollToY } from '../../motion/motionEngine';
 
 export type ExperiencePhase = 'arrival' | 'opening' | 'opening-exit' | 'assembling' | 'ready';
 
@@ -229,14 +232,8 @@ let snapshot: TimelineSnapshot = {
 const listeners = new Set<() => void>();
 let introRafId: number | null = null;
 let sequenceStartMs = 0;
-let assemblyAnchorMs: number | null = null;
 let roomSceneMounted = false;
 const firedSoundCues = new Set<string>();
-
-// Gentle non-trapping scroll detent so fast wheel bursts don't skip product launch
-let detentStopIndex = -1;
-let detentUntilMs = 0;
-let detentAnchorRawScroll = 0;
 
 function syncWindowDebug(): void {
   if (typeof window === 'undefined') return;
@@ -569,6 +566,7 @@ export function startIntroAndAssembly(skipImmediately = false): void {
       liveTimeline.openingRetract = 1;
       liveTimeline.assemblyProgress = frozen;
       liveTimeline.smoothedAssemblyProgress = frozen;
+      ARCH_SHADER_SHARED.assemblyProgress.value = frozen;
       notifySnapshot();
       return;
     }
@@ -582,6 +580,7 @@ export function startIntroAndAssembly(skipImmediately = false): void {
     liveTimeline.openingRetract = 1;
     liveTimeline.assemblyProgress = 1;
     liveTimeline.smoothedAssemblyProgress = 1;
+    ARCH_SHADER_SHARED.assemblyProgress.value = 1;
     notifySnapshot();
     updateChapterMetricsFromScroll(liveTimeline.smoothedScroll);
     return;
@@ -594,21 +593,17 @@ export function startIntroAndAssembly(skipImmediately = false): void {
   liveTimeline.openingRetract = 0;
   liveTimeline.assemblyProgress = 0;
   liveTimeline.smoothedAssemblyProgress = 0;
+  ARCH_SHADER_SHARED.assemblyProgress.value = 0;
   sequenceStartMs = -1;
-  assemblyAnchorMs = null;
   notifySnapshot();
 
   // Strictly Staged 4-Part Opening & Assembly (Clamped Real-Render Delta Accumulation):
-  // - Stage A (Brand Introduction): Typewriter "HEAR THE UNSEEN." -> Secondary line -> Deliberate hold (waits for GPU warmup!)
-  // - Stage B (Typography Exit): Dedicated 760ms masked vertical/depth exit; finishes 100% BEFORE room assembly begins!
-  // - Stage C (Room Construction): 6400ms clamped real-render 10-stage overlapping room, furniture & ALPHA product installation!
-  // - Stage D (Final Reveal): Progressive lighting lock + camera reveal + "SCROLL TO EXPLORE"
-  const TYPE_START_MS = 200;
+  const TYPE_START_MS = 180;
   const SECONDARY_LINE_MS =
     TYPE_START_MS + AUTHORED_CHAR_OFFSETS_MS[AUTHORED_CHAR_OFFSETS_MS.length - 1] + 180;
-  const STAGE_A_HOLD_END_MS = SECONDARY_LINE_MS + 1150;
-  const STAGE_B_EXIT_DURATION_MS = 760;
-  const STAGE_C_ASSEMBLY_DURATION_MS = 6400;
+  const STAGE_A_HOLD_END_MS = SECONDARY_LINE_MS + 1080;
+  const STAGE_B_EXIT_DURATION_MS = 740;
+  const STAGE_C_ASSEMBLY_DURATION_MS = 6200;
 
   let prevTickMs = -1;
   let introElapsedMs = 0;
@@ -625,7 +620,6 @@ export function startIntroAndAssembly(skipImmediately = false): void {
       sequenceStartMs = now;
       prevTickMs = now;
     }
-    // Clamp frame delta to <= 42ms so GPU shader compile or tab focus spikes NEVER skip animation frames!
     const rawDt = Math.max(0, now - prevTickMs);
     const dt = Math.min(42, rawDt);
     prevTickMs = now;
@@ -660,11 +654,9 @@ export function startIntroAndAssembly(skipImmediately = false): void {
         liveTimeline.showSecondaryLine = true;
       }
 
-      // Only transition to Stage B once Stage A hold completes AND WebGL GPU warmup is ready (with 12s safety cap)
       const gpuReady = roomSceneMounted || now - sequenceStartMs >= 12000;
       if (introElapsedMs >= STAGE_A_HOLD_END_MS && gpuReady) {
         stageBStarted = true;
-        assemblyAnchorMs = now;
         liveTimeline.phase = 'opening-exit';
         liveTimeline.cinematicState = 'typography-exit';
         notifySnapshot();
@@ -677,30 +669,34 @@ export function startIntroAndAssembly(skipImmediately = false): void {
         notifySnapshot();
       }
     } else if (!stageCStarted) {
-      // STAGE B — Dedicated Typography Exit (assemblyProgress stays 0.00 until headline completely exits!)
+      // STAGE B — Dedicated Typography Exit (GPU-composited GSAP curtain in OpeningSequence; zero 60fps React spam!)
       exitElapsedMs += dt;
       const u = Math.min(1, exitElapsedMs / STAGE_B_EXIT_DURATION_MS);
-      // Smooth C1 cubic ease-in-out mask exit
       liveTimeline.openingRetract = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
       liveTimeline.assemblyProgress = 0;
+      liveTimeline.smoothedAssemblyProgress = 0;
 
       if (u >= 1) {
         liveTimeline.openingRetract = 1;
         stageCStarted = true;
         liveTimeline.phase = 'assembling';
         liveTimeline.cinematicState = 'room-assembly';
+        notifySnapshot();
       }
-      // Notify every frame during Stage B so the masked typography exit is 60fps butter-smooth
-      notifySnapshot();
     } else {
       // STAGE C & STAGE D — Unobstructed 10-Stage Room Construction -> Final Lighting & Camera Reveal!
+      // 1:1 synced assemblyProgress === smoothedAssemblyProgress eliminates the 200ms audio-visual landing desync!
       assemblyElapsedMs += dt;
       const rawP = Math.min(1, assemblyElapsedMs / STAGE_C_ASSEMBLY_DURATION_MS);
       liveTimeline.assemblyProgress = rawP;
+      liveTimeline.smoothedAssemblyProgress = rawP;
+      ARCH_SHADER_SHARED.assemblyProgress.value = rawP;
       evaluateAssemblySoundCues(rawP);
 
       if (rawP >= 1) {
         liveTimeline.assemblyProgress = 1;
+        liveTimeline.smoothedAssemblyProgress = 1;
+        ARCH_SHADER_SHARED.assemblyProgress.value = 1;
         liveTimeline.openingRetract = 1;
         liveTimeline.phase = 'ready';
         liveTimeline.cinematicState = 'room-complete';
@@ -709,7 +705,7 @@ export function startIntroAndAssembly(skipImmediately = false): void {
         return;
       }
 
-      const bucket = Math.floor(rawP * 40);
+      const bucket = Math.floor(rawP * 24);
       if (bucket !== lastBucket) {
         lastBucket = bucket;
         notifySnapshot();
@@ -808,51 +804,17 @@ export function setScrollProgress(nextRaw: number): void {
   const jumpDelta = Math.abs(clamped - liveTimeline.rawScrollProgress);
   liveTimeline.rawScrollProgress = clamped;
 
-  const now = typeof performance !== 'undefined' ? performance.now() : 0;
-
-  // Large programmatic jump (e.g. menu click or test scrollTo) bypasses detent & snaps cleanly
-  if (!roomSceneMounted || jumpDelta > 0.09) {
-    detentStopIndex = -1;
-    detentUntilMs = 0;
+  // Large programmatic jump (e.g. menu click or Playwright scrollTo) snaps immediately
+  if (!roomSceneMounted || jumpDelta > 0.08) {
     liveTimeline.scrollProgress = clamped;
     liveTimeline.smoothedScroll = clamped;
     syncSnapshotFromSmoothedScroll();
     return;
   }
 
-  // Gentle non-trapping scroll buffer when entering a product's launch window via wheel/touch
-  let targetScroll = clamped;
-  for (const ch of CHAPTER_WINDOWS) {
-    if (clamped >= ch.start && clamped < ch.end) {
-      const u = (clamped - ch.start) / (ch.end - ch.start);
-      if (u >= 0.24 && u <= 0.68 && detentStopIndex !== ch.stopIndex) {
-        const m = productMotions[ch.stopIndex];
-        if (m && m.stagePhase === 'idle') {
-          detentStopIndex = ch.stopIndex;
-          detentUntilMs = now + 1050;
-          detentAnchorRawScroll = clamped;
-        }
-      }
-      if (detentStopIndex === ch.stopIndex && now < detentUntilMs) {
-        // Release immediately if user intentionally scrolls strongly past buffer (> 0.105)
-        if (Math.abs(clamped - detentAnchorRawScroll) > 0.105) {
-          detentUntilMs = 0;
-        } else {
-          const plateau = ch.start + (ch.end - ch.start) * 0.50;
-          targetScroll = THREE.MathUtilsLerp(detentAnchorRawScroll, plateau, 0.55);
-        }
-      }
-      break;
-    }
-  }
-
-  liveTimeline.scrollProgress = targetScroll;
+  // Zero sticky scroll detent — Lenis smooth inertia delivers velvet deceleration naturally
+  liveTimeline.scrollProgress = clamped;
 }
-
-function THREE_MathUtilsLerp(a: number, b: number, t: number): number {
-  return a + (b - a) * t;
-}
-const THREE = { MathUtilsLerp: THREE_MathUtilsLerp };
 
 export function syncSnapshotFromSmoothedScroll(): void {
   const prevStop = snapshot.activeStopIndex;
@@ -914,10 +876,7 @@ export function scrollToStop(stopIndex: number): void {
   if (!ch) return;
   const targetNormalized = ch.start + (ch.end - ch.start) * 0.54;
   const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-  window.scrollTo({
-    top: targetNormalized * maxScroll,
-    behavior: 'smooth',
-  });
+  scrollToY(targetNormalized * maxScroll, { duration: 1.15 });
 }
 
 export function scrollToClosing(): void {
@@ -926,10 +885,7 @@ export function scrollToClosing(): void {
     skipIntroAndCompleteRoom();
   }
   const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-  window.scrollTo({
-    top: maxScroll * 0.975,
-    behavior: 'smooth',
-  });
+  scrollToY(maxScroll * 0.975, { duration: 1.25 });
 }
 
 export function useTimelineSnapshot(): TimelineSnapshot {
@@ -944,17 +900,20 @@ export function useTimelineSnapshot(): TimelineSnapshot {
 }
 
 /**
- * C2-Continuous Quintic + Hydraulic Architectural Deceleration Curve:
- * - Zero initial velocity & zero initial acceleration (eliminates abrupt start jerks)
- * - Long, velvety hydraulic ease-out into exact architectural contact (zero end bounce/twitch!)
+ * C2-Continuous Monotonic Weighted Architectural Deceleration Curve:
+ * - Zero initial velocity & zero overshoot past 1.0 (objects seat cleanly without penetrating floor/walls)
+ * - Supports calibrated mass profiles ('heavy' | 'medium' | 'light')
  */
-export function evalStageProgress(masterProgress: number, start: number, end: number): number {
+export function evalStageProgress(
+  masterProgress: number,
+  start: number,
+  end: number,
+  mass: 'heavy' | 'medium' | 'light' = 'medium'
+): number {
   if (masterProgress <= start) return 0;
   if (masterProgress >= end) return 1;
   const u = (masterProgress - start) / (end - start);
   const smoother = u * u * u * (u * (u * 6 - 15) + 10);
-  const rampU = Math.min(1, u / 0.24);
-  const softStart = rampU * rampU * (3 - 2 * rampU);
-  const hydraulic = 1 - Math.pow(1 - u, 3.5);
-  return smoother * 0.54 + hydraulic * softStart * 0.46;
+  const weighted = evaluateMassEase(u, mass);
+  return smoother * 0.42 + weighted * 0.58;
 }

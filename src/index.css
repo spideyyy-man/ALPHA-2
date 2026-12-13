@@ -1,7 +1,7 @@
-@import '@fontsource/instrument-serif/400.css';
-@import '@fontsource/instrument-serif/400-italic.css';
-@import '@fontsource/ibm-plex-mono/400.css';
-@import '@fontsource/ibm-plex-mono/500.css';
+@import '@fontsource/instrument-serif/latin-400.css';
+@import '@fontsource/instrument-serif/latin-400-italic.css';
+@import '@fontsource/ibm-plex-mono/latin-400.css';
+@import '@fontsource/ibm-plex-mono/latin-500.css';
 @import 'tailwindcss';
 
 @font-face {
@@ -28,12 +28,45 @@
   font-display: swap;
 }
 
+@theme {
+  --color-void: #08090C;
+  --color-elevated: #0E1015;
+  --color-subtle: #151821;
+  --color-gallery: #F1EFEA;
+  --color-ink: #F3F4F6;
+  --color-ink-dark: #121316;
+  --color-alpha-blue: #4263FF;
+  --color-alpha-cyan: #26C6DA;
+  --color-alpha-violet: #9B83FF;
+  --color-alpha-lime: #C9EF69;
+
+  --font-editorial: 'Instrument Serif', Georgia, serif;
+  --font-sans: 'General Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+}
+
 :root {
-  --alpha-deep-space: #111827;
-  --alpha-deep-elevated: #1A2334;
-  --alpha-soft-graphite: #30394B;
-  --alpha-muted-silver: #AEB8CA;
-  --alpha-frost: #E9EDF5;
+  --surface-void: #08090C;
+  --surface-elevated: #0E1015;
+  --surface-subtle: #151821;
+  --surface-gallery: #F1EFEA;
+
+  --ink-primary: #F3F4F6;
+  --ink-secondary: rgba(243, 244, 246, 0.64);
+  --ink-muted: rgba(243, 244, 246, 0.42);
+  --ink-dark: #121316;
+  --ink-dark-muted: rgba(18, 19, 22, 0.58);
+
+  --hairline-subtle: rgba(243, 244, 246, 0.11);
+  --hairline-strong: rgba(243, 244, 246, 0.24);
+  --hairline-dark: rgba(18, 19, 22, 0.14);
+
+  /* Backward-compatible custom properties */
+  --alpha-deep-space: #08090C;
+  --alpha-deep-elevated: #0E1015;
+  --alpha-soft-graphite: #1F232E;
+  --alpha-muted-silver: #A3AAB8;
+  --alpha-frost: #F3F4F6;
   --alpha-electric-blue: #4263FF;
   --alpha-ion-cyan: #26C6DA;
   --alpha-violet: #9B83FF;
@@ -44,112 +77,279 @@
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 }
 
-* {
-  box-sizing: border-box;
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    background-color: var(--surface-void);
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+    scroll-behavior: auto;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--surface-void);
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+    overflow-x: clip;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 1.5px solid var(--alpha-ion-cyan);
+    outline-offset: 3px;
+  }
 }
 
-html {
-  background-color: var(--alpha-deep-space);
-  color: var(--alpha-frost);
-  font-family: var(--font-sans);
-  scroll-behavior: auto;
-  overflow-x: clip;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+@layer components {
+  /* ── Typography Families ─────────────────────────────────────────────── */
+  .font-editorial {
+    font-family: var(--font-serif);
+  }
+
+  .font-sans-brand {
+    font-family: var(--font-sans);
+  }
+
+  .font-spec,
+  .font-mono-tech {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ── 8-Step Awwwards Architectural Type Scale (properly layered!) ───── */
+  /* 1. Brand Hero Statement (Instrument Serif — Opening) */
+  .alpha-opening-title {
+    font-family: var(--font-serif);
+    font-size: clamp(3.6rem, 11.5vw, 11.25rem);
+    line-height: 0.88;
+    letter-spacing: -0.03em;
+    font-weight: 400;
+  }
+
+  /* 2. Editorial Section / Closing Statement (Instrument Serif) */
+  .alpha-closing-headline {
+    font-family: var(--font-serif);
+    font-size: clamp(2.75rem, 6.4vw, 6.2rem);
+    line-height: 0.94;
+    letter-spacing: -0.025em;
+    font-weight: 400;
+  }
+
+  /* 3. Monumental Product Name (General Sans Semibold) */
+  .alpha-product-title {
+    font-family: var(--font-sans);
+    font-weight: 600;
+    font-size: clamp(2.25rem, 4.4vw, 4.5rem);
+    line-height: 0.98;
+    letter-spacing: -0.035em;
+  }
+
+  /* 4. Compact Editorial Product Title (Overlays & Orbit Focus) */
+  .alpha-product-title-compact {
+    font-family: var(--font-sans);
+    font-weight: 600;
+    font-size: clamp(2rem, 3.3vw, 3.4rem);
+    line-height: 1.0;
+    letter-spacing: -0.032em;
+  }
+
+  /* 5. Positioning Statement (General Sans Medium) */
+  .alpha-positioning-line {
+    font-family: var(--font-sans);
+    font-weight: 500;
+    font-size: clamp(1.125rem, 1.5vw, 1.5rem);
+    line-height: 1.32;
+    letter-spacing: -0.015em;
+  }
+
+  /* 6. Micro Technical Index (IBM Plex Mono) */
+  .alpha-index-label {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1.3;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ── Architectural Surface Scrims (Zero Floating SaaS Boxes) ────────── */
+  .alpha-editorial-plane {
+    background-color: var(--surface-elevated);
+    border: 1px solid var(--hairline-subtle);
+    box-shadow: 0 36px 96px rgba(0, 0, 0, 0.72);
+  }
+
+  .alpha-editorial-field-right {
+    background: linear-gradient(
+      90deg,
+      rgba(8, 9, 12, 0) 0%,
+      rgba(8, 9, 12, 0.64) 26%,
+      rgba(8, 9, 12, 0.88) 58%,
+      rgba(8, 9, 12, 0.96) 100%
+    );
+  }
+
+  .alpha-editorial-field-left {
+    background: linear-gradient(
+      270deg,
+      rgba(8, 9, 12, 0) 0%,
+      rgba(8, 9, 12, 0.64) 26%,
+      rgba(8, 9, 12, 0.88) 58%,
+      rgba(8, 9, 12, 0.96) 100%
+    );
+  }
+
+  /* ── Inverted Alabaster Monolith CTA & Vertical Text Roll ───────────── */
+  .alpha-btn-monolith {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    border-radius: 2px;
+    background-color: #F3F4F6;
+    color: #08090C;
+    font-family: var(--font-sans);
+    font-weight: 500;
+    transition: background-color 240ms cubic-bezier(0.16, 1, 0.3, 1),
+      color 240ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .alpha-btn-monolith:hover {
+    background-color: #FFFFFF;
+  }
+
+  .alpha-btn-hairline {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.625rem;
+    border-radius: 2px;
+    border: 1px solid var(--hairline-strong);
+    background-color: rgba(8, 9, 12, 0.48);
+    color: #F3F4F6;
+    font-family: var(--font-sans);
+    font-weight: 500;
+    transition: border-color 240ms cubic-bezier(0.16, 1, 0.3, 1),
+      background-color 240ms cubic-bezier(0.16, 1, 0.3, 1),
+      color 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .alpha-btn-hairline:hover {
+    border-color: rgba(243, 244, 246, 0.62);
+    background-color: rgba(243, 244, 246, 0.08);
+  }
+
+  .alpha-btn-roll {
+    position: relative;
+    display: inline-flex;
+    overflow: hidden;
+    line-height: 1.15;
+  }
+
+  .alpha-btn-roll > span {
+    display: block;
+    transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .alpha-btn-roll > span:last-child {
+    position: absolute;
+    inset: 0;
+    transform: translateY(115%);
+  }
+
+  .group:hover .alpha-btn-roll > span:first-child,
+  .alpha-btn-monolith:hover .alpha-btn-roll > span:first-child,
+  .alpha-btn-hairline:hover .alpha-btn-roll > span:first-child {
+    transform: translateY(-115%);
+  }
+
+  .group:hover .alpha-btn-roll > span:last-child,
+  .alpha-btn-monolith:hover .alpha-btn-roll > span:last-child,
+  .alpha-btn-hairline:hover .alpha-btn-roll > span:last-child {
+    transform: translateY(0%);
+  }
+
+  /* ── Subtle Photographic Surface Grain (pointer-events-none) ────────── */
+  .alpha-grain-overlay {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 44;
+    opacity: 0.022;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 180px 180px;
+  }
+
+  /* ── Kinetic Hairline Scroll Drop & Telemetry Marquee ───────────────── */
+  .alpha-scroll-drop {
+    animation: alphaScrollDrop 2.4s cubic-bezier(0.76, 0, 0.24, 1) infinite;
+  }
+
+  .alpha-marquee-track {
+    display: flex;
+    width: max-content;
+    animation: alphaMarquee 38s linear infinite;
+  }
+
+  .alpha-marquee-track:hover {
+    animation-play-state: paused;
+  }
 }
 
-body {
-  margin: 0;
-  min-height: 100vh;
-  background-color: var(--alpha-deep-space);
-  color: var(--alpha-frost);
-  font-family: var(--font-sans);
-  overflow-x: clip;
+@keyframes alphaScrollDrop {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(100%);
+    opacity: 0;
+  }
 }
 
-/* Selected Editorial Hero Statements Only */
-.font-editorial {
-  font-family: var(--font-serif);
+@keyframes alphaMarquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
 }
 
-/* Primary Brand Typography: Product Names, Headings, Positioning, Copy & Controls */
-.font-sans-brand {
-  font-family: var(--font-sans);
+/* Custom Studio Cursor hiding native cursor on fine pointers when active */
+html.alpha-studio-cursor-active,
+html.alpha-studio-cursor-active body {
+  cursor: auto;
 }
 
-/* Technical Specifications, Dimensions & Verified Data */
-.font-spec,
-.font-mono-tech {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-}
-
-.alpha-editorial-plane {
-  background: linear-gradient(
-    165deg,
-    rgba(26, 35, 52, 0.98) 0%,
-    rgba(17, 24, 39, 0.99) 100%
-  );
-  box-shadow: 0 32px 96px rgba(6, 10, 20, 0.72);
-}
-
-.alpha-editorial-field-right {
-  background: linear-gradient(
-    90deg,
-    rgba(17, 24, 39, 0) 0%,
-    rgba(17, 24, 39, 0.76) 34%,
-    rgba(17, 24, 39, 0.94) 68%,
-    rgba(17, 24, 39, 0.98) 100%
-  );
-}
-
-.alpha-editorial-field-left {
-  background: linear-gradient(
-    270deg,
-    rgba(17, 24, 39, 0) 0%,
-    rgba(17, 24, 39, 0.76) 34%,
-    rgba(17, 24, 39, 0.94) 68%,
-    rgba(17, 24, 39, 0.98) 100%
-  );
-}
-
-/* 1. Brand Hero Statement (Instrument Serif) */
-.alpha-opening-title {
-  font-family: var(--font-serif);
-  font-size: clamp(3.8rem, 10.6vw, 10.8rem);
-  line-height: 0.92;
-  letter-spacing: -0.025em;
-}
-
-/* 2. Strong Unmistakable Product Name (General Sans Semibold) */
-.alpha-product-title {
-  font-family: var(--font-sans);
-  font-weight: 600;
-  font-size: clamp(2.15rem, 3.2vw, 3.35rem);
-  line-height: 1.04;
-  letter-spacing: -0.026em;
-}
-
-/* 3. Prominent Positioning Sentence (General Sans Medium) */
-.alpha-positioning-line {
-  font-family: var(--font-sans);
-  font-weight: 500;
-  font-size: clamp(1.18rem, 1.45vw, 1.48rem);
-  line-height: 1.34;
-  letter-spacing: -0.012em;
-}
-
-/* Selected Campaign Closing Statement (Instrument Serif) */
-.alpha-closing-headline {
-  font-family: var(--font-serif);
-  font-size: clamp(2.8rem, 4.9vw, 5.1rem);
-  line-height: 0.96;
-  letter-spacing: -0.022em;
-}
-
-button:focus-visible,
-a:focus-visible,
-[tabindex]:focus-visible {
-  outline: 2px solid #26C6DA;
-  outline-offset: 3px;
+@media (prefers-reduced-motion: reduce) {
+  .alpha-scroll-drop,
+  .alpha-marquee-track {
+    animation: none !important;
+  }
+  .alpha-btn-roll > span {
+    transition: none !important;
+  }
+  .alpha-btn-roll > span:last-child {
+    display: none;
+  }
 }
