@@ -342,36 +342,76 @@ class InstallationSoundEngine {
     osc.stop(now + 0.042);
   }
 
-  /** Restrained breathy low-pass air sweep when the architectural route curtain glides */
-  public triggerRouteVeil(): void {
+  /** Spatial acoustic Doppler sweep when diving through the Sound-Wave Portal */
+  public triggerRouteVeil(direction: 'in' | 'out' = 'in'): void {
     if (!this.enabled) return;
     const ctx = this.ensureContext();
     if (!ctx || !this.noiseBuffer || !this.masterGain) return;
 
     const now = ctx.currentTime;
+
+    // 1. Harmonic standing-wave carrier sweep (55 Hz <-> 196 Hz resonant shimmer)
+    const carrier = ctx.createOscillator();
+    const harmonic = ctx.createOscillator();
+    const oscGain = ctx.createGain();
+    carrier.type = 'sine';
+    harmonic.type = 'triangle';
+
+    const startHz = direction === 'in' ? 68 : 164;
+    const peakHz = direction === 'in' ? 210 : 124;
+    const endHz = direction === 'in' ? 92 : 62;
+
+    carrier.frequency.setValueAtTime(startHz, now);
+    carrier.frequency.exponentialRampToValueAtTime(peakHz, now + 0.34);
+    carrier.frequency.exponentialRampToValueAtTime(endHz, now + 0.78);
+
+    harmonic.frequency.setValueAtTime(startHz * 2.01, now);
+    harmonic.frequency.exponentialRampToValueAtTime(peakHz * 2.0, now + 0.34);
+    harmonic.frequency.exponentialRampToValueAtTime(endHz * 1.5, now + 0.78);
+
+    const hFilter = ctx.createBiquadFilter();
+    hFilter.type = 'lowpass';
+    hFilter.frequency.setValueAtTime(420, now);
+    hFilter.frequency.exponentialRampToValueAtTime(1150, now + 0.34);
+    hFilter.frequency.exponentialRampToValueAtTime(260, now + 0.78);
+
+    oscGain.gain.setValueAtTime(0.0001, now);
+    oscGain.gain.linearRampToValueAtTime(0.055, now + 0.16);
+    oscGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.8);
+
+    carrier.connect(hFilter);
+    harmonic.connect(hFilter);
+    hFilter.connect(oscGain);
+    oscGain.connect(this.masterGain);
+    carrier.start(now);
+    harmonic.start(now);
+    carrier.stop(now + 0.84);
+    harmonic.stop(now + 0.84);
+
+    // 2. Breathy acoustic wave air crest
     const src = ctx.createBufferSource();
     src.buffer = this.noiseBuffer;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.Q.value = 2.4;
+    bp.frequency.setValueAtTime(direction === 'in' ? 180 : 620, now);
+    bp.frequency.exponentialRampToValueAtTime(direction === 'in' ? 840 : 210, now + 0.36);
+    bp.frequency.exponentialRampToValueAtTime(160, now + 0.76);
 
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.setValueAtTime(160, now);
-    lp.frequency.exponentialRampToValueAtTime(520, now + 0.16);
-    lp.frequency.exponentialRampToValueAtTime(120, now + 0.44);
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(0.0001, now);
+    nGain.gain.linearRampToValueAtTime(0.036, now + 0.22);
+    nGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.76);
 
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, now);
-    g.gain.linearRampToValueAtTime(0.028, now + 0.1);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.46);
-
-    src.connect(lp);
-    lp.connect(g);
-    g.connect(this.masterGain);
-    src.start(now, Math.random() * 0.4, 0.48);
+    src.connect(bp);
+    bp.connect(nGain);
+    nGain.connect(this.masterGain);
+    src.start(now, Math.random() * 0.4, 0.8);
   }
 }
 
 export const installationSound = new InstallationSoundEngine();
 
-export function playRouteVeilCue(): void {
-  installationSound.triggerRouteVeil();
+export function playRouteVeilCue(direction: 'in' | 'out' = 'in'): void {
+  installationSound.triggerRouteVeil(direction);
 }

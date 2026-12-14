@@ -22,7 +22,11 @@ import { OpeningSequence } from './homepage/ui/OpeningSequence';
 import { ProductFocusEditorial } from './homepage/ui/ProductFocusEditorial';
 import { ResidenceBagDrawer } from './homepage/ui/ResidenceBagDrawer';
 import { ScrollInvitationOverlay } from './homepage/ui/ScrollInvitationOverlay';
-import { initMotionEngine } from './motion/motionEngine';
+import {
+  initMotionEngine,
+  subscribeScrollMotion,
+  syncLenisBounds,
+} from './motion/motionEngine';
 import { StudioCursor } from './motion/StudioCursor';
 import {
   detectInitialQualityTier,
@@ -103,14 +107,14 @@ function AppShell() {
 
   const navigateHomeWithVeil = useCallback(
     (stopIndex?: number) => {
-      transitionNavigate(() => goHome(stopIndex), 'LISTENING SPACE');
+      transitionNavigate(() => goHome(stopIndex), 'HOME', 'out');
     },
     [goHome, transitionNavigate]
   );
 
   const navigateCollectionsWithVeil = useCallback(
     (category?: string) => {
-      transitionNavigate(() => goCollections(category), 'SPATIAL GALLERY');
+      transitionNavigate(() => goCollections(category), 'COLLECTIONS', 'in');
     },
     [goCollections, transitionNavigate]
   );
@@ -118,7 +122,7 @@ function AppShell() {
   const navigateProductWithVeil = useCallback(
     (productId: string) => {
       const title = PRODUCT_MAP[productId]?.shortTitle?.toUpperCase() || 'ALPHA';
-      transitionNavigate(() => goProduct(productId), title);
+      transitionNavigate(() => goProduct(productId), title, 'in');
     },
     [goProduct, transitionNavigate]
   );
@@ -143,8 +147,14 @@ function AppShell() {
   }, [route.page, isFallback2D]);
 
   useEffect(() => {
+    // Re-measure Lenis scroll bounds cleanly whenever route height changes
+    const raf = requestAnimationFrame(() => syncLenisBounds());
+    return () => cancelAnimationFrame(raf);
+  }, [route.page, isFallback2D]);
+
+  useEffect(() => {
     if (route.page !== 'home' || isFallback2D) return;
-    const syncScroll = () => {
+    const syncNativeScroll = () => {
       const maxScroll = Math.max(
         1,
         document.documentElement.scrollHeight - window.innerHeight
@@ -152,12 +162,17 @@ function AppShell() {
       setScrollProgress(window.scrollY / maxScroll);
     };
 
-    syncScroll();
-    window.addEventListener('scroll', syncScroll, { passive: true });
-    window.addEventListener('resize', syncScroll, { passive: true });
+    const unsubLenis = subscribeScrollMotion((state) => {
+      setScrollProgress(state.progress);
+    });
+
+    syncNativeScroll();
+    window.addEventListener('scroll', syncNativeScroll, { passive: true });
+    window.addEventListener('resize', syncNativeScroll, { passive: true });
     return () => {
-      window.removeEventListener('scroll', syncScroll);
-      window.removeEventListener('resize', syncScroll);
+      unsubLenis();
+      window.removeEventListener('scroll', syncNativeScroll);
+      window.removeEventListener('resize', syncNativeScroll);
     };
   }, [route.page, isFallback2D]);
 

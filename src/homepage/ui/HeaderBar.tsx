@@ -120,7 +120,7 @@ export function HeaderBar({
                 onClick={() => onNavigateHome()}
                 className="hidden transition-colors hover:text-[#F3F4F6] sm:inline-block"
               >
-                Listening Space
+                Home
               </button>
             )}
 

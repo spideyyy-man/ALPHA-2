@@ -51,6 +51,22 @@ let pauseRefCount = 0;
 let lastUserInputTs = 0;
 let lastNativeScrollY = 0;
 let tickerCallback: ((time: number) => void) | null = null;
+const scrollSubscribers = new Set<(state: ScrollMotionState) => void>();
+
+function notifyScrollSubscribers(): void {
+  scrollSubscribers.forEach((fn) => fn(scrollMotionState));
+}
+
+export function subscribeScrollMotion(fn: (state: ScrollMotionState) => void): () => void {
+  scrollSubscribers.add(fn);
+  return () => {
+    scrollSubscribers.delete(fn);
+  };
+}
+
+export function syncLenisBounds(): void {
+  lenisInstance?.resize();
+}
 
 function computeDocProgress(scrollY: number): number {
   if (typeof document === 'undefined' || typeof window === 'undefined') return 0;
@@ -71,11 +87,11 @@ export function initMotionEngine(): () => void {
   if (!reduced) {
     lenisInstance = new Lenis({
       autoRaf: false,
-      lerp: 0.088,
+      lerp: 0.072,
       smoothWheel: true,
       syncTouch: false,
-      wheelMultiplier: 0.96,
-      touchMultiplier: 1.15,
+      wheelMultiplier: 0.86,
+      touchMultiplier: 1.2,
     });
 
     lenisInstance.on('scroll', (e) => {
@@ -83,6 +99,7 @@ export function initMotionEngine(): () => void {
       scrollMotionState.progress = computeDocProgress(e.scroll);
       scrollMotionState.velocity = e.velocity;
       scrollMotionState.direction = (e.direction as -1 | 0 | 1) || 0;
+      notifyScrollSubscribers();
       ScrollTrigger.update();
     });
   }
@@ -107,6 +124,7 @@ export function initMotionEngine(): () => void {
         scrollMotionState.progress = computeDocProgress(y);
         scrollMotionState.velocity = 0;
         scrollMotionState.smoothVelocity = 0;
+        notifyScrollSubscribers();
         ScrollTrigger.update();
       }
     } else {
@@ -115,6 +133,7 @@ export function initMotionEngine(): () => void {
       scrollMotionState.progress = computeDocProgress(y);
       scrollMotionState.velocity = isProgrammaticJump ? 0 : delta;
       scrollMotionState.direction = delta > 0 ? 1 : delta < 0 ? -1 : 0;
+      notifyScrollSubscribers();
       ScrollTrigger.update();
     }
     lastNativeScrollY = y;

@@ -1,4 +1,5 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { MutableRefObject, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Lenis from 'lenis';
 import * as THREE from 'three';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows } from '@react-three/drei';
@@ -9,7 +10,6 @@ import {
   Check,
   GitCompareArrows,
   Rotate3d,
-  Sparkles,
 } from 'lucide-react';
 import {
   CATALOG_PRODUCTS,
@@ -20,8 +20,13 @@ import {
 } from '../catalog/products';
 import { formatUsd } from '../design-system/tokens';
 import { installationSound } from '../audio/installationSound';
+import { gsap } from '../motion/eases';
 import { Magnetic } from '../motion/Magnetic';
-import { pointerBus } from '../motion/motionEngine';
+import {
+  pauseSmoothScroll,
+  pointerBus,
+  resumeSmoothScroll,
+} from '../motion/motionEngine';
 import {
   detectInitialQualityTier,
   detectReducedMotion,
@@ -42,25 +47,28 @@ import {
 export type OrbitViewMode = 'overview' | 'focus' | 'inspect360';
 type OrbitCategoryFilter = 'all' | 'home' | 'cinema' | 'portable';
 
+/** Full 360-degree circular orbit length in virtual Lenis scroll pixels (400px per station) */
+const ORBIT_SCROLL_CIRCUMFERENCE = 3200;
+
 const CATEGORY_FILTERS: { id: OrbitCategoryFilter; label: string; productIds: string[] }[] = [
   {
     id: 'all',
-    label: 'All (8)',
+    label: 'All',
     productIds: CATALOG_PRODUCTS.map((p) => p.id),
   },
   {
     id: 'home',
-    label: 'Home & Studio',
+    label: 'Home',
     productIds: ['alpha-monolith-01', 'alpha-studio-duo'],
   },
   {
     id: 'cinema',
-    label: 'Cinema & Stage',
+    label: 'Cinema',
     productIds: ['alpha-arc-atmos', 'alpha-terra-sub', 'alpha-titan-800'],
   },
   {
     id: 'portable',
-    label: 'Portable & Power',
+    label: 'Portable',
     productIds: ['alpha-nomad-pro', 'alpha-pulse-mini', 'alpha-iso-dock'],
   },
 ];
@@ -128,7 +136,9 @@ function OrbitDiagnosticsProbe() {
 function OrbitCameraAndLightingDirector({
   products,
   mode,
-  targetOrbitAzimuth,
+  orbitAzimuthRef,
+  orbitVelocityRef,
+  programmaticUntilRef,
   selectedIndex,
   inspectZoom,
   quality,
@@ -136,14 +146,16 @@ function OrbitCameraAndLightingDirector({
 }: {
   products: CatalogProduct[];
   mode: OrbitViewMode;
-  targetOrbitAzimuth: number;
+  orbitAzimuthRef: MutableRefObject<number>;
+  orbitVelocityRef: MutableRefObject<number>;
+  programmaticUntilRef: MutableRefObject<number>;
   selectedIndex: number;
   inspectZoom: number;
   quality: QualitySettings;
   onFrontIndexChange: (idx: number) => void;
 }) {
   const { camera, size } = useThree();
-  const currentAzimuth = useRef(targetOrbitAzimuth);
+  const currentAzimuth = useRef(orbitAzimuthRef.current);
   const currentCamPos = useRef(new THREE.Vector3(0, 3.35, 10.45));
   const currentLookAt = useRef(new THREE.Vector3(0, 0.52, 0));
   const lastFrontIdx = useRef(-1);
@@ -171,11 +183,14 @@ function OrbitCameraAndLightingDirector({
   const reducedMotion = useMemo(() => detectReducedMotion(), []);
 
   useFrame((_, delta) => {
-    const damp = reducedMotion || delta > 0.2 ? 1.0 : 1 - Math.exp(-delta * 6.0);
+    const damp = reducedMotion || delta > 0.2 ? 1.0 : 1 - Math.exp(-delta * 7.5);
+    const orbitTrackDamp = reducedMotion || delta > 0.2 ? 1.0 : 1 - Math.exp(-delta * 18.0);
     const persp = camera as THREE.PerspectiveCamera;
     const isPortrait = size.width < 768;
 
-    currentAzimuth.current += shortestAngleDelta(currentAzimuth.current, targetOrbitAzimuth) * damp;
+    // Follow Lenis's smooth infinite scroll azimuth cleanly without mushy double-lag
+    currentAzimuth.current +=
+      shortestAngleDelta(currentAzimuth.current, orbitAzimuthRef.current) * orbitTrackDamp;
 
     const total = products.length;
     let bestIdx = 0;
@@ -189,8 +204,11 @@ function OrbitCameraAndLightingDirector({
       }
     }
 
-    const remainingArc = Math.abs(shortestAngleDelta(currentAzimuth.current, targetOrbitAzimuth));
-    if (remainingArc < 0.24 && bestIdx !== lastFrontIdx.current) {
+    if (
+      mode === 'overview' &&
+      performance.now() > programmaticUntilRef.current &&
+      bestIdx !== lastFrontIdx.current
+    ) {
       lastFrontIdx.current = bestIdx;
       onFrontIndexChange(bestIdx);
     }
@@ -202,6 +220,10 @@ function OrbitCameraAndLightingDirector({
 
     const parallaxX = !reducedMotion && !isPortrait ? pointerBus.smoothX * 0.16 : 0;
     const parallaxY = !reducedMotion && !isPortrait ? pointerBus.smoothY * 0.08 : 0;
+    // Subtle Lenis velocity FOV breath during fast circular orbit glide
+    const velocityFov = !reducedMotion
+      ? Math.min(2.4, Math.abs(orbitVelocityRef.current) * 0.045)
+      : 0;
 
     if (mode === 'overview') {
       const overviewDist = isPortrait ? 13.1 : 10.45;
@@ -212,7 +234,7 @@ function OrbitCameraAndLightingDirector({
         Math.cos(currentAzimuth.current) * overviewDist
       );
       desiredLook.set(0, isPortrait ? -0.86 : 0.48, 0);
-      persp.fov = THREE.MathUtils.lerp(persp.fov, isPortrait ? 46 : 40, damp);
+      persp.fov = THREE.MathUtils.lerp(persp.fov, (isPortrait ? 46 : 40) + velocityFov, damp);
     } else {
       const stageAng = getOrbitStageAngle(selectedIndex, total);
       radialDir.set(Math.sin(stageAng), 0, Math.cos(stageAng)).normalize();
@@ -348,7 +370,9 @@ function SpatialOrbitWorld({
   products,
   mountedCount,
   mode,
-  targetOrbitAzimuth,
+  orbitAzimuthRef,
+  orbitVelocityRef,
+  programmaticUntilRef,
   frontIndex,
   selectedIndex,
   categoryProductIds,
@@ -365,7 +389,9 @@ function SpatialOrbitWorld({
   products: CatalogProduct[];
   mountedCount: number;
   mode: OrbitViewMode;
-  targetOrbitAzimuth: number;
+  orbitAzimuthRef: MutableRefObject<number>;
+  orbitVelocityRef: MutableRefObject<number>;
+  programmaticUntilRef: MutableRefObject<number>;
   frontIndex: number;
   selectedIndex: number;
   categoryProductIds: Set<string>;
@@ -449,7 +475,9 @@ function SpatialOrbitWorld({
       <OrbitCameraAndLightingDirector
         products={products}
         mode={mode}
-        targetOrbitAzimuth={targetOrbitAzimuth}
+        orbitAzimuthRef={orbitAzimuthRef}
+        orbitVelocityRef={orbitVelocityRef}
+        programmaticUntilRef={programmaticUntilRef}
         selectedIndex={selectedIndex}
         inspectZoom={inspectZoom}
         quality={quality}
@@ -507,7 +535,6 @@ export function SpatialOrbitCollections({
   onSelectFinish,
   onAddToBag,
   onNavigateProduct,
-  onNavigateHomeStop,
 }: SpatialOrbitCollectionsProps) {
   const [qualityTier] = useState(() => detectInitialQualityTier());
   const quality = QUALITY_PRESETS[qualityTier];
@@ -539,8 +566,6 @@ export function SpatialOrbitCollections({
     resolveInitialCategory(initialCategory)
   );
   const [mode, setMode] = useState<OrbitViewMode>('overview');
-  const [targetAzimuth, setTargetAzimuth] = useState<number>(0);
-  const [savedOverviewAzimuth, setSavedOverviewAzimuth] = useState<number>(0);
   const [frontIndex, setFrontIndex] = useState<number>(0);
   const [selectedIndex, setSelectedIndex] = useState<number>(0);
   const [hoveredProductId, setHoveredProductId] = useState<string | null>(null);
@@ -554,13 +579,105 @@ export function SpatialOrbitCollections({
   const [isCompareOpen, setIsCompareOpen] = useState(false);
 
   const cleanupLossRef = useRef<(() => void) | null>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const scrollRailRef = useRef<HTMLDivElement>(null);
+  const scrollContentRef = useRef<HTMLDivElement>(null);
+  const orbitLenisRef = useRef<Lenis | null>(null);
+  const orbitAzimuthRef = useRef(0);
+  const orbitVelocityRef = useRef(0);
+  const savedOverviewAzimuthRef = useRef(0);
+  const programmaticUntilRef = useRef(0);
 
+  // Convert normalized radians [0..2π) -> virtual Lenis orbit scroll pixel
+  const angleToScrollPx = useCallback((angle: number) => {
+    const norm = ((angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    return (norm / (Math.PI * 2)) * ORBIT_SCROLL_CIRCUMFERENCE;
+  }, []);
+
+  // Drive orbit azimuth via real Lenis infinite smooth scroll (shortest arc automatically!)
+  const scrollOrbitToAngle = useCallback(
+    (angle: number, immediate = false) => {
+      const reduced = detectReducedMotion();
+      const targetPx = angleToScrollPx(angle);
+      programmaticUntilRef.current = performance.now() + (immediate || reduced ? 60 : 950);
+
+      if (orbitLenisRef.current && !reduced && !immediate) {
+        orbitLenisRef.current.scrollTo(targetPx, {
+          duration: 1.05,
+          easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        });
+      } else {
+        orbitAzimuthRef.current = angle;
+        if (orbitLenisRef.current) {
+          orbitLenisRef.current.scrollTo(targetPx, { immediate: true, force: true });
+        }
+      }
+    },
+    [angleToScrollPx]
+  );
+
+  // Mount dedicated Lenis Infinite Smooth Scroll engine for 360° circular orbit
   useEffect(() => {
+    pauseSmoothScroll();
+
+    const rail = scrollRailRef.current;
+    const content = scrollContentRef.current;
+    const eventsTarget = viewportRef.current;
+    const reduced = detectReducedMotion();
+
+    let tickerFn: ((timeSec: number) => void) | null = null;
+
+    if (rail && content && eventsTarget && !reduced) {
+      const orbitLenis = new Lenis({
+        wrapper: rail,
+        content,
+        eventsTarget,
+        infinite: true,
+        smoothWheel: true,
+        syncTouch: true,
+        lerp: 0.068,
+        wheelMultiplier: 0.92,
+        touchMultiplier: 1.35,
+        gestureOrientation: 'both',
+        autoRaf: false,
+      });
+
+      orbitLenis.on('scroll', (e) => {
+        const px =
+          ((e.scroll % ORBIT_SCROLL_CIRCUMFERENCE) + ORBIT_SCROLL_CIRCUMFERENCE) %
+          ORBIT_SCROLL_CIRCUMFERENCE;
+        orbitAzimuthRef.current = (px / ORBIT_SCROLL_CIRCUMFERENCE) * Math.PI * 2;
+        orbitVelocityRef.current = e.velocity;
+      });
+
+      orbitLenisRef.current = orbitLenis;
+      tickerFn = (timeSec: number) => {
+        orbitLenis.raf(timeSec * 1000);
+      };
+      gsap.ticker.add(tickerFn);
+    }
+
     return () => {
+      if (tickerFn) gsap.ticker.remove(tickerFn);
+      orbitLenisRef.current?.destroy();
+      orbitLenisRef.current = null;
       cleanupLossRef.current?.();
       cleanupLossRef.current = null;
+      resumeSmoothScroll();
     };
   }, []);
+
+  // Freeze infinite orbit scroll while inspecting a focused stage or comparison modal
+  useEffect(() => {
+    const ol = orbitLenisRef.current;
+    if (!ol) return;
+    if (mode === 'overview' && !isCompareOpen) {
+      ol.start();
+    } else {
+      ol.stop();
+      orbitVelocityRef.current = 0;
+    }
+  }, [mode, isCompareOpen]);
 
   const categoryProductIds = useMemo(() => {
     const found = CATEGORY_FILTERS.find((c) => c.id === categoryFilter) ?? CATEGORY_FILTERS[0];
@@ -574,10 +691,10 @@ export function SpatialOrbitCollections({
       const firstMatchIdx = orbitProducts.findIndex((p) => found.productIds.includes(p.id));
       if (firstMatchIdx >= 0) {
         const ang = getOrbitStageAngle(firstMatchIdx, orbitProducts.length);
-        setTargetAzimuth(ang);
-        setSavedOverviewAzimuth(ang);
+        savedOverviewAzimuthRef.current = ang;
         setFrontIndex(firstMatchIdx);
         setSelectedIndex(firstMatchIdx);
+        scrollOrbitToAngle(ang);
       }
     }
     installationSound.triggerUiTick(660);
@@ -605,29 +722,30 @@ export function SpatialOrbitCollections({
     (idx: number) => {
       if (dragRef.current.moved) return;
       const clamped = ((idx % orbitProducts.length) + orbitProducts.length) % orbitProducts.length;
+      const ang = getOrbitStageAngle(clamped, orbitProducts.length);
       if (mode === 'overview') {
-        setSavedOverviewAzimuth(getOrbitStageAngle(clamped, orbitProducts.length));
+        savedOverviewAzimuthRef.current = ang;
       }
       setFrontIndex(clamped);
       setSelectedIndex(clamped);
-      setTargetAzimuth(getOrbitStageAngle(clamped, orbitProducts.length));
+      scrollOrbitToAngle(ang);
       setInspectYaw(0);
       setInspectPitch(0);
       setInspectZoom(1.0);
       setMode('focus');
       installationSound.triggerUiTick(720);
     },
-    [mode, orbitProducts.length]
+    [mode, orbitProducts.length, scrollOrbitToAngle]
   );
 
   const handleReturnToOrbit = useCallback(() => {
-    setTargetAzimuth(savedOverviewAzimuth);
+    scrollOrbitToAngle(savedOverviewAzimuthRef.current);
     setInspectYaw(0);
     setInspectPitch(0);
     setInspectZoom(1.0);
     setMode('overview');
     installationSound.triggerUiTick(560);
-  }, [savedOverviewAzimuth]);
+  }, [scrollOrbitToAngle]);
 
   const stepOrbitStation = useCallback(
     (dir: 1 | -1) => {
@@ -635,16 +753,16 @@ export function SpatialOrbitCollections({
       const baseIdx = mode === 'overview' ? frontIndex : selectedIndex;
       const nextIdx = (baseIdx + dir + total) % total;
       const nextAng = getOrbitStageAngle(nextIdx, total);
-      setTargetAzimuth(nextAng);
-      setSavedOverviewAzimuth(nextAng);
+      savedOverviewAzimuthRef.current = nextAng;
       setFrontIndex(nextIdx);
       setSelectedIndex(nextIdx);
+      scrollOrbitToAngle(nextAng);
       setInspectYaw(0);
       setInspectPitch(0);
       setInspectZoom(1.0);
       installationSound.triggerUiTick(640);
     },
-    [frontIndex, mode, orbitProducts.length, selectedIndex]
+    [frontIndex, mode, orbitProducts.length, scrollOrbitToAngle, selectedIndex]
   );
 
   useEffect(() => {
@@ -694,10 +812,6 @@ export function SpatialOrbitCollections({
   const focusedProduct = orbitProducts[selectedIndex] ?? orbitProducts[0];
   const activeFinish = selectedFinishes[focusedProduct.id] ?? focusedProduct.defaultFinish;
   const activeSwatch = FINISH_SWATCHES[activeFinish] ?? FINISH_SWATCHES[focusedProduct.defaultFinish];
-  const compatibleNames = focusedProduct.compatibleIds
-    .map((id) => PRODUCT_MAP[id]?.shortTitle)
-    .filter(Boolean)
-    .join(' · ');
   const compareProducts = compareIds
     .map((id) => CATALOG_PRODUCTS.find((p) => p.id === id))
     .filter((p): p is CatalogProduct => Boolean(p));
@@ -709,15 +823,28 @@ export function SpatialOrbitCollections({
     <main
       data-testid="spatial-orbit-collections"
       data-orbit-mode={mode}
-      aria-label="ALPHA Circular Spatial Collections"
+      aria-label="ALPHA Collections"
       className="fixed inset-0 overflow-hidden bg-[#08090C] text-[#F3F4F6] select-none"
     >
+      {/* Hidden Lenis Infinite Virtual Scroll Runway powering silky 360° orbit inertia */}
+      <div
+        ref={scrollRailRef}
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 -z-10 overflow-y-scroll opacity-0"
+      >
+        <div
+          ref={scrollContentRef}
+          style={{ height: `calc(100vh + ${ORBIT_SCROLL_CIRCUMFERENCE}px)` }}
+        />
+      </div>
+
       {/* =====================================================================
           INTERACTIVE 3D CIRCULAR ROTUNDA VIEWPORT
           ===================================================================== */}
       <div
+        ref={viewportRef}
         data-testid="orbit-3d-viewport"
-        data-cursor={mode === 'overview' ? 'DRAG' : '360°'}
+        data-cursor={mode === 'overview' ? 'ORBIT' : '360°'}
         className="absolute inset-0 z-0 cursor-grab active:cursor-grabbing"
         style={{ touchAction: 'none' }}
         onWheel={(e) => {
@@ -725,8 +852,9 @@ export function SpatialOrbitCollections({
             setInspectZoom((z) =>
               Math.max(0.74, Math.min(1.38, z + (e.deltaY > 0 ? 0.06 : -0.06)))
             );
-          } else if (mode === 'overview') {
-            setTargetAzimuth((az) => az + e.deltaY * 0.0014);
+          } else if (mode === 'overview' && !orbitLenisRef.current) {
+            // Reduced-motion fallback when Lenis is bypassed
+            orbitAzimuthRef.current += e.deltaY * 0.0014;
           }
         }}
         onPointerDown={(e) => {
@@ -754,7 +882,13 @@ export function SpatialOrbitCollections({
           }
 
           if (mode === 'overview') {
-            setTargetAzimuth((az) => az - dx * 0.0055);
+            if (orbitLenisRef.current) {
+              orbitLenisRef.current.scrollTo(orbitLenisRef.current.targetScroll - dx * 2.6, {
+                lerp: 0.14,
+              });
+            } else {
+              orbitAzimuthRef.current -= dx * 0.0055;
+            }
           } else {
             setInspectYaw((y) => y + dx * 0.0105);
             setInspectPitch((p) => Math.max(-0.22, Math.min(0.28, p + dy * 0.005)));
@@ -808,7 +942,9 @@ export function SpatialOrbitCollections({
                 products={orbitProducts}
                 mountedCount={mountedCount}
                 mode={mode}
-                targetOrbitAzimuth={targetAzimuth}
+                orbitAzimuthRef={orbitAzimuthRef}
+                orbitVelocityRef={orbitVelocityRef}
+                programmaticUntilRef={programmaticUntilRef}
                 frontIndex={frontIndex}
                 selectedIndex={selectedIndex}
                 categoryProductIds={categoryProductIds}
@@ -828,31 +964,21 @@ export function SpatialOrbitCollections({
       </div>
 
       {/* =====================================================================
-          LAYER 1 & 2: OVERVIEW & DISCOVER FRAMELESS SWISS HUD
+          LAYER 1: MINIMAL OVERVIEW CHROME (ZERO FILLER WORDS)
           ===================================================================== */}
       {mode === 'overview' && discoverProduct && (
         <>
-          <div className="pointer-events-none fixed inset-x-6 top-18 z-20 flex flex-wrap items-start justify-between gap-4 md:inset-x-12 md:top-20">
-            <div className="max-w-md">
-              <p className="alpha-index-label text-[#F3F4F6]/50">
-                Spatial Gallery · 0{orbitProducts.indexOf(discoverProduct) + 1} / 0
-                {orbitProducts.length}
-              </p>
-              <h1 className="font-editorial mt-2 text-[30px] leading-[0.95] tracking-[-0.02em] text-[#F3F4F6] md:text-[48px]">
-                Engineered Objects <span className="italic">in Orbit.</span>
-              </h1>
-              <p className="mt-2 hidden max-w-[38ch] text-[13.5px] leading-[1.58] text-[#F3F4F6]/58 md:block">
-                Drag or scroll around the rotunda. Select any pedestal to inspect in 360°.
-              </p>
-            </div>
+          <div className="pointer-events-none fixed inset-x-6 top-18 z-20 flex items-center justify-between gap-4 md:inset-x-12 md:top-20">
+            <span className="font-mono-tech text-[11px] tracking-[0.2em] text-[#F3F4F6]/48 tabular-nums">
+              0{orbitProducts.indexOf(discoverProduct) + 1} / 0{orbitProducts.length}
+            </span>
 
-            {/* Right Top Rail: Category Filter Hairlines + Zero-Overlap Compare Trigger */}
             <div className="pointer-events-auto flex items-center gap-3">
               {orbitProducts.length > 3 && (
                 <div
                   role="group"
-                  aria-label="Filter collection by category"
-                  className="hidden items-center divide-x divide-[#F3F4F6]/10 border border-[#F3F4F6]/14 bg-[#08090C]/82 backdrop-blur-md rounded-[2px] lg:flex"
+                  aria-label="Filter collection"
+                  className="hidden items-center divide-x divide-[#F3F4F6]/10 border border-[#F3F4F6]/14 bg-[#08090C]/76 backdrop-blur-md rounded-[2px] md:flex"
                 >
                   {CATEGORY_FILTERS.map((cat) => {
                     const active = categoryFilter === cat.id;
@@ -861,10 +987,10 @@ export function SpatialOrbitCollections({
                         key={cat.id}
                         type="button"
                         onClick={() => handleSelectCategory(cat.id)}
-                        className={`px-3.5 py-2 font-mono-tech text-[10.5px] uppercase tracking-[0.12em] transition-colors ${
+                        className={`px-3.5 py-1.5 font-mono-tech text-[10.5px] uppercase tracking-[0.14em] transition-colors ${
                           active
                             ? 'bg-[#F3F4F6] text-[#08090C] font-medium'
-                            : 'text-[#F3F4F6]/58 hover:text-[#F3F4F6]'
+                            : 'text-[#F3F4F6]/54 hover:text-[#F3F4F6]'
                         }`}
                       >
                         {cat.label}
@@ -879,51 +1005,41 @@ export function SpatialOrbitCollections({
                   type="button"
                   data-testid="open-compare-sheet-btn"
                   onClick={() => setIsCompareOpen(true)}
-                  className="alpha-btn-monolith px-4 py-2 font-mono-tech text-[11px] uppercase tracking-[0.14em]"
+                  className="alpha-btn-monolith px-3.5 py-1.5 font-mono-tech text-[10.5px] uppercase tracking-[0.14em]"
                 >
                   <GitCompareArrows className="h-3.5 w-3.5" />
-                  <span>Compare ({compareIds.length})</span>
+                  <span>{compareIds.length}</span>
                 </button>
               )}
             </div>
           </div>
 
-          <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#08090C] via-[#08090C]/88 to-transparent px-5 pt-10 pb-5 md:px-12 md:pt-14 md:pb-8">
+          <div className="pointer-events-none fixed inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#08090C]/92 via-[#08090C]/45 to-transparent px-5 pt-10 pb-5 md:px-12 md:pt-12 md:pb-8">
             <div className="mx-auto flex max-w-[1620px] flex-col justify-between gap-4 md:flex-row md:items-end">
-              <div className="pointer-events-auto max-w-xl">
-                <div className="flex items-center gap-2.5 font-mono-tech text-[10.5px] uppercase tracking-[0.16em] text-[#F3F4F6]/50">
-                  <span>{discoverProduct.categoryLabel}</span>
-                  <span>/</span>
-                  <span>{discoverProduct.sku}</span>
-                </div>
-
-                <div className="mt-1 flex flex-wrap items-baseline gap-3 md:gap-5">
-                  <h2
+              <div className="pointer-events-auto">
+                <div className="flex flex-wrap items-baseline gap-3 md:gap-5">
+                  <h1
                     data-testid="orbit-discover-name"
                     className="alpha-product-title-compact text-[#F3F4F6]"
                   >
                     {discoverProduct.name}
-                  </h2>
-                  <span className="font-sans-brand text-[20px] font-semibold tabular-nums text-[#F3F4F6]/78 md:text-[26px]">
+                  </h1>
+                  <span className="font-sans-brand text-[19px] font-medium tabular-nums text-[#F3F4F6]/68 md:text-[24px]">
                     {formatUsd(discoverProduct.price)}
                   </span>
                 </div>
 
-                <p className="mt-1.5 line-clamp-2 max-w-[46ch] text-[13.5px] leading-[1.54] text-[#F3F4F6]/58 md:line-clamp-none md:text-[15px]">
-                  {discoverProduct.positioningStatement}
-                </p>
-
-                <div className="mt-4 flex flex-wrap items-center gap-2.5 md:mt-5">
+                <div className="mt-3.5 flex flex-wrap items-center gap-2.5">
                   <Magnetic strength={7}>
                     <button
                       type="button"
                       data-testid="orbit-enter-stage-btn"
                       onClick={() => handleSelectStage(orbitProducts.indexOf(discoverProduct))}
-                      className="alpha-btn-monolith group px-6 py-2.5 text-[13.5px]"
+                      className="alpha-btn-monolith group px-5 py-2.5 text-[13px]"
                     >
                       <span className="alpha-btn-roll">
-                        <span>Focus Stage</span>
-                        <span aria-hidden="true">Focus Stage</span>
+                        <span>Inspect</span>
+                        <span aria-hidden="true">Inspect</span>
                       </span>
                       <ArrowRight className="h-3.5 w-3.5" />
                     </button>
@@ -933,92 +1049,88 @@ export function SpatialOrbitCollections({
                     onClick={() => onNavigateProduct(discoverProduct.id)}
                     className="alpha-btn-hairline px-4 py-2.5 text-[13px]"
                   >
-                    <span>Full Monograph</span>
+                    <span>Details</span>
                     <ArrowUpRight className="h-3.5 w-3.5" />
                   </button>
                   <button
                     type="button"
+                    aria-label="Compare"
+                    title="Compare"
                     onClick={() => toggleCompare(discoverProduct.id)}
-                    className="hidden items-center gap-1.5 px-2.5 py-2 font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#F3F4F6]/56 transition-colors hover:text-[#F3F4F6] sm:inline-flex"
+                    className={`hidden h-10 w-10 items-center justify-center rounded-[2px] border transition-colors sm:inline-flex ${
+                      compareIds.includes(discoverProduct.id)
+                        ? 'border-[#C9EF69]/60 text-[#C9EF69]'
+                        : 'border-[#F3F4F6]/16 text-[#F3F4F6]/54 hover:border-[#F3F4F6]/45 hover:text-[#F3F4F6]'
+                    }`}
                   >
                     {compareIds.includes(discoverProduct.id) ? (
-                      <>
-                        <Check className="h-3.5 w-3.5 text-[#C9EF69]" />
-                        <span className="text-[#C9EF69]">Compared</span>
-                      </>
+                      <Check className="h-3.5 w-3.5" />
                     ) : (
-                      <>
-                        <GitCompareArrows className="h-3.5 w-3.5" />
-                        <span>Compare</span>
-                      </>
+                      <GitCompareArrows className="h-3.5 w-3.5" />
                     )}
                   </button>
                 </div>
               </div>
 
-              <div className="pointer-events-auto flex flex-row items-center justify-between gap-2.5 md:flex-col md:items-end md:gap-3">
-                {/* Precision Hairline Station Index Strip */}
+              <div className="pointer-events-auto flex items-center justify-between gap-2.5 md:justify-end">
+                {/* Compact Numbered Station Ruler (01–08) */}
                 <div
-                  className="flex items-center divide-x divide-[#F3F4F6]/10 border border-[#F3F4F6]/14 bg-[#08090C]/86 backdrop-blur-md rounded-[2px]"
+                  className="flex items-center divide-x divide-[#F3F4F6]/10 border border-[#F3F4F6]/14 bg-[#08090C]/82 backdrop-blur-md rounded-[2px]"
                   role="tablist"
-                  aria-label="Orbit Product Stages"
+                  aria-label="Orbit Stages"
                 >
                   {orbitProducts.map((prod, idx) => {
                     const isFront = orbitProducts.indexOf(discoverProduct) === idx;
                     const inCat = categoryProductIds.has(prod.id);
-                    const compactLabel =
-                      prod.id === 'alpha-iso-dock' ? 'Iso-Dock' : prod.shortTitle;
                     return (
                       <button
                         key={prod.id}
                         type="button"
                         role="tab"
+                        title={prod.name}
                         aria-selected={isFront}
-                        aria-label={`Orbit to ${prod.name}`}
+                        aria-label={prod.name}
                         data-testid={`orbit-station-${prod.id}`}
                         onClick={() => {
                           const ang = getOrbitStageAngle(idx, orbitProducts.length);
-                          setTargetAzimuth(ang);
-                          setSavedOverviewAzimuth(ang);
+                          savedOverviewAzimuthRef.current = ang;
                           setFrontIndex(idx);
                           setSelectedIndex(idx);
+                          scrollOrbitToAngle(ang);
                           installationSound.triggerUiTick(620);
                         }}
                         onDoubleClick={() => handleSelectStage(idx)}
-                        className={`flex items-center gap-1.5 px-2.5 py-2 font-mono-tech text-[10.5px] whitespace-nowrap transition-colors ${
+                        className={`px-2.5 py-2 font-mono-tech text-[10.5px] tabular-nums transition-colors ${
                           isFront
                             ? 'bg-[#F3F4F6] text-[#08090C] font-medium'
                             : inCat
-                              ? 'text-[#F3F4F6]/72 hover:text-[#F3F4F6]'
-                              : 'text-[#F3F4F6]/28 hover:text-[#F3F4F6]/62'
+                              ? 'text-[#F3F4F6]/70 hover:text-[#F3F4F6]'
+                              : 'text-[#F3F4F6]/26 hover:text-[#F3F4F6]/60'
                         }`}
                       >
-                        <span>0{idx + 1}</span>
-                        <span className="hidden font-sans-brand text-[11.5px] font-medium xl:inline">
-                          {compactLabel}
-                        </span>
+                        0{idx + 1}
                       </button>
                     );
                   })}
                 </div>
 
-                <div className="flex items-center divide-x divide-[#F3F4F6]/12 border border-[#F3F4F6]/14 bg-[#08090C]/86 rounded-[2px] font-mono-tech text-[10.5px] uppercase tracking-[0.14em] text-[#F3F4F6]">
+                <div className="flex items-center divide-x divide-[#F3F4F6]/12 border border-[#F3F4F6]/14 bg-[#08090C]/82 rounded-[2px] text-[#F3F4F6]">
                   <button
                     type="button"
+                    aria-label="Previous"
                     data-testid="orbit-prev-btn"
                     onClick={() => stepOrbitStation(-1)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 transition-colors hover:bg-[#F3F4F6]/10"
+                    className="inline-flex h-9 w-9 items-center justify-center transition-colors hover:bg-[#F3F4F6]/10"
                   >
                     <ArrowLeft className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline">Prev</span>
                   </button>
                   <button
                     type="button"
+                    aria-label="Next"
                     data-testid="orbit-next-btn"
                     onClick={() => stepOrbitStation(1)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 transition-colors hover:bg-[#F3F4F6]/10"
+                    className="inline-flex h-9 w-9 items-center justify-center transition-colors hover:bg-[#F3F4F6]/10"
                   >
-                    <span className="hidden sm:inline">Next</span>
                     <ArrowRight className="h-3.5 w-3.5" />
                   </button>
                 </div>
@@ -1029,41 +1141,41 @@ export function SpatialOrbitCollections({
       )}
 
       {/* =====================================================================
-          LAYER 3: FOCUSED STAGE FRAMELESS SWISS SHEET & 360° CAD INSPECTION
+          LAYER 2: FOCUSED STAGE & 360° INSPECTION (MINIMAL INSTRUMENT CHROME)
           ===================================================================== */}
       {mode !== 'overview' && (
         <>
-          <div className="pointer-events-auto fixed top-18 right-5 left-5 z-30 flex flex-wrap items-center justify-between gap-3 md:top-20 md:right-12 md:left-12">
-            <div className="flex flex-wrap items-center gap-2.5">
+          <div className="pointer-events-auto fixed top-18 right-5 left-5 z-30 flex items-center justify-between gap-3 md:top-20 md:right-12 md:left-12">
+            <div className="flex items-center gap-2.5">
               <button
                 type="button"
                 data-testid="return-to-orbit-btn"
                 onClick={handleReturnToOrbit}
-                className="alpha-btn-hairline px-4 py-2 font-mono-tech text-[11px] uppercase tracking-[0.14em] backdrop-blur-md"
+                className="alpha-btn-hairline px-3.5 py-2 font-mono-tech text-[11px] uppercase tracking-[0.14em] backdrop-blur-md"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
-                <span>Return to Orbit</span>
+                <span>Orbit</span>
               </button>
 
-              <div className="hidden items-center divide-x divide-[#F3F4F6]/12 border border-[#F3F4F6]/16 bg-[#08090C]/84 backdrop-blur-md rounded-[2px] font-mono-tech text-[10.5px] uppercase tracking-[0.14em] text-[#F3F4F6]/68 sm:flex">
+              <div className="hidden items-center divide-x divide-[#F3F4F6]/12 border border-[#F3F4F6]/16 bg-[#08090C]/80 backdrop-blur-md rounded-[2px] font-mono-tech text-[10.5px] text-[#F3F4F6]/68 sm:flex">
                 <button
                   type="button"
-                  aria-label="Previous stage in orbit"
+                  aria-label="Previous"
                   onClick={() => stepOrbitStation(-1)}
-                  className="px-3 py-2 transition-colors hover:text-[#F3F4F6]"
+                  className="px-2.5 py-2 transition-colors hover:text-[#F3F4F6]"
                 >
-                  ← Prev
+                  ←
                 </button>
-                <span className="px-3 py-2 text-[#F3F4F6]">
+                <span className="px-3 py-2 tabular-nums text-[#F3F4F6]">
                   0{selectedIndex + 1} / 0{orbitProducts.length}
                 </span>
                 <button
                   type="button"
-                  aria-label="Next stage in orbit"
+                  aria-label="Next"
                   onClick={() => stepOrbitStation(1)}
-                  className="px-3 py-2 transition-colors hover:text-[#F3F4F6]"
+                  className="px-2.5 py-2 transition-colors hover:text-[#F3F4F6]"
                 >
-                  Next →
+                  →
                 </button>
               </div>
             </div>
@@ -1073,10 +1185,10 @@ export function SpatialOrbitCollections({
                 type="button"
                 data-testid="open-compare-sheet-btn"
                 onClick={() => setIsCompareOpen(true)}
-                className="alpha-btn-monolith px-4 py-2 font-mono-tech text-[11px] uppercase tracking-[0.14em]"
+                className="alpha-btn-monolith px-3.5 py-2 font-mono-tech text-[10.5px] uppercase tracking-[0.14em]"
               >
                 <GitCompareArrows className="h-3.5 w-3.5" />
-                <span>Compare ({compareIds.length})</span>
+                <span>{compareIds.length}</span>
               </button>
             )}
           </div>
@@ -1085,10 +1197,10 @@ export function SpatialOrbitCollections({
             <>
               <div
                 aria-hidden="true"
-                className="alpha-editorial-field-right pointer-events-none fixed inset-y-0 right-0 z-10 hidden w-[49vw] md:block"
+                className="alpha-editorial-field-right pointer-events-none fixed inset-y-0 right-0 z-10 hidden w-[46vw] md:block"
               />
 
-              <div className="pointer-events-auto fixed bottom-8 left-5 z-20 hidden items-center gap-3 md:left-12 md:flex">
+              <div className="pointer-events-auto fixed bottom-8 left-5 z-20 hidden md:left-12 md:flex">
                 <button
                   type="button"
                   data-testid="enter-360-inspect-btn"
@@ -1099,112 +1211,86 @@ export function SpatialOrbitCollections({
                   className="alpha-btn-hairline px-4 py-2 font-mono-tech text-[11px] uppercase tracking-[0.14em] backdrop-blur-md"
                 >
                   <Rotate3d className="h-3.5 w-3.5" />
-                  <span>Inspect 360° Stage</span>
+                  <span>360°</span>
                 </button>
-                <span className="font-mono-tech text-[10.5px] uppercase tracking-[0.14em] text-[#F3F4F6]/44">
-                  Or drag object directly
-                </span>
               </div>
 
-              {/* Frameless Swiss Architectural Focus Sheet */}
+              {/* Minimal Right Focus Sheet */}
               <aside
                 data-testid={`orbit-stage-editorial-${focusedProduct.id}`}
                 aria-label={focusedProduct.name}
-                className="pointer-events-auto fixed inset-x-0 bottom-0 z-20 max-h-[54vh] overflow-y-auto bg-gradient-to-t from-[#08090C] via-[#08090C]/96 to-transparent px-5 pt-6 pb-5 md:inset-y-0 md:right-0 md:left-auto md:flex md:max-h-none md:w-[42%] md:max-w-[540px] md:flex-col md:justify-center md:bg-none md:pr-14 md:pl-4"
+                className="pointer-events-auto fixed inset-x-0 bottom-0 z-20 max-h-[52vh] overflow-y-auto bg-gradient-to-t from-[#08090C] via-[#08090C]/96 to-transparent px-5 pt-6 pb-5 md:inset-y-0 md:right-0 md:left-auto md:flex md:max-h-none md:w-[39%] md:max-w-[490px] md:flex-col md:justify-center md:bg-none md:pr-14 md:pl-4"
               >
                 <div>
-                  <div className="flex items-center justify-between gap-3 border-b border-[#F3F4F6]/12 pb-3">
-                    <span className="alpha-index-label text-[#F3F4F6]/58">
-                      0{selectedIndex + 1} / 0{orbitProducts.length} — {focusedProduct.categoryLabel}
-                    </span>
-                    <span className="font-mono-tech text-[10.5px] tracking-[0.14em] text-[#F3F4F6]/40">
-                      {focusedProduct.sku}
-                    </span>
-                  </div>
+                  <span className="font-mono-tech text-[11px] tracking-[0.2em] text-[#F3F4F6]/44 tabular-nums">
+                    0{selectedIndex + 1} / 0{orbitProducts.length}
+                  </span>
 
                   <h2
                     data-testid="orbit-focused-product-name"
-                    className="alpha-product-title-compact mt-3.5 text-[#F3F4F6]"
+                    className="alpha-product-title-compact mt-2.5 text-[#F3F4F6]"
                   >
                     {focusedProduct.name}
                   </h2>
 
-                  <p className="alpha-positioning-line mt-2.5 text-[15px] text-[#F3F4F6]/82 md:text-[17.5px]">
+                  <p className="mt-3 max-w-[38ch] text-[15px] leading-[1.6] text-[#F3F4F6]/68 md:text-[16px]">
                     {focusedProduct.positioningStatement}
                   </p>
 
-                  <p className="mt-2.5 text-[14px] leading-[1.64] text-[#F3F4F6]/56 md:text-[14.5px]">
-                    {focusedProduct.description}
-                  </p>
-
-                  {/* 3-Column Frameless Telemetry Strip */}
-                  <div className="mt-5 hidden grid-cols-3 divide-x divide-[#F3F4F6]/12 border-y border-[#F3F4F6]/12 py-3.5 sm:grid">
+                  {/* Bare 3-Metric Hairline Strip */}
+                  <div className="mt-6 hidden grid-cols-3 divide-x divide-[#F3F4F6]/12 border-y border-[#F3F4F6]/12 py-3 sm:grid">
                     {focusedProduct.keyBenefits.map((b, i) => (
                       <div
                         key={b.title}
-                        className={`${i === 0 ? 'pr-3.5' : i === 2 ? 'pl-3.5' : 'px-3.5'}`}
+                        className={`${i === 0 ? 'pr-3' : i === 2 ? 'pl-3' : 'px-3'}`}
                       >
-                        <p className="font-mono-tech text-[12px] font-medium text-[#F3F4F6]">
+                        <p className="font-mono-tech text-[11.5px] font-medium text-[#F3F4F6]">
                           {b.metric}
-                        </p>
-                        <p className="mt-1 text-[12px] leading-snug text-[#F3F4F6]/52">
-                          {b.title}
                         </p>
                       </div>
                     ))}
                   </div>
 
                   {/* Finish Swatches */}
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 md:mt-5">
-                    <div className="flex items-center gap-3.5">
-                      <div className="flex items-center gap-2.5">
-                        {focusedProduct.availableFinishes.map((finId) => {
-                          const sw = FINISH_SWATCHES[finId];
-                          const selected = finId === activeFinish;
-                          return (
-                            <button
-                              key={finId}
-                              type="button"
-                              data-testid={`orbit-finish-${finId}`}
-                              onClick={() => {
-                                installationSound.triggerUiTick(680);
-                                onSelectFinish(focusedProduct.id, finId);
-                              }}
-                              aria-label={sw.name}
-                              aria-pressed={selected}
-                              className={`h-5 w-5 rounded-full border border-white/25 transition-transform ${
-                                selected
-                                  ? 'scale-120 ring-1 ring-[#F3F4F6] ring-offset-2 ring-offset-[#08090C]'
-                                  : 'opacity-72 hover:opacity-100'
-                              }`}
-                              style={{ backgroundColor: sw.chassisHex }}
-                            />
-                          );
-                        })}
-                      </div>
-                      <div>
-                        <span className="block text-[13.5px] font-medium text-[#F3F4F6]">
-                          {activeSwatch.name}
-                        </span>
-                        <span className="hidden font-mono-tech text-[10.5px] text-[#F3F4F6]/44 md:block">
-                          {compatibleNames
-                            ? `Pairs with ${compatibleNames}`
-                            : activeSwatch.materialNote}
-                        </span>
-                      </div>
+                  <div className="mt-5 flex items-center gap-3.5">
+                    <div className="flex items-center gap-2.5">
+                      {focusedProduct.availableFinishes.map((finId) => {
+                        const sw = FINISH_SWATCHES[finId];
+                        const selected = finId === activeFinish;
+                        return (
+                          <button
+                            key={finId}
+                            type="button"
+                            data-testid={`orbit-finish-${finId}`}
+                            onClick={() => {
+                              installationSound.triggerUiTick(680);
+                              onSelectFinish(focusedProduct.id, finId);
+                            }}
+                            aria-label={sw.name}
+                            aria-pressed={selected}
+                            className={`h-5 w-5 rounded-full border border-white/25 transition-transform ${
+                              selected
+                                ? 'scale-120 ring-1 ring-[#F3F4F6] ring-offset-2 ring-offset-[#08090C]'
+                                : 'opacity-72 hover:opacity-100'
+                            }`}
+                            style={{ backgroundColor: sw.chassisHex }}
+                          />
+                        );
+                      })}
                     </div>
+                    <span className="text-[13px] text-[#F3F4F6]/76">{activeSwatch.name}</span>
                   </div>
 
-                  {/* Price & Inverted Alabaster Monolith Action */}
-                  <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-[#F3F4F6]/12 pt-5">
+                  {/* Price & Actions */}
+                  <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[#F3F4F6]/12 pt-5">
                     <span
                       data-testid="orbit-focused-product-price"
-                      className="font-sans-brand text-[26px] font-semibold tracking-[-0.03em] tabular-nums text-[#F3F4F6] md:text-[32px]"
+                      className="font-sans-brand text-[26px] font-semibold tracking-[-0.03em] tabular-nums text-[#F3F4F6] md:text-[30px]"
                     >
                       {formatUsd(focusedProduct.price)}
                     </span>
 
-                    <div className="flex flex-wrap items-center gap-2.5">
+                    <div className="flex items-center gap-2.5">
                       <Magnetic strength={7}>
                         <button
                           type="button"
@@ -1213,7 +1299,7 @@ export function SpatialOrbitCollections({
                             installationSound.triggerUiTick(760);
                             onAddToBag(focusedProduct.id, activeFinish);
                           }}
-                          className="alpha-btn-monolith group px-6 py-2.5 text-[13.5px] md:px-7 md:py-3"
+                          className="alpha-btn-monolith group px-6 py-2.5 text-[13.5px]"
                         >
                           <span className="alpha-btn-roll">
                             <span>Reserve</span>
@@ -1226,59 +1312,47 @@ export function SpatialOrbitCollections({
                         type="button"
                         data-testid="orbit-product-details-btn"
                         onClick={() => onNavigateProduct(focusedProduct.id)}
-                        className="alpha-btn-hairline px-4 py-2.5 text-[13px] md:py-3"
+                        className="alpha-btn-hairline px-4 py-2.5 text-[13px]"
                       >
-                        <span>Product Details</span>
+                        <span>Details</span>
                         <ArrowUpRight className="h-3.5 w-3.5" />
                       </button>
 
                       <button
                         type="button"
+                        aria-label="Compare"
+                        title="Compare"
                         onClick={() => toggleCompare(focusedProduct.id)}
-                        className="inline-flex items-center gap-1.5 px-2 py-2 font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#F3F4F6]/54 transition-colors hover:text-[#F3F4F6]"
+                        className={`inline-flex h-10 w-10 items-center justify-center rounded-[2px] border transition-colors ${
+                          compareIds.includes(focusedProduct.id)
+                            ? 'border-[#C9EF69]/60 text-[#C9EF69]'
+                            : 'border-[#F3F4F6]/16 text-[#F3F4F6]/54 hover:border-[#F3F4F6]/45 hover:text-[#F3F4F6]'
+                        }`}
                       >
                         {compareIds.includes(focusedProduct.id) ? (
-                          <>
-                            <Check className="h-3.5 w-3.5 text-[#C9EF69]" />
-                            <span className="text-[#C9EF69]">Compared</span>
-                          </>
+                          <Check className="h-3.5 w-3.5" />
                         ) : (
-                          <span>+ Compare</span>
+                          <GitCompareArrows className="h-3.5 w-3.5" />
                         )}
                       </button>
                     </div>
                   </div>
-
-                  {focusedProduct.inListeningRoom &&
-                    typeof focusedProduct.listeningRoomStopIndex === 'number' && (
-                      <div className="mt-4 hidden border-t border-[#F3F4F6]/10 pt-3.5 md:block">
-                        <button
-                          type="button"
-                          onClick={() => onNavigateHomeStop(focusedProduct.listeningRoomStopIndex)}
-                          className="inline-flex items-center gap-2 font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#F3F4F6]/58 transition-colors hover:text-[#F3F4F6]"
-                        >
-                          <Sparkles className="h-3.5 w-3.5" />
-                          <span>View Installed in Listening Space →</span>
-                        </button>
-                      </div>
-                    )}
                 </div>
               </aside>
             </>
           ) : (
-            /* 360° CAD Telemetry HUD */
+            /* Minimal 360° Inspection Bar */
             <div
               data-testid="orbit-360-hud"
-              className="pointer-events-none fixed inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#08090C]/96 via-[#08090C]/58 to-transparent px-6 pt-12 pb-8 md:px-12"
+              className="pointer-events-none fixed inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#08090C]/92 via-[#08090C]/42 to-transparent px-6 pt-12 pb-7 md:px-12"
             >
-              <div className="mx-auto flex max-w-[1560px] flex-wrap items-end justify-between gap-6">
+              <div className="mx-auto flex max-w-[1560px] flex-wrap items-end justify-between gap-5">
                 <div className="pointer-events-auto">
-                  <p className="font-mono-tech text-[10.5px] uppercase tracking-[0.18em] text-[#F3F4F6]/52">
-                    360° Stage Inspection · YAW {yawDeg >= 0 ? `+${yawDeg}` : yawDeg}° · PITCH{' '}
-                    {pitchDeg >= 0 ? `+${pitchDeg}` : pitchDeg}° · ZOOM {(1 / inspectZoom).toFixed(2)}×
+                  <p className="font-mono-tech text-[10.5px] uppercase tracking-[0.18em] text-[#F3F4F6]/48 tabular-nums">
+                    {yawDeg >= 0 ? `+${yawDeg}` : yawDeg}° / {pitchDeg >= 0 ? `+${pitchDeg}` : pitchDeg}° · {(1 / inspectZoom).toFixed(2)}×
                   </p>
-                  <h2 className="alpha-product-title-compact mt-1.5 text-[#F3F4F6]">
-                    {focusedProduct.name} — {activeSwatch.name}
+                  <h2 className="alpha-product-title-compact mt-1 text-[#F3F4F6]">
+                    {focusedProduct.name}
                   </h2>
                 </div>
 
@@ -1311,9 +1385,9 @@ export function SpatialOrbitCollections({
                       setInspectPitch(0);
                       setInspectZoom(1.0);
                     }}
-                    className="alpha-btn-hairline px-4 py-2 font-mono-tech text-[11px] uppercase tracking-[0.14em]"
+                    className="alpha-btn-hairline px-3.5 py-2 font-mono-tech text-[11px] uppercase tracking-[0.14em]"
                   >
-                    Reset Angle
+                    Reset
                   </button>
 
                   <button
@@ -1322,7 +1396,7 @@ export function SpatialOrbitCollections({
                     onClick={() => setMode('focus')}
                     className="alpha-btn-monolith px-5 py-2 text-[13px]"
                   >
-                    Exhibition Sheet
+                    Done
                   </button>
                 </div>
               </div>

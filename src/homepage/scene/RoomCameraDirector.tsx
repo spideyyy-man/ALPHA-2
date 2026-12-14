@@ -8,7 +8,7 @@ import {
   liveTimeline,
   syncSnapshotFromSmoothedScroll,
 } from '../timeline/assemblyController';
-import { pointerBus, scrollMotionState } from '../../motion/motionEngine';
+import { getLenis, pointerBus, scrollMotionState } from '../../motion/motionEngine';
 import { detectReducedMotion } from '../../rendering/quality';
 
 function smoothstep01(t: number): number {
@@ -85,10 +85,13 @@ export function RoomCameraDirector() {
 
   useFrame((_, delta) => {
     const persp = camera as THREE.PerspectiveCamera;
-    const damp = delta > 0.18 ? 1.0 : 1 - Math.exp(-delta * 9.5);
+    const hasLenis = Boolean(getLenis());
+    // When Lenis smooth scroll is driving progress, track 1:1 without mushy double-damping;
+    // when Lenis is bypassed (reduced motion / fallback), preserve smooth exponential damping.
+    const damp = delta > 0.18 ? 1.0 : hasLenis ? 1 - Math.exp(-delta * 26) : 1 - Math.exp(-delta * 9.5);
 
     const scrollDiff = Math.abs(liveTimeline.scrollProgress - liveTimeline.smoothedScroll);
-    if (scrollDiff < 0.00025) {
+    if (scrollDiff < 0.00025 || (hasLenis && scrollDiff < 0.004)) {
       liveTimeline.smoothedScroll = liveTimeline.scrollProgress;
     } else {
       liveTimeline.smoothedScroll = THREE.MathUtils.lerp(

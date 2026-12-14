@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
-import { Html, useGLTF } from '@react-three/drei';
+import { useGLTF } from '@react-three/drei';
 import {
   CatalogProduct,
   FinishId,
@@ -534,8 +534,6 @@ export function OrbitProductStageNode({
   totalStages,
   finish,
   textures,
-  isFrontInOverview,
-  showOverviewBadges,
   isCategoryMatch,
   isSelected,
   isInspecting360,
@@ -578,7 +576,6 @@ export function OrbitProductStageNode({
   }, [rig.localSize, product.orbitProductScale]);
 
   const singleUnitWidth = rig.localSize[0] * normalizedScale;
-  const scaledHeight = rig.localSize[1] * normalizedScale;
   const stereoOffset = singleUnitWidth * 0.68;
 
   const theta = getOrbitStageAngle(stageIndex, totalStages);
@@ -623,7 +620,6 @@ export function OrbitProductStageNode({
 
   const shadowW = Math.max(0.44, singleUnitWidth * (isStereoPair ? 2.4 : 1.32));
   const shadowD = Math.max(0.40, rig.localSize[2] * normalizedScale * 1.36);
-  const badgeY = product.orbitPlinthHeight + scaledHeight + 0.24;
 
   return (
     <group
@@ -649,7 +645,7 @@ export function OrbitProductStageNode({
         accentHex={product.orbitAccentHex}
         useDarkDeck={useDarkDeck}
         isSelected={isSelected}
-        isHovered={isHovered}
+        isHovered={isHovered || isCategoryMatch}
         mats={stageMats}
       />
 
@@ -660,37 +656,6 @@ export function OrbitProductStageNode({
       >
         <planeGeometry args={[shadowW, shadowD]} />
       </mesh>
-
-      {/* Architectural Hairline Exhibition Marker Over Surrounding Stages */}
-      {showOverviewBadges && !isFrontInOverview && (
-        <Html
-          position={[0, badgeY, 0]}
-          center
-          distanceFactor={10.5}
-          zIndexRange={[12, 0]}
-          style={{ pointerEvents: 'auto' }}
-        >
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onSelectStage(stageIndex);
-            }}
-            onMouseEnter={() => onHoverStage(product.id)}
-            onMouseLeave={() => onHoverStage(null)}
-            className={`hidden items-center gap-2 rounded-[2px] border px-2.5 py-1 font-mono-tech text-[10px] tracking-[0.12em] whitespace-nowrap shadow-[0_8px_24px_rgba(0,0,0,0.52)] backdrop-blur-md transition-all md:inline-flex ${
-              isHovered
-                ? 'scale-105 border-[#F3F4F6] bg-[#F3F4F6] text-[#08090C]'
-                : isCategoryMatch
-                  ? 'border-[#F3F4F6]/18 bg-[#08090C]/84 text-[#F3F4F6]/85 hover:border-[#F3F4F6]/55'
-                  : 'border-[#F3F4F6]/8 bg-[#08090C]/48 text-[#F3F4F6]/35'
-            }`}
-          >
-            <span className="opacity-55">0{stageIndex + 1}</span>
-            <span className="font-sans-brand font-medium tracking-normal">{product.shortTitle}</span>
-          </button>
-        </Html>
-      )}
 
       <group ref={productSpinRef} position={[0, product.orbitPlinthHeight, 0]}>
         {isStereoPair && twinScene ? (
