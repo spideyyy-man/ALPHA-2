@@ -4,12 +4,14 @@ import { installationSound } from '../../audio/installationSound';
 import { Magnetic } from '../../motion/Magnetic';
 import { detectReducedMotion } from '../../rendering/quality';
 import { TimelineSnapshot } from '../timeline/assemblyController';
-import { FutureDestinationId } from './HeaderBar';
 
 interface HomepageClosingProps {
   timeline: TimelineSnapshot;
   onNavigateCollections: () => void;
-  onOpenDestination: (dest: FutureDestinationId) => void;
+  onNavigateDiscover: () => void;
+  onNavigateStudio: () => void;
+  onNavigateEngineering: () => void;
+  onNavigateOurWorld: () => void;
 }
 
 /**
@@ -21,6 +23,10 @@ interface HomepageClosingProps {
 export function HomepageClosing({
   timeline,
   onNavigateCollections,
+  onNavigateDiscover,
+  onNavigateStudio,
+  onNavigateEngineering,
+  onNavigateOurWorld,
 }: HomepageClosingProps) {
   const active = timeline.phase === 'ready' && timeline.isClosingSection;
   const waveCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -181,8 +187,8 @@ export function HomepageClosing({
         </div>
 
         <nav
-          aria-label="Enter Collections"
-          className="flex flex-col items-start gap-3 md:items-end"
+          aria-label="Enter ALPHA Flagship Destinations"
+          className="flex flex-col items-start gap-4 md:items-end"
         >
           <Magnetic strength={8}>
             <button
@@ -198,6 +204,37 @@ export function HomepageClosing({
               <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
             </button>
           </Magnetic>
+
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono-tech text-[10.5px] uppercase tracking-[0.16em] text-[#F3F4F6]/52">
+            <button
+              type="button"
+              onClick={onNavigateDiscover}
+              className="transition-colors hover:text-[#F3F4F6]"
+            >
+              Discover
+            </button>
+            <button
+              type="button"
+              onClick={onNavigateStudio}
+              className="transition-colors hover:text-[#F3F4F6]"
+            >
+              Studio
+            </button>
+            <button
+              type="button"
+              onClick={onNavigateEngineering}
+              className="transition-colors hover:text-[#F3F4F6]"
+            >
+              Engineering
+            </button>
+            <button
+              type="button"
+              onClick={onNavigateOurWorld}
+              className="transition-colors hover:text-[#F3F4F6]"
+            >
+              Our World
+            </button>
+          </div>
         </nav>
       </div>
 

@@ -7,7 +7,10 @@ import {
   Check,
   GitCompareArrows,
   Layers,
+  Minus,
+  Plus,
   Radio,
+  SlidersHorizontal,
 } from 'lucide-react';
 import {
   CATALOG_PRODUCTS,
@@ -16,11 +19,13 @@ import {
   FinishId,
   PRODUCT_MAP,
 } from '../catalog/products';
+import { getProductFamily } from '../catalog/siteIndex';
 import { ComparisonSheet } from '../collections/ComparisonSheet';
 import { formatUsd } from '../design-system/tokens';
 import { ALPHA_EASE_NAMES, ensureGsapPlugins, gsap } from '../motion/eases';
 import { Magnetic } from '../motion/Magnetic';
 import { detectReducedMotion, QualitySettings } from '../rendering/quality';
+import { GlobalFooter, SiteNavigationHandlers } from '../shared/GlobalFooter';
 
 const StudioProductStage = lazy(() =>
   import('../rendering/StudioProductStage').then((m) => ({
@@ -32,10 +37,11 @@ interface ProductDestinationPageProps {
   product: CatalogProduct;
   selectedFinish: FinishId;
   onSelectFinish: (productId: string, finish: FinishId) => void;
-  onAddToBag: (productId: string, finish: FinishId) => void;
+  onAddToBag: (productId: string, finish: FinishId, openDrawer?: boolean, quantity?: number) => void;
   onNavigateCollections: (category?: string) => void;
   onNavigateProduct: (productId: string) => void;
   onNavigateHomeStop: (stopIndex?: number) => void;
+  nav: SiteNavigationHandlers;
   isFallback2D: boolean;
   quality: QualitySettings;
 }
@@ -45,8 +51,8 @@ interface ProductDestinationPageProps {
  * - Chapter 1: Sticky 60/40 Obsidian Exhibition Stage + Frameless Swiss Hairline Spec Header
  * - Chapter 2: Full-Bleed Warm Gallery Limestone (#F1EFEA) Tonal Inversion Band ("Key Engineering Advantages")
  * - Chapter 3: Asymmetric 4/8 Obsidian Swiss Technical Ledger + Proportional Dimensional Blueprint
- * - Chapter 4: Harmonized Obsidian Connectivity, I/O & Verified Companion Pairings
- * - Chapter 5: Monumental 2-Column Full-Width Prev / Next Monograph Chapter Footer
+ * - Chapter 4: Harmonized Obsidian Connectivity, I/O & Verified Companion Pairings + Related Products
+ * - Chapter 5: Monumental 2-Column Full-Width Prev / Next Monograph Footer + GlobalFooter
  */
 export function ProductDestinationPage({
   product,
@@ -56,10 +62,12 @@ export function ProductDestinationPage({
   onNavigateCollections,
   onNavigateProduct,
   onNavigateHomeStop,
+  nav,
   isFallback2D,
   quality,
 }: ProductDestinationPageProps) {
   const rootRef = useRef<HTMLElement>(null);
+  const [quantity, setQuantity] = useState(1);
   const [viewMode, setViewMode] = useState<'studio-3d' | 'portraits'>(
     isFallback2D ? 'portraits' : 'studio-3d'
   );
@@ -290,12 +298,12 @@ export function ProductDestinationPage({
               {product.description}
             </p>
 
-            {/* Hairline Price + Inverted Alabaster Monolith Action */}
+            {/* Hairline Price + Quantity + Inverted Alabaster Monolith Action */}
             <div className="pdp-hero-stagger mt-8 border-y border-[#F3F4F6]/12 py-6">
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
                   <p className="alpha-index-label text-[#F3F4F6]/44">
-                    Direct Studio Allocation
+                    Catalogue Price · USD
                   </p>
                   <p
                     data-testid="destination-product-price"
@@ -305,30 +313,65 @@ export function ProductDestinationPage({
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <Magnetic strength={7}>
-                    <button
-                      type="button"
-                      data-testid="destination-reserve-btn"
-                      onClick={() => onAddToBag(product.id, selectedFinish)}
-                      className="alpha-btn-monolith group px-7 py-3.5 text-[14px]"
-                    >
-                      <span className="alpha-btn-roll">
-                        <span>Reserve {product.shortTitle}</span>
-                        <span aria-hidden="true">Reserve {product.shortTitle}</span>
-                      </span>
-                    </button>
-                  </Magnetic>
+                {/* Quantity Selector (1-8) */}
+                <div className="flex items-center divide-x divide-[#F3F4F6]/14 border border-[#F3F4F6]/16 rounded-[2px]">
                   <button
                     type="button"
-                    onClick={openQuickComparison}
-                    title="Compare side-by-side"
-                    className="alpha-btn-hairline px-4 py-3.5 text-[13px]"
+                    aria-label="Decrease quantity"
+                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                    className="flex h-10 w-10 items-center justify-center text-[#F3F4F6]/70 transition-colors hover:bg-[#F3F4F6]/10 hover:text-[#F3F4F6]"
                   >
-                    <GitCompareArrows className="h-4 w-4" />
-                    <span>Compare</span>
+                    <Minus className="h-3.5 w-3.5" />
+                  </button>
+                  <span
+                    data-testid="pdp-quantity-val"
+                    className="font-mono-tech w-10 text-center text-[13px] tabular-nums text-[#F3F4F6]"
+                  >
+                    {quantity}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Increase quantity"
+                    onClick={() => setQuantity((q) => Math.min(8, q + 1))}
+                    className="flex h-10 w-10 items-center justify-center text-[#F3F4F6]/70 transition-colors hover:bg-[#F3F4F6]/10 hover:text-[#F3F4F6]"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
                   </button>
                 </div>
+              </div>
+
+              <div className="mt-5 flex flex-wrap items-center gap-2.5">
+                <Magnetic strength={7}>
+                  <button
+                    type="button"
+                    data-testid="destination-reserve-btn"
+                    onClick={() => onAddToBag(product.id, selectedFinish, true, quantity)}
+                    className="alpha-btn-monolith group px-7 py-3.5 text-[14px]"
+                  >
+                    <span className="alpha-btn-roll">
+                      <span>Add to Cart</span>
+                      <span aria-hidden="true">Add to Cart</span>
+                    </span>
+                  </button>
+                </Magnetic>
+                <button
+                  type="button"
+                  data-testid="pdp-configure-studio-btn"
+                  onClick={() => nav.onNavigateStudio(product.id, selectedFinish)}
+                  className="alpha-btn-hairline px-4 py-3.5 text-[13px]"
+                >
+                  <SlidersHorizontal className="h-4 w-4" />
+                  <span>Configure in Studio</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={openQuickComparison}
+                  title="Compare side-by-side"
+                  className="alpha-btn-hairline px-4 py-3.5 text-[13px]"
+                >
+                  <GitCompareArrows className="h-4 w-4" />
+                  <span>Compare</span>
+                </button>
               </div>
             </div>
 
@@ -609,6 +652,92 @@ export function ProductDestinationPage({
       </section>
 
       {/* =====================================================================
+          RELATED ALPHA INSTRUMENTS (FAMILY & COMPATIBILITY CURATED)
+          ===================================================================== */}
+      {(() => {
+        const fam = getProductFamily(product.id);
+        const relatedPool = [
+          ...compatibleProducts,
+          ...CATALOG_PRODUCTS.filter(
+            (p) =>
+              p.id !== product.id &&
+              fam.productIds.includes(p.id) &&
+              !compatibleProducts.some((c) => c.id === p.id)
+          ),
+          ...CATALOG_PRODUCTS.filter(
+            (p) => p.id !== product.id && p.id !== prevProduct.id && p.id !== nextProduct.id
+          ),
+        ];
+        const uniqueRelated = Array.from(new Map(relatedPool.map((p) => [p.id, p])).values()).slice(
+          0,
+          3
+        );
+        return (
+          <section
+            aria-label="Related ALPHA instruments"
+            className="mx-auto max-w-[1620px] border-t border-[#F3F4F6]/11 px-5 py-16 sm:px-8 md:px-12 md:py-20 lg:px-14"
+          >
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="alpha-index-label text-[#F3F4F6]/44">Related Instruments</p>
+                <h2 className="font-editorial mt-2 text-[32px] leading-none text-[#F3F4F6] md:text-[42px]">
+                  Within the <span className="italic">{fam.label}</span> family.
+                </h2>
+              </div>
+              <div className="flex items-center gap-4 font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#F3F4F6]/58">
+                <button
+                  type="button"
+                  onClick={() => nav.onNavigateSupport('help', product.id)}
+                  className="transition-colors hover:text-[#F3F4F6]"
+                >
+                  Product Support →
+                </button>
+                <button
+                  type="button"
+                  onClick={() => nav.onNavigateDiscover(fam.id)}
+                  className="transition-colors hover:text-[#F3F4F6]"
+                >
+                  Browse All →
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-8 grid grid-cols-1 gap-px border border-[#F3F4F6]/11 bg-[#F3F4F6]/11 md:grid-cols-3">
+              {uniqueRelated.map((rel) => (
+                <button
+                  key={rel.id}
+                  type="button"
+                  data-testid={`pdp-related-${rel.id}`}
+                  onClick={() => onNavigateProduct(rel.id)}
+                  className="group flex flex-col bg-[#08090C] p-6 text-left transition-colors hover:bg-[#0E1015]"
+                >
+                  <div className="aspect-[16/10] w-full overflow-hidden border border-[#F3F4F6]/8 bg-[#0E1015]">
+                    <img
+                      src={rel.studioPortraits.primary}
+                      alt={rel.name}
+                      loading="lazy"
+                      className="h-full w-full object-contain p-4 transition-transform duration-500 group-hover:scale-105"
+                    />
+                  </div>
+                  <div className="mt-5 flex items-baseline justify-between gap-3">
+                    <h3 className="text-[18px] font-semibold tracking-[-0.015em] text-[#F3F4F6]">
+                      {rel.name}
+                    </h3>
+                    <span className="font-mono-tech text-[13.5px] tabular-nums text-[#F3F4F6]/70">
+                      {formatUsd(rel.price)}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 line-clamp-2 text-[13.5px] leading-[1.55] text-[#F3F4F6]/52">
+                    {rel.shortDiscoveryLine}
+                  </p>
+                </button>
+              ))}
+            </div>
+          </section>
+        );
+      })()}
+
+      {/* =====================================================================
           CHAPTER 5 — MONUMENTAL 2-COLUMN FULL-WIDTH PREV / NEXT FOOTER
           ===================================================================== */}
       <nav
@@ -669,6 +798,8 @@ export function ProductDestinationPage({
           </div>
         </button>
       </nav>
+
+      <GlobalFooter nav={nav} />
 
       <ComparisonSheet
         products={compareProducts}

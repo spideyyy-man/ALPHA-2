@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CATALOG_PRODUCTS,
   CatalogProduct,
@@ -12,12 +12,9 @@ import {
   startIntroAndAssembly,
   useTimelineSnapshot,
 } from './homepage/timeline/assemblyController';
-import { FutureDestinationId, HeaderBar } from './homepage/ui/HeaderBar';
+import { HeaderActivePage, HeaderBar } from './homepage/ui/HeaderBar';
 import { HomepageClosing } from './homepage/ui/HomepageClosing';
-import {
-  DestinationPreviewModal,
-  ProductSpecsModal,
-} from './homepage/ui/ModalsAndSheets';
+import { ProductSpecsModal } from './homepage/ui/ModalsAndSheets';
 import { OpeningSequence } from './homepage/ui/OpeningSequence';
 import { ProductFocusEditorial } from './homepage/ui/ProductFocusEditorial';
 import { ResidenceBagDrawer } from './homepage/ui/ResidenceBagDrawer';
@@ -39,6 +36,8 @@ import {
   useRouteTransition,
 } from './router/RouteTransitionProvider';
 import { useAppRouter } from './router/useAppRouter';
+import { SiteNavigationHandlers } from './shared/GlobalFooter';
+import { GlobalSearchModal } from './shared/GlobalSearchModal';
 
 // Route-level & 3D lazy code-splitting: keeps initial HTML entry 100% free of WebGL chunks!
 const ListeningRoomCanvas = lazy(() =>
@@ -59,9 +58,63 @@ const SpatialOrbitCollections = lazy(() =>
   }))
 );
 
+const ProductDiscoveryPage = lazy(() =>
+  import('./discover/ProductDiscoveryPage').then((m) => ({
+    default: m.ProductDiscoveryPage,
+  }))
+);
+
 const ProductDestinationPage = lazy(() =>
   import('./product/ProductDestinationPage').then((m) => ({
     default: m.ProductDestinationPage,
+  }))
+);
+
+const AlphaStudioPage = lazy(() =>
+  import('./studio/AlphaStudioPage').then((m) => ({
+    default: m.AlphaStudioPage,
+  }))
+);
+
+const EngineeringPage = lazy(() =>
+  import('./engineering/EngineeringPage').then((m) => ({
+    default: m.EngineeringPage,
+  }))
+);
+
+const OurWorldPage = lazy(() =>
+  import('./world/OurWorldPage').then((m) => ({
+    default: m.OurWorldPage,
+  }))
+);
+
+const CartPage = lazy(() =>
+  import('./commerce/CartPage').then((m) => ({
+    default: m.CartPage,
+  }))
+);
+
+const CheckoutPage = lazy(() =>
+  import('./commerce/CheckoutPage').then((m) => ({
+    default: m.CheckoutPage,
+  }))
+);
+
+const OrdersPage = lazy(() =>
+  import('./commerce/OrdersPage').then((m) => ({
+    default: m.OrdersPage,
+  }))
+);
+
+const SupportPage = lazy(() =>
+  import('./support/SupportPage').then((m) => ({
+    default: m.SupportPage,
+  }))
+);
+
+const LegalPage = lazy(() =>
+  import('./legal/LegalPage').then((m) => ({
+    default: m.LegalPage,
   }))
 );
 
@@ -71,8 +124,33 @@ const EditorialFallbackView = lazy(() =>
   }))
 );
 
+const FINISH_STORAGE_KEY = 'alpha2.selectedFinishes.v1';
+
+function loadInitialFinishes(): Record<string, FinishId> {
+  const defaults = Object.fromEntries(
+    CATALOG_PRODUCTS.map((p) => [p.id, p.defaultFinish])
+  ) as Record<string, FinishId>;
+
+  if (typeof window === 'undefined') return defaults;
+  try {
+    const raw = window.localStorage.getItem(FINISH_STORAGE_KEY);
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw) as Record<string, FinishId>;
+    for (const p of CATALOG_PRODUCTS) {
+      const candidate = parsed[p.id];
+      if (candidate && p.availableFinishes.includes(candidate)) {
+        defaults[p.id] = candidate;
+      }
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+  return defaults;
+}
+
 function AppShell() {
-  const { route, goHome, goCollections, goProduct } = useAppRouter();
+  const router = useAppRouter();
+  const { route } = router;
   const { transitionNavigate } = useRouteTransition();
   const timeline = useTimelineSnapshot();
   const commerce = useCommerce();
@@ -80,21 +158,42 @@ function AppShell() {
   const [isFallback2D, setIsFallback2D] = useState<boolean>(() => !detectWebGLAvailable());
   const [qualityTier] = useState(() => detectInitialQualityTier());
   const [specsProduct, setSpecsProduct] = useState<CatalogProduct | null>(null);
-  const [previewDest, setPreviewDest] = useState<FutureDestinationId | null>(null);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
 
-  const [selectedFinishes, setSelectedFinishes] = useState<Record<string, FinishId>>(() =>
-    Object.fromEntries(CATALOG_PRODUCTS.map((p) => [p.id, p.defaultFinish]))
+  const [selectedFinishes, setSelectedFinishes] = useState<Record<string, FinishId>>(
+    loadInitialFinishes
   );
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(FINISH_STORAGE_KEY, JSON.stringify(selectedFinishes));
+    } catch {
+      // Ignore storage write errors
+    }
+  }, [selectedFinishes]);
 
   // Boot unified Lenis + GSAP Ticker + Pointer Parallax Bus once per session
   useEffect(() => {
     return initMotionEngine();
   }, []);
 
-  // Warm lazy route chunks in idle time so SPA transitions resolve instantaneously without blocking first paint
+  // Global Cmd/Ctrl + K keyboard shortcut for instant ALPHA Search
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsSearchOpen((open) => !open);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  // Warm primary lazy route chunks in idle time so SPA transitions resolve instantaneously
   useEffect(() => {
     const warm = () => {
       import('./collections/SpatialOrbitCollections').catch(() => {});
+      import('./discover/ProductDiscoveryPage').catch(() => {});
       import('./product/ProductDestinationPage').catch(() => {});
     };
     const id = window.setTimeout(warm, 900);
@@ -102,29 +201,56 @@ function AppShell() {
   }, []);
 
   const handleSelectFinish = useCallback((productId: string, finish: FinishId) => {
+    const product = PRODUCT_MAP[productId];
+    if (!product || !product.availableFinishes.includes(finish)) return;
     setSelectedFinishes((prev) => ({ ...prev, [productId]: finish }));
   }, []);
 
-  const navigateHomeWithVeil = useCallback(
-    (stopIndex?: number) => {
-      transitionNavigate(() => goHome(stopIndex), 'HOME', 'out');
-    },
-    [goHome, transitionNavigate]
-  );
-
-  const navigateCollectionsWithVeil = useCallback(
-    (category?: string) => {
-      transitionNavigate(() => goCollections(category), 'COLLECTIONS', 'in');
-    },
-    [goCollections, transitionNavigate]
-  );
-
-  const navigateProductWithVeil = useCallback(
-    (productId: string) => {
-      const title = PRODUCT_MAP[productId]?.shortTitle?.toUpperCase() || 'ALPHA';
-      transitionNavigate(() => goProduct(productId), title, 'in');
-    },
-    [goProduct, transitionNavigate]
+  const nav: SiteNavigationHandlers = useMemo(
+    () => ({
+      onNavigateHome: (stopIndex?: number) => {
+        transitionNavigate(() => router.goHome(stopIndex), 'HOME', 'out');
+      },
+      onNavigateCollections: (category?: string) => {
+        transitionNavigate(() => router.goCollections(category), 'COLLECTIONS', 'in');
+      },
+      onNavigateDiscover: (category?: string, query?: string) => {
+        transitionNavigate(() => router.goDiscover(category, query), 'DISCOVER', 'in');
+      },
+      onNavigateProduct: (productId: string) => {
+        const title = PRODUCT_MAP[productId]?.shortTitle?.toUpperCase() || 'ALPHA';
+        transitionNavigate(() => router.goProduct(productId), title, 'in');
+      },
+      onNavigateStudio: (productId?: string, finish?: FinishId) => {
+        transitionNavigate(() => router.goStudio(productId, finish), 'ALPHA STUDIO', 'in');
+      },
+      onNavigateEngineering: (section?: string) => {
+        transitionNavigate(() => router.goEngineering(section), 'ENGINEERING', 'in');
+      },
+      onNavigateOurWorld: (section?: string) => {
+        transitionNavigate(() => router.goOurWorld(section), 'OUR WORLD', 'in');
+      },
+      onNavigateCart: () => {
+        transitionNavigate(() => router.goCart(), 'CART', 'in');
+      },
+      onNavigateCheckout: () => {
+        transitionNavigate(() => router.goCheckout(), 'CHECKOUT', 'in');
+      },
+      onNavigateOrders: () => {
+        transitionNavigate(() => router.goOrders(), 'ORDERS', 'in');
+      },
+      onNavigateSupport: (section?: string, productId?: string) => {
+        transitionNavigate(() => router.goSupport(section, productId), 'SUPPORT', 'in');
+      },
+      onNavigatePrivacy: () => {
+        transitionNavigate(() => router.goPrivacy(), 'PRIVACY', 'in');
+      },
+      onNavigateTerms: () => {
+        transitionNavigate(() => router.goTerms(), 'TERMS', 'in');
+      },
+      onOpenSearch: () => setIsSearchOpen(true),
+    }),
+    [router, transitionNavigate]
   );
 
   useEffect(() => {
@@ -147,7 +273,6 @@ function AppShell() {
   }, [route.page, isFallback2D]);
 
   useEffect(() => {
-    // Re-measure Lenis scroll bounds cleanly whenever route height changes
     const raf = requestAnimationFrame(() => syncLenisBounds());
     return () => cancelAnimationFrame(raf);
   }, [route.page, isFallback2D]);
@@ -179,7 +304,7 @@ function AppShell() {
   const { lastAddedToast, dismissToast } = commerce;
   useEffect(() => {
     if (!lastAddedToast) return;
-    const id = window.setTimeout(() => dismissToast(), 2400);
+    const id = window.setTimeout(() => dismissToast(), 2600);
     return () => window.clearTimeout(id);
   }, [lastAddedToast, dismissToast]);
 
@@ -202,16 +327,13 @@ function AppShell() {
     );
   }
 
-  const activeHeaderPage: 'home' | 'collections' | 'product' =
-    route.page === 'collections'
-      ? 'collections'
-      : route.page === 'product'
-        ? 'product'
-        : 'home';
+  const activeHeaderPage: HeaderActivePage =
+    route.page === 'privacy' || route.page === 'terms' ? 'legal' : route.page;
+
+  const fallbackShell = <div className="min-h-screen bg-[#08090C]" aria-hidden="true" />;
 
   return (
     <div className="relative min-h-screen bg-[#08090C] text-[#F3F4F6]">
-      {/* Subtle Photographic Film Grain Overlay (zero pointer interference) */}
       <div className="alpha-grain-overlay" aria-hidden="true" />
       <StudioCursor />
 
@@ -220,28 +342,21 @@ function AppShell() {
         timeline={timeline}
         bagCount={commerce.totalCount}
         onOpenBag={() => commerce.setIsBagOpen(true)}
-        onNavigateHome={navigateHomeWithVeil}
-        onNavigateCollections={() => navigateCollectionsWithVeil()}
-        onNavigateProduct={navigateProductWithVeil}
-        onOpenDestination={(dest) => {
-          if (dest === 'collections') {
-            navigateCollectionsWithVeil();
-          } else {
-            setPreviewDest(dest);
-          }
-        }}
+        onOpenSearch={() => setIsSearchOpen(true)}
+        nav={nav}
         isFallback2D={isFallback2D}
         onToggleFallback2D={() => setIsFallback2D((v) => !v)}
       />
 
       {route.page === 'collections' ? (
         isFallback2D ? (
-          <Suspense fallback={<div className="min-h-screen bg-[#08090C]" aria-hidden="true" />}>
-            <EditorialFallbackView
+          <Suspense fallback={fallbackShell}>
+            <ProductDiscoveryPage
+              initialCategory={route.initialCategory}
               selectedFinishes={selectedFinishes}
               onSelectFinish={handleSelectFinish}
               onAddToBag={commerce.addItem}
-              onOpenSpecs={(prod) => setSpecsProduct(prod)}
+              nav={nav}
             />
           </Suspense>
         ) : (
@@ -251,13 +366,24 @@ function AppShell() {
               selectedFinishes={selectedFinishes}
               onSelectFinish={handleSelectFinish}
               onAddToBag={commerce.addItem}
-              onNavigateProduct={navigateProductWithVeil}
-              onNavigateHomeStop={navigateHomeWithVeil}
+              onNavigateProduct={nav.onNavigateProduct}
+              onNavigateHomeStop={nav.onNavigateHome}
             />
           </Suspense>
         )
+      ) : route.page === 'discover' ? (
+        <Suspense fallback={fallbackShell}>
+          <ProductDiscoveryPage
+            initialCategory={route.initialCategory}
+            initialQuery={route.initialQuery}
+            selectedFinishes={selectedFinishes}
+            onSelectFinish={handleSelectFinish}
+            onAddToBag={commerce.addItem}
+            nav={nav}
+          />
+        </Suspense>
       ) : route.page === 'product' ? (
-        <Suspense fallback={<div className="min-h-screen bg-[#08090C]" aria-hidden="true" />}>
+        <Suspense fallback={fallbackShell}>
           <ProductDestinationPage
             product={PRODUCT_MAP[route.productId] ?? CATALOG_PRODUCTS[0]}
             selectedFinish={
@@ -266,15 +392,69 @@ function AppShell() {
             }
             onSelectFinish={handleSelectFinish}
             onAddToBag={commerce.addItem}
-            onNavigateCollections={navigateCollectionsWithVeil}
-            onNavigateProduct={navigateProductWithVeil}
-            onNavigateHomeStop={navigateHomeWithVeil}
+            onNavigateCollections={nav.onNavigateCollections}
+            onNavigateProduct={nav.onNavigateProduct}
+            onNavigateHomeStop={nav.onNavigateHome}
+            nav={nav}
             isFallback2D={isFallback2D}
             quality={quality}
           />
         </Suspense>
+      ) : route.page === 'studio' ? (
+        <Suspense fallback={fallbackShell}>
+          <AlphaStudioPage
+            initialProductId={route.initialProductId}
+            initialFinish={route.initialFinish}
+            selectedFinishes={selectedFinishes}
+            onSelectFinish={handleSelectFinish}
+            onAddBundle={commerce.addBundle}
+            isFallback2D={isFallback2D}
+            quality={quality}
+            nav={nav}
+          />
+        </Suspense>
+      ) : route.page === 'engineering' ? (
+        <Suspense fallback={fallbackShell}>
+          <EngineeringPage section={route.section} nav={nav} />
+        </Suspense>
+      ) : route.page === 'our-world' ? (
+        <Suspense fallback={fallbackShell}>
+          <OurWorldPage section={route.section} nav={nav} />
+        </Suspense>
+      ) : route.page === 'cart' ? (
+        <Suspense fallback={fallbackShell}>
+          <CartPage
+            items={commerce.items}
+            subtotal={commerce.subtotal}
+            onUpdateQuantity={commerce.updateQuantity}
+            onRemoveItem={commerce.removeItem}
+            onClearBag={commerce.clearBag}
+            onAddItem={commerce.addItem}
+            nav={nav}
+          />
+        </Suspense>
+      ) : route.page === 'checkout' ? (
+        <Suspense fallback={fallbackShell}>
+          <CheckoutPage items={commerce.items} subtotal={commerce.subtotal} nav={nav} />
+        </Suspense>
+      ) : route.page === 'orders' ? (
+        <Suspense fallback={fallbackShell}>
+          <OrdersPage nav={nav} />
+        </Suspense>
+      ) : route.page === 'support' ? (
+        <Suspense fallback={fallbackShell}>
+          <SupportPage
+            initialProductId={route.initialProductId}
+            section={route.section}
+            nav={nav}
+          />
+        </Suspense>
+      ) : route.page === 'privacy' || route.page === 'terms' ? (
+        <Suspense fallback={fallbackShell}>
+          <LegalPage kind={route.page} nav={nav} />
+        </Suspense>
       ) : isFallback2D ? (
-        <Suspense fallback={<div className="min-h-screen bg-[#08090C]" aria-hidden="true" />}>
+        <Suspense fallback={fallbackShell}>
           <EditorialFallbackView
             selectedFinishes={selectedFinishes}
             onSelectFinish={handleSelectFinish}
@@ -301,19 +481,16 @@ function AppShell() {
             onSelectFinish={handleSelectFinish}
             onAddToBag={commerce.addItem}
             onOpenSpecs={(prod) => setSpecsProduct(prod)}
-            onNavigateProduct={navigateProductWithVeil}
+            onNavigateProduct={nav.onNavigateProduct}
           />
 
           <HomepageClosing
             timeline={timeline}
-            onNavigateCollections={() => navigateCollectionsWithVeil()}
-            onOpenDestination={(dest) => {
-              if (dest === 'collections') {
-                navigateCollectionsWithVeil();
-              } else {
-                setPreviewDest(dest);
-              }
-            }}
+            onNavigateCollections={() => nav.onNavigateCollections()}
+            onNavigateDiscover={() => nav.onNavigateDiscover()}
+            onNavigateStudio={() => nav.onNavigateStudio()}
+            onNavigateEngineering={() => nav.onNavigateEngineering()}
+            onNavigateOurWorld={() => nav.onNavigateOurWorld()}
           />
 
           <main
@@ -330,11 +507,17 @@ function AppShell() {
         onClose={() => commerce.setIsBagOpen(false)}
         items={commerce.items}
         subtotal={commerce.subtotal}
-        receipt={commerce.receipt}
-        onClearReceipt={() => commerce.setReceipt(null)}
         onUpdateQuantity={commerce.updateQuantity}
         onRemoveItem={commerce.removeItem}
-        onSubmitDemoOrder={commerce.submitDemoOrder}
+        onNavigateCart={nav.onNavigateCart}
+        onNavigateCheckout={nav.onNavigateCheckout}
+        onNavigateProduct={nav.onNavigateProduct}
+      />
+
+      <GlobalSearchModal
+        isOpen={isSearchOpen}
+        onClose={() => setIsSearchOpen(false)}
+        nav={nav}
       />
 
       <ProductSpecsModal
@@ -346,11 +529,6 @@ function AppShell() {
         }
         onClose={() => setSpecsProduct(null)}
         onAddToBag={commerce.addItem}
-      />
-
-      <DestinationPreviewModal
-        destination={previewDest}
-        onClose={() => setPreviewDest(null)}
       />
 
       {lastAddedToast && !commerce.isBagOpen && (

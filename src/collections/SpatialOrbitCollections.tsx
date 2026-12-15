@@ -77,8 +77,9 @@ function resolveInitialCategory(raw?: string): OrbitCategoryFilter {
   if (!raw) return 'all';
   const low = raw.toLowerCase();
   if (low.includes('home') || low.includes('studio')) return 'home';
-  if (low.includes('cinema') || low.includes('bass') || low.includes('stage')) return 'cinema';
-  if (low.includes('portable') || low.includes('power')) return 'portable';
+  if (low.includes('cinema') || low.includes('bass') || low.includes('stage') || low.includes('system'))
+    return 'cinema';
+  if (low.includes('portable') || low.includes('power') || low.includes('accessor')) return 'portable';
   return 'all';
 }
 
