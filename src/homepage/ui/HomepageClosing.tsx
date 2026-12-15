@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { installationSound } from '../../audio/installationSound';
+import { gsap } from '../../motion/eases';
 import { Magnetic } from '../../motion/Magnetic';
 import { detectReducedMotion } from '../../rendering/quality';
 import { TimelineSnapshot } from '../timeline/assemblyController';
@@ -15,10 +16,10 @@ interface HomepageClosingProps {
 }
 
 /**
- * Minimal architectural closing + Continuous Zero-Click Sound-Wave Portal:
- * - Zero AI-slop marquee strips or filler copy.
- * - Keep scrolling at the bottom of the Listening Space to charge the live
- *   harmonic waveform and glide straight through the sound waves into Collections.
+ * Minimal architectural closing + Continuous Zero-Click Scroll-Through into Collections:
+ * - Zero artificial oscilloscope squiggles or marquee strips.
+ * - Continue scrolling past the floor of the Listening Space to draw a crisp 1px
+ *   architectural tension line and glide directly through the Three.js liquid veil into Collections.
  */
 export function HomepageClosing({
   timeline,
@@ -29,54 +30,59 @@ export function HomepageClosing({
   onNavigateOurWorld,
 }: HomepageClosingProps) {
   const active = timeline.phase === 'ready' && timeline.isClosingSection;
-  const waveCanvasRef = useRef<HTMLCanvasElement>(null);
   const chargeRef = useRef(0);
   const launchedRef = useRef(false);
   const touchStartYRef = useRef<number | null>(null);
+  const barRef = useRef<HTMLSpanElement>(null);
   const [chargePct, setChargePct] = useState(0);
 
-  // Reset charge cleanly whenever closing deactivates
   useEffect(() => {
     if (!active) {
       chargeRef.current = 0;
       launchedRef.current = false;
       setChargePct(0);
+      if (barRef.current) {
+        barRef.current.style.transform = 'scaleX(0)';
+      }
     }
   }, [active]);
 
-  // Continuous scroll-through acoustic portal charge (wheel & touch pull at page floor)
+  // Continuous scroll-through charge at the bottom floor of the Listening Space
   useEffect(() => {
     if (!active || detectReducedMotion()) return;
+
+    const syncBar = () => {
+      if (barRef.current) {
+        barRef.current.style.transform = `scaleX(${chargeRef.current.toFixed(4)})`;
+      }
+      const pct = Math.round(chargeRef.current * 100);
+      setChargePct((prev) => (Math.abs(prev - pct) >= 3 || pct === 0 || pct === 100 ? pct : prev));
+    };
 
     const addCharge = (deltaPx: number) => {
       if (launchedRef.current) return;
       const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-      const nearFloor = window.scrollY >= maxScroll - 36;
+      const nearFloor = window.scrollY >= maxScroll - 42;
       if (!nearFloor) return;
 
       if (deltaPx > 0) {
-        const next = Math.min(1, chargeRef.current + deltaPx / 340);
-        chargeRef.current = next;
-        setChargePct(Math.round(next * 100));
-        if (next >= 1) {
+        chargeRef.current = Math.min(1, chargeRef.current + deltaPx / 320);
+        syncBar();
+        if (chargeRef.current >= 1) {
           launchedRef.current = true;
-          installationSound.triggerUiTick(780);
+          installationSound.triggerUiTick(760);
           onNavigateCollections();
         }
       } else if (deltaPx < -8) {
-        chargeRef.current = Math.max(0, chargeRef.current + deltaPx / 260);
-        setChargePct(Math.round(chargeRef.current * 100));
+        chargeRef.current = Math.max(0, chargeRef.current + deltaPx / 240);
+        syncBar();
       }
     };
 
-    const onWheel = (e: WheelEvent) => {
-      addCharge(e.deltaY);
-    };
-
+    const onWheel = (e: WheelEvent) => addCharge(e.deltaY);
     const onTouchStart = (e: TouchEvent) => {
       touchStartYRef.current = e.touches[0]?.clientY ?? null;
     };
-
     const onTouchMove = (e: TouchEvent) => {
       if (touchStartYRef.current === null) return;
       const y = e.touches[0]?.clientY ?? touchStartYRef.current;
@@ -85,94 +91,33 @@ export function HomepageClosing({
       addCharge(delta * 1.45);
     };
 
+    // Smooth decay back toward 0 on GSAP ticker when user stops pushing downward
+    const decayTick = (_time: number, deltaMs: number) => {
+      if (!launchedRef.current && chargeRef.current > 0) {
+        const dt = Math.min(0.05, deltaMs / 1000);
+        chargeRef.current = Math.max(0, chargeRef.current - dt * 0.45);
+        syncBar();
+      }
+    };
+
     window.addEventListener('wheel', onWheel, { passive: true });
     window.addEventListener('touchstart', onTouchStart, { passive: true });
     window.addEventListener('touchmove', onTouchMove, { passive: true });
+    gsap.ticker.add(decayTick);
+
     return () => {
       window.removeEventListener('wheel', onWheel);
       window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchmove', onTouchMove);
+      gsap.ticker.remove(decayTick);
     };
   }, [active, onNavigateCollections]);
-
-  // Live calm acoustic standing-wave ribbon at the base of the closing frame
-  useEffect(() => {
-    if (!active || !waveCanvasRef.current) return;
-    const canvas = waveCanvasRef.current;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    let rafId = 0;
-    let lastTs = performance.now();
-    let phase = 0;
-
-    const draw = (now: number) => {
-      const dt = Math.min(0.05, (now - lastTs) / 1000);
-      lastTs = now;
-
-      // Gently decay charge back toward 0 when user stops pushing downward
-      if (!launchedRef.current && chargeRef.current > 0) {
-        chargeRef.current = Math.max(0, chargeRef.current - dt * 0.42);
-        const pct = Math.round(chargeRef.current * 100);
-        setChargePct((prev) => (Math.abs(prev - pct) >= 2 || pct === 0 ? pct : prev));
-      }
-
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const rect = canvas.getBoundingClientRect();
-      const w = Math.max(240, rect.width);
-      const h = Math.max(36, rect.height);
-      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-        canvas.width = Math.round(w * dpr);
-        canvas.height = Math.round(h * dpr);
-      }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, w, h);
-
-      const c = chargeRef.current;
-      phase += dt * (2.6 + c * 9.5);
-      const cy = h * 0.5;
-      const baseAmp = 4.5 + c * 15.5;
-
-      const layers = [
-        { stroke: `rgba(38, 198, 218, ${(0.18 + c * 0.52).toFixed(2)})`, freq: 3.0, mul: 1.0, lw: 1.1 },
-        { stroke: `rgba(243, 244, 246, ${(0.34 + c * 0.58).toFixed(2)})`, freq: 4.5, mul: 0.72, lw: 1.25 },
-      ];
-
-      const steps = 96;
-      for (const layer of layers) {
-        ctx.beginPath();
-        for (let i = 0; i <= steps; i++) {
-          const u = i / steps;
-          const x = u * w;
-          const env = Math.sin(u * Math.PI);
-          const windowGain = env * env;
-          const y =
-            cy +
-            (Math.sin(u * Math.PI * 2 * layer.freq + phase) * 0.65 +
-              Math.sin(u * Math.PI * 2 * (layer.freq * 1.9) - phase * 1.25) * 0.35) *
-              baseAmp *
-              layer.mul *
-              windowGain;
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.strokeStyle = layer.stroke;
-        ctx.lineWidth = layer.lw;
-        ctx.stroke();
-      }
-
-      rafId = requestAnimationFrame(draw);
-    };
-
-    rafId = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(rafId);
-  }, [active]);
 
   return (
     <section
       data-testid="homepage-closing"
       aria-label="ALPHA Closing Statement"
-      className={`fixed inset-x-0 bottom-0 z-25 bg-gradient-to-t from-[#08090C] via-[#08090C]/90 to-transparent pt-28 pb-7 transition-all duration-300 md:pt-36 md:pb-10 ${
+      className={`fixed inset-x-0 bottom-0 z-25 bg-gradient-to-t from-[#08090C] via-[#08090C]/92 to-transparent pt-28 pb-7 transition-all duration-300 md:pt-36 md:pb-10 ${
         active
           ? 'pointer-events-auto translate-y-0 opacity-100'
           : 'pointer-events-none translate-y-6 opacity-0'
@@ -238,21 +183,23 @@ export function HomepageClosing({
         </nav>
       </div>
 
-      {/* Continuous Scroll-Through Acoustic Wave Horizon */}
-      <div className="mx-auto mt-7 max-w-[1560px] px-6 md:mt-9 md:px-14">
-        <div className="relative flex flex-col items-center">
-          <canvas
-            ref={waveCanvasRef}
+      {/* Restrained 1px Architectural Tension Hairline (Zero Cheesy Wireframes) */}
+      <div className="mx-auto mt-8 max-w-[1560px] px-6 md:mt-10 md:px-14">
+        <div className="relative h-[1px] w-full overflow-hidden bg-[#F3F4F6]/12">
+          <span
+            ref={barRef}
             aria-hidden="true"
-            className="h-10 w-full cursor-pointer"
-            onClick={onNavigateCollections}
+            style={{ transform: 'scaleX(0)', transformOrigin: '50% 50%' }}
+            className="absolute inset-0 block bg-gradient-to-r from-[#4263FF] via-[#F3F4F6] to-[#26C6DA] will-change-transform"
           />
-          <div className="mt-1 flex w-full items-center justify-between font-mono-tech text-[10px] uppercase tracking-[0.22em] text-[#F3F4F6]/44">
-            <span>{chargePct > 4 ? 'Entering Sound Field' : 'Keep scrolling to enter Collections'}</span>
-            <span className="tabular-nums text-[#26C6DA]/80">
-              {chargePct > 0 ? `${chargePct}%` : '40 HZ'}
-            </span>
-          </div>
+        </div>
+        <div className="mt-2.5 flex items-center justify-between font-mono-tech text-[10px] uppercase tracking-[0.2em] text-[#F3F4F6]/44">
+          <span>
+            {chargePct > 4 ? 'Entering Collections' : 'Scroll further to enter Collections'}
+          </span>
+          <span className="tabular-nums text-[#F3F4F6]/62">
+            {chargePct > 0 ? `${chargePct}%` : '↓'}
+          </span>
         </div>
       </div>
     </section>

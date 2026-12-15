@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useGSAP } from '@gsap/react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowUpRight,
   Check,
+  ChevronDown,
   Compass,
   GitCompareArrows,
   RotateCcw,
@@ -24,7 +25,9 @@ import {
 } from '../catalog/siteIndex';
 import { ComparisonSheet } from '../collections/ComparisonSheet';
 import { formatUsd } from '../design-system/tokens';
-import { ALPHA_EASE_NAMES, ensureGsapPlugins, gsap } from '../motion/eases';
+import { ScrollTrigger } from '../motion/eases';
+import { syncLenisBounds } from '../motion/motionEngine';
+import { useEditorialMotion } from '../motion/useEditorialMotion';
 import { detectReducedMotion } from '../rendering/quality';
 import { GlobalFooter, SiteNavigationHandlers } from '../shared/GlobalFooter';
 
@@ -289,6 +292,7 @@ export function ProductDiscoveryPage({
   const [selectedConnectivity, setSelectedConnectivity] = useState<ConnectivityFilterId>('all');
   const [sortOrder, setSortOrder] = useState<SortOrderId>('curated');
   const [searchQuery, setSearchQuery] = useState<string>(initialQuery ?? '');
+  const [isFiltersOpen, setIsFiltersOpen] = useState(false);
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [isCompareOpen, setIsCompareOpen] = useState(false);
 
@@ -302,21 +306,12 @@ export function ProductDiscoveryPage({
     }
   }, [initialQuery]);
 
-  useGSAP(
-    () => {
-      if (detectReducedMotion()) return;
-      ensureGsapPlugins();
-      gsap.from('.discover-header-reveal', {
-        y: 16,
-        opacity: 0,
-        duration: 0.52,
-        stagger: 0.05,
-        ease: ALPHA_EASE_NAMES.editorial,
-        clearProps: 'transform,opacity',
-      });
-    },
-    { scope: rootRef }
-  );
+  useEditorialMotion(rootRef, [
+    selectedFamily,
+    selectedFinishFilter,
+    selectedConnectivity,
+    sortOrder,
+  ]);
 
   const activeFamilyDef = useMemo(
     () => PRODUCT_FAMILIES.find((f) => f.id === selectedFamily) ?? PRODUCT_FAMILIES[0],
@@ -347,12 +342,15 @@ export function ProductDiscoveryPage({
     return matching;
   }, [activeFamilyDef, selectedFamily, selectedFinishFilter, selectedConnectivity, searchQuery, sortOrder]);
 
+  const activePanelFilterCount =
+    (selectedFinishFilter !== 'all' ? 1 : 0) +
+    (selectedConnectivity !== 'all' ? 1 : 0) +
+    (sortOrder !== 'curated' ? 1 : 0);
+
   const hasActiveFilters =
     selectedFamily !== 'all' ||
-    selectedFinishFilter !== 'all' ||
-    selectedConnectivity !== 'all' ||
-    searchQuery.trim().length > 0 ||
-    sortOrder !== 'curated';
+    activePanelFilterCount > 0 ||
+    searchQuery.trim().length > 0;
 
   const handleResetFilters = () => {
     setSelectedFamily('all');
@@ -392,13 +390,13 @@ export function ProductDiscoveryPage({
     <main
       ref={rootRef}
       data-testid="product-discovery-page"
-      className="min-h-screen bg-[#08090C] pt-24 text-[#F3F4F6]"
+      className="min-h-screen bg-[#08090C] pt-20 text-[#F3F4F6]"
     >
       {/* =====================================================================
-          EDITORIAL OPENING HEADER
+          EDITORIAL OPENING HEADER (TIGHT ARCHITECTURAL CADENCE)
           ===================================================================== */}
-      <section className="mx-auto max-w-[1620px] px-5 pb-10 sm:px-8 md:px-12 lg:px-14">
-        <div className="discover-header-reveal flex flex-wrap items-center justify-between gap-3 border-b border-[#F3F4F6]/12 pb-4">
+      <section className="mx-auto max-w-[1620px] px-5 pt-4 pb-6 sm:px-8 md:px-12 lg:px-14 lg:pt-5 lg:pb-7">
+        <div className="fx-hero-item flex flex-wrap items-center justify-between gap-3 pb-2.5">
           <p className="alpha-index-label text-[#F3F4F6]/50">
             ALPHA Catalogue · Verified Architecture Index
           </p>
@@ -406,23 +404,24 @@ export function ProductDiscoveryPage({
             0{CATALOG_PRODUCTS.length} Engineered Instruments
           </p>
         </div>
+        <div aria-hidden="true" className="fx-line-draw h-px w-full bg-[#F3F4F6]/12" />
 
-        <div className="discover-header-reveal mt-8 flex flex-col gap-7 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <h1 className="font-editorial text-[clamp(2.65rem,5.2vw,4.75rem)] leading-[0.94] tracking-[-0.025em] text-[#F3F4F6]">
+        <div className="mt-5 flex flex-col gap-5 lg:mt-6 lg:flex-row lg:items-end lg:justify-between">
+          <div className="fx-hero-item">
+            <h1 className="font-editorial text-[clamp(2.45rem,4.65vw,4.35rem)] leading-[0.94] tracking-[-0.025em] text-[#F3F4F6]">
               Eight Instruments, <span className="italic">One Architecture.</span>
             </h1>
-            <p className="mt-4 max-w-[58ch] text-[15px] leading-[1.6] text-[#F3F4F6]/64">
-              Filter by acoustic family, supported hardware finish, and verified physical interface
-              to inspect or compare every instrument in the ALPHA line.
+            <p className="mt-2.5 max-w-[54ch] text-[14px] leading-[1.55] text-[#F3F4F6]/58">
+              Filter by acoustic family, verified hardware finish, and physical interface across
+              the complete ALPHA line.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="fx-hero-item flex flex-wrap items-center gap-2.5">
             <button
               type="button"
               onClick={() => nav.onNavigateCollections()}
-              className="alpha-btn-monolith px-5 py-3 text-[13px]"
+              className="alpha-btn-monolith px-4 py-2.5 text-[12.5px]"
             >
               <Compass className="h-3.5 w-3.5" />
               <span className="alpha-btn-roll">
@@ -434,7 +433,7 @@ export function ProductDiscoveryPage({
             <button
               type="button"
               onClick={() => nav.onNavigateStudio()}
-              className="alpha-btn-hairline px-5 py-3 text-[13px]"
+              className="alpha-btn-hairline px-4 py-2.5 text-[12.5px]"
             >
               <SlidersHorizontal className="h-3.5 w-3.5" />
               <span className="alpha-btn-roll">
@@ -447,19 +446,18 @@ export function ProductDiscoveryPage({
       </section>
 
       {/* =====================================================================
-          DISCREET VERIFIED FILTER & DISCOVERY BAR
+          SINGLE-ROW MINIMAL FILTER RAIL + COLLAPSIBLE REFINEMENT PANEL
           ===================================================================== */}
-      <section
-        aria-label="Filter and sort ALPHA instruments"
-        className="border-y border-[#F3F4F6]/12 bg-[#0E1015]/80"
-      >
-        <div className="mx-auto max-w-[1620px] px-5 py-5 sm:px-8 md:px-12 lg:px-14">
-          {/* Primary Row: Product Families + Search */}
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <section aria-label="Filter and sort ALPHA instruments" className="bg-[#08090C]">
+        <div aria-hidden="true" className="fx-line-draw h-px w-full bg-[#F3F4F6]/12" />
+
+        <div className="mx-auto max-w-[1620px] px-5 sm:px-8 md:px-12 lg:px-14">
+          <div className="fx-hero-item flex flex-col gap-3 py-2 lg:flex-row lg:items-center lg:justify-between lg:py-0">
+            {/* Left: Product Family Hairline Tabs */}
             <div
               role="group"
               aria-label="Product family filter"
-              className="flex flex-wrap items-center gap-1.5"
+              className="-mb-px flex items-center gap-5 overflow-x-auto sm:gap-7"
             >
               {PRODUCT_FAMILIES.map((fam) => {
                 const isActive = selectedFamily === fam.id;
@@ -469,17 +467,18 @@ export function ProductDiscoveryPage({
                     type="button"
                     data-testid={`discover-family-${fam.id}`}
                     aria-pressed={isActive}
+                    title={fam.label}
                     onClick={() => setSelectedFamily(fam.id)}
-                    className={`inline-flex items-center gap-2 rounded-[2px] border px-3.5 py-2 text-[12.5px] font-medium transition-colors ${
+                    className={`group relative inline-flex shrink-0 items-baseline gap-1.5 border-b-2 py-3.5 text-[13px] font-medium tracking-[-0.01em] transition-colors ${
                       isActive
-                        ? 'border-[#F3F4F6] bg-[#F3F4F6] text-[#08090C]'
-                        : 'border-[#F3F4F6]/14 bg-[#08090C]/70 text-[#F3F4F6]/72 hover:border-[#F3F4F6]/36 hover:text-[#F3F4F6]'
+                        ? 'border-[#F3F4F6] text-[#F3F4F6]'
+                        : 'border-transparent text-[#F3F4F6]/48 hover:border-[#F3F4F6]/24 hover:text-[#F3F4F6]/88'
                     }`}
                   >
-                    <span>{fam.label}</span>
+                    <span>{fam.shortLabel}</span>
                     <span
-                      className={`font-mono-tech text-[10.5px] ${
-                        isActive ? 'text-[#08090C]/70' : 'text-[#F3F4F6]/42'
+                      className={`font-mono-tech text-[10px] tabular-nums transition-colors ${
+                        isActive ? 'text-[#26C6DA]' : 'text-[#F3F4F6]/32 group-hover:text-[#F3F4F6]/52'
                       }`}
                     >
                       0{fam.productIds.length}
@@ -489,146 +488,212 @@ export function ProductDiscoveryPage({
               })}
             </div>
 
-            {/* Search Input */}
-            <div className="relative w-full lg:w-[320px]">
-              <Search
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 left-3.5 h-3.5 w-3.5 -translate-y-1/2 text-[#F3F4F6]/44"
-              />
-              <input
-                type="search"
-                data-testid="discover-search-input"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search model, SKU, finish, I/O..."
-                aria-label="Search ALPHA catalogue"
-                className="w-full rounded-[2px] border border-[#F3F4F6]/16 bg-[#08090C] py-2 pr-9 pl-9 text-[13px] text-[#F3F4F6] placeholder:text-[#F3F4F6]/38 focus:border-[#26C6DA] focus:outline-none"
-              />
-              {searchQuery && (
+            {/* Right: Compact Hairline Search + Discreet Filters & Sort Toggle */}
+            <div className="flex flex-wrap items-center gap-3 pb-1.5 lg:flex-nowrap lg:gap-4 lg:py-2">
+              <span className="hidden font-mono-tech text-[10.5px] uppercase tracking-[0.14em] tabular-nums text-[#F3F4F6]/40 xl:inline-block">
+                0{filteredProducts.length} / 0{CATALOG_PRODUCTS.length}
+              </span>
+
+              <div className="relative min-w-0 flex-1 sm:w-[220px] sm:flex-none lg:w-[240px]">
+                <Search
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1/2 left-0 h-3.5 w-3.5 -translate-y-1/2 text-[#F3F4F6]/40"
+                />
+                <input
+                  type="search"
+                  data-testid="discover-search-input"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search catalogue..."
+                  aria-label="Search ALPHA catalogue"
+                  className="w-full border-b border-[#F3F4F6]/18 bg-transparent py-1.5 pr-6 pl-5.5 text-[12.5px] text-[#F3F4F6] placeholder:text-[#F3F4F6]/36 transition-colors focus:border-[#26C6DA] focus:outline-none"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    aria-label="Clear search query"
+                    className="absolute top-1/2 right-0 -translate-y-1/2 p-1 text-[#F3F4F6]/48 transition-colors hover:text-[#F3F4F6]"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
+
+              <button
+                type="button"
+                data-testid="discover-filters-toggle"
+                aria-expanded={isFiltersOpen}
+                aria-controls="discover-filters-panel"
+                onClick={() => setIsFiltersOpen((prev) => !prev)}
+                className={`inline-flex shrink-0 items-center gap-2 rounded-[2px] border px-3 py-1.5 font-mono-tech text-[10.5px] uppercase tracking-[0.13em] transition-colors ${
+                  isFiltersOpen || activePanelFilterCount > 0
+                    ? 'border-[#F3F4F6]/46 bg-[#151821] text-[#F3F4F6]'
+                    : 'border-[#F3F4F6]/14 bg-transparent text-[#F3F4F6]/68 hover:border-[#F3F4F6]/36 hover:text-[#F3F4F6]'
+                }`}
+              >
+                <SlidersHorizontal className="h-3 w-3" />
+                <span>Filters &amp; Sort</span>
+                {activePanelFilterCount > 0 && (
+                  <span
+                    data-testid="discover-active-filter-count"
+                    className="inline-flex h-4 min-w-[18px] items-center justify-center rounded-[2px] bg-[#26C6DA]/20 px-1 font-mono-tech text-[10px] font-medium tabular-nums text-[#26C6DA]"
+                  >
+                    {activePanelFilterCount}
+                  </span>
+                )}
+                <ChevronDown
+                  aria-hidden="true"
+                  className={`h-3 w-3 text-[#F3F4F6]/48 transition-transform duration-300 ${
+                    isFiltersOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+
+              {hasActiveFilters && (
                 <button
                   type="button"
-                  onClick={() => setSearchQuery('')}
-                  aria-label="Clear search query"
-                  className="absolute top-1/2 right-2.5 -translate-y-1/2 p-1 text-[#F3F4F6]/48 transition-colors hover:text-[#F3F4F6]"
+                  onClick={handleResetFilters}
+                  className="inline-flex shrink-0 items-center gap-1 font-mono-tech text-[10.5px] uppercase tracking-[0.12em] text-[#26C6DA] transition-colors hover:text-[#F3F4F6]"
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <RotateCcw className="h-3 w-3" />
+                  <span>Reset</span>
                 </button>
               )}
             </div>
           </div>
-
-          {/* Secondary Row: Verified Finishes, Connectivity & Sort */}
-          <div className="mt-4 flex flex-col gap-4 border-t border-[#F3F4F6]/10 pt-4 xl:flex-row xl:items-center xl:justify-between">
-            {/* Verified Finish Chips */}
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="alpha-index-label mr-1.5 text-[#F3F4F6]/42">Finish</span>
-              <button
-                type="button"
-                aria-pressed={selectedFinishFilter === 'all'}
-                onClick={() => setSelectedFinishFilter('all')}
-                className={`rounded-[2px] border px-2.5 py-1 font-mono-tech text-[11px] uppercase tracking-[0.1em] transition-colors ${
-                  selectedFinishFilter === 'all'
-                    ? 'border-[#F3F4F6]/60 bg-[#151821] text-[#F3F4F6]'
-                    : 'border-[#F3F4F6]/12 text-[#F3F4F6]/54 hover:border-[#F3F4F6]/32 hover:text-[#F3F4F6]'
-                }`}
-              >
-                All
-              </button>
-              {CATALOG_FINISH_IDS.map((fid) => {
-                const sw = FINISH_SWATCHES[fid];
-                const isSelected = selectedFinishFilter === fid;
-                return (
-                  <button
-                    key={fid}
-                    type="button"
-                    aria-pressed={isSelected}
-                    onClick={() => setSelectedFinishFilter(isSelected ? 'all' : fid)}
-                    className={`inline-flex items-center gap-1.5 rounded-[2px] border px-2.5 py-1 text-[12px] transition-colors ${
-                      isSelected
-                        ? 'border-[#26C6DA] bg-[#151821] text-[#F3F4F6]'
-                        : 'border-[#F3F4F6]/12 bg-[#08090C]/60 text-[#F3F4F6]/68 hover:border-[#F3F4F6]/32 hover:text-[#F3F4F6]'
-                    }`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="h-2.5 w-2.5 shrink-0 rounded-full border border-white/25"
-                      style={{ backgroundColor: sw.chassisHex }}
-                    />
-                    <span>{sw.name}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Verified Connectivity + Sort */}
-            <div className="flex flex-wrap items-center gap-3">
-              <div
-                role="group"
-                aria-label="Verified connectivity filter"
-                className="flex flex-wrap items-center gap-1.5"
-              >
-                <span className="alpha-index-label mr-1 text-[#F3F4F6]/42">Interface</span>
-                {CONNECTIVITY_FILTERS.map((cf) => {
-                  const isSelected = selectedConnectivity === cf.id;
-                  return (
-                    <button
-                      key={cf.id}
-                      type="button"
-                      aria-pressed={isSelected}
-                      onClick={() => setSelectedConnectivity(cf.id)}
-                      className={`rounded-[2px] border px-2.5 py-1 font-mono-tech text-[10.5px] uppercase tracking-[0.08em] transition-colors ${
-                        isSelected
-                          ? 'border-[#4263FF] bg-[#4263FF]/16 text-[#F3F4F6]'
-                          : 'border-[#F3F4F6]/12 bg-[#08090C]/60 text-[#F3F4F6]/60 hover:border-[#F3F4F6]/32 hover:text-[#F3F4F6]'
-                      }`}
-                    >
-                      {cf.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="flex items-center gap-2">
-                <label
-                  htmlFor="discover-sort-select"
-                  className="alpha-index-label text-[#F3F4F6]/42"
-                >
-                  Sort
-                </label>
-                <select
-                  id="discover-sort-select"
-                  value={sortOrder}
-                  onChange={(e) => setSortOrder(e.target.value as SortOrderId)}
-                  className="rounded-[2px] border border-[#F3F4F6]/16 bg-[#08090C] px-3 py-1.5 font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#F3F4F6] focus:border-[#26C6DA] focus:outline-none"
-                >
-                  {SORT_OPTIONS.map((opt) => (
-                    <option key={opt.id} value={opt.id} className="bg-[#08090C] text-[#F3F4F6]">
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          </div>
-
-          {/* Active Results Status Strip */}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#F3F4F6]/10 pt-3 font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#F3F4F6]/48">
-            <span>
-              Showing 0{filteredProducts.length} / 0{CATALOG_PRODUCTS.length} Instruments
-              {selectedFamily !== 'all' ? ` · ${activeFamilyDef.label}` : ''}
-            </span>
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={handleResetFilters}
-                className="inline-flex items-center gap-1.5 text-[#26C6DA] transition-colors hover:text-[#F3F4F6]"
-              >
-                <RotateCcw className="h-3 w-3" />
-                <span>Reset Active Filters</span>
-              </button>
-            )}
-          </div>
         </div>
+
+        {/* Collapsible Verified Finish, Interface & Sort Drawer */}
+        <AnimatePresence initial={false}>
+          {isFiltersOpen && (
+            <motion.div
+              id="discover-filters-panel"
+              data-testid="discover-filters-panel"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{
+                duration: detectReducedMotion() ? 0 : 0.32,
+                ease: [0.16, 1, 0.3, 1],
+              }}
+              onAnimationComplete={() => {
+                syncLenisBounds();
+                ScrollTrigger.refresh();
+              }}
+              className="overflow-hidden border-t border-[#F3F4F6]/10 bg-[#0B0D12]/92"
+            >
+              <div className="mx-auto max-w-[1620px] px-5 py-5 sm:px-8 md:px-12 lg:px-14">
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start lg:gap-6">
+                  {/* Verified Finish Chips */}
+                  <div className="lg:col-span-5">
+                    <p className="alpha-index-label mb-2.5 text-[#F3F4F6]/42">Verified Finish</p>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        type="button"
+                        aria-pressed={selectedFinishFilter === 'all'}
+                        onClick={() => setSelectedFinishFilter('all')}
+                        className={`rounded-[2px] border px-2.5 py-1 font-mono-tech text-[11px] uppercase tracking-[0.1em] transition-colors ${
+                          selectedFinishFilter === 'all'
+                            ? 'border-[#F3F4F6]/60 bg-[#151821] text-[#F3F4F6]'
+                            : 'border-[#F3F4F6]/12 text-[#F3F4F6]/54 hover:border-[#F3F4F6]/32 hover:text-[#F3F4F6]'
+                        }`}
+                      >
+                        All
+                      </button>
+                      {CATALOG_FINISH_IDS.map((fid) => {
+                        const sw = FINISH_SWATCHES[fid];
+                        const isSelected = selectedFinishFilter === fid;
+                        return (
+                          <button
+                            key={fid}
+                            type="button"
+                            aria-pressed={isSelected}
+                            onClick={() => setSelectedFinishFilter(isSelected ? 'all' : fid)}
+                            className={`inline-flex items-center gap-1.5 rounded-[2px] border px-2.5 py-1 text-[12px] transition-colors ${
+                              isSelected
+                                ? 'border-[#26C6DA] bg-[#151821] text-[#F3F4F6]'
+                                : 'border-[#F3F4F6]/12 bg-[#08090C]/60 text-[#F3F4F6]/68 hover:border-[#F3F4F6]/32 hover:text-[#F3F4F6]'
+                            }`}
+                          >
+                            <span
+                              aria-hidden="true"
+                              className="h-2.5 w-2.5 shrink-0 rounded-full border border-white/25"
+                              style={{ backgroundColor: sw.chassisHex }}
+                            />
+                            <span>{sw.name}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Verified Interface Chips */}
+                  <div className="lg:col-span-4">
+                    <p className="alpha-index-label mb-2.5 text-[#F3F4F6]/42">Verified Interface</p>
+                    <div
+                      role="group"
+                      aria-label="Verified connectivity filter"
+                      className="flex flex-wrap items-center gap-1.5"
+                    >
+                      {CONNECTIVITY_FILTERS.map((cf) => {
+                        const isSelected = selectedConnectivity === cf.id;
+                        return (
+                          <button
+                            key={cf.id}
+                            type="button"
+                            aria-pressed={isSelected}
+                            onClick={() => setSelectedConnectivity(cf.id)}
+                            className={`rounded-[2px] border px-2.5 py-1 font-mono-tech text-[10.5px] uppercase tracking-[0.08em] transition-colors ${
+                              isSelected
+                                ? 'border-[#4263FF] bg-[#4263FF]/16 text-[#F3F4F6]'
+                                : 'border-[#F3F4F6]/12 bg-[#08090C]/60 text-[#F3F4F6]/60 hover:border-[#F3F4F6]/32 hover:text-[#F3F4F6]'
+                            }`}
+                          >
+                            {cf.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Sort Order & Active Status */}
+                  <div className="lg:col-span-3">
+                    <label
+                      htmlFor="discover-sort-select"
+                      className="alpha-index-label mb-2.5 block text-[#F3F4F6]/42"
+                    >
+                      Sort Order
+                    </label>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <select
+                        id="discover-sort-select"
+                        value={sortOrder}
+                        onChange={(e) => setSortOrder(e.target.value as SortOrderId)}
+                        className="rounded-[2px] border border-[#F3F4F6]/16 bg-[#08090C] px-3 py-1.5 font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#F3F4F6] focus:border-[#26C6DA] focus:outline-none"
+                      >
+                        {SORT_OPTIONS.map((opt) => (
+                          <option
+                            key={opt.id}
+                            value={opt.id}
+                            className="bg-[#08090C] text-[#F3F4F6]"
+                          >
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                      <span className="font-mono-tech text-[10.5px] uppercase tracking-[0.14em] tabular-nums text-[#F3F4F6]/48">
+                        0{filteredProducts.length} / 0{CATALOG_PRODUCTS.length}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <div aria-hidden="true" className="fx-line-draw h-px w-full bg-[#F3F4F6]/12" />
       </section>
 
       {/* =====================================================================
@@ -636,12 +701,12 @@ export function ProductDiscoveryPage({
           ===================================================================== */}
       <section
         aria-label="ALPHA product catalogue"
-        className={`mx-auto max-w-[1620px] px-5 py-12 sm:px-8 md:px-12 lg:px-14 lg:py-16 ${
+        className={`mx-auto max-w-[1620px] px-5 py-8 sm:px-8 md:px-12 lg:px-14 lg:py-10 ${
           compareIds.length > 0 ? 'pb-28' : ''
         }`}
       >
         {filteredProducts.length === 0 ? (
-          <div className="border border-[#F3F4F6]/12 bg-[#0E1015] px-6 py-20 text-center">
+          <div className="fx-reveal border border-[#F3F4F6]/12 bg-[#0E1015] px-6 py-20 text-center">
             <p className="alpha-index-label text-[#F3F4F6]/45">00 Verified Matches</p>
             <h2 className="font-editorial mt-3 text-[34px] leading-tight text-[#F3F4F6] sm:text-[42px]">
               No instruments match the current <span className="italic">criteria.</span>
@@ -674,13 +739,13 @@ export function ProductDiscoveryPage({
                 <article
                   key={product.id}
                   data-testid={`discover-card-${product.id}`}
-                  className={`group relative flex flex-col justify-between overflow-hidden rounded-[2px] border border-[#F3F4F6]/12 bg-[#0E1015] transition-colors duration-300 hover:border-[#F3F4F6]/28 ${
+                  className={`fx-reveal group relative flex flex-col justify-between overflow-hidden rounded-[2px] border border-[#F3F4F6]/12 bg-[#0E1015] transition-colors duration-300 hover:border-[#F3F4F6]/28 ${
                     layout.spanClass
                   } ${layout.horizontal ? 'lg:grid lg:grid-cols-12' : ''}`}
                 >
                   {/* Studio Imagery Bay with Primary / Alternate Crossfade */}
                   <div
-                    className={`relative overflow-hidden bg-[#08090C] ${layout.imageAspectClass} ${
+                    className={`relative overflow-hidden bg-[#14171D] ${layout.imageAspectClass} ${
                       layout.horizontal
                         ? 'border-b border-[#F3F4F6]/10 lg:col-span-7 lg:border-r lg:border-b-0'
                         : 'border-b border-[#F3F4F6]/10'
@@ -690,20 +755,20 @@ export function ProductDiscoveryPage({
                       type="button"
                       onClick={() => nav.onNavigateProduct(product.id)}
                       aria-label={`Inspect ${product.name}`}
-                      className="relative block h-full w-full cursor-pointer text-left focus-visible:outline-none"
+                      className="fx-clip-plate relative block h-full w-full cursor-pointer text-left focus-visible:outline-none"
                     >
                       <img
                         src={product.studioPortraits.primary}
                         alt={`${product.name} primary studio view`}
                         loading={index < 2 ? 'eager' : 'lazy'}
-                        className="h-full w-full object-contain p-6 transition-all duration-500 ease-out group-hover:scale-[1.02] group-hover:opacity-0 sm:p-8"
+                        className="h-full w-full object-cover object-center transition-all duration-500 ease-out group-hover:scale-[1.03] group-hover:opacity-0"
                       />
                       <img
                         src={product.studioPortraits.alternate}
                         alt={`${product.name} alternate studio view`}
                         loading="lazy"
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 h-full w-full object-contain p-6 opacity-0 transition-all duration-500 ease-out group-hover:scale-[1.02] group-hover:opacity-100 sm:p-8"
+                        className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-0 transition-all duration-500 ease-out group-hover:scale-[1.03] group-hover:opacity-100"
                       />
                     </button>
 
@@ -759,18 +824,36 @@ export function ProductDiscoveryPage({
                       </p>
 
                       {/* Verified Essential Specs Strip */}
-                      <dl className="mt-5 grid grid-cols-3 gap-2 border-y border-[#F3F4F6]/10 py-3.5">
-                        {product.essentialSpecs.map((spec) => (
-                          <div key={spec.label} className="min-w-0">
-                            <dt className="truncate font-mono-tech text-[9.5px] uppercase tracking-[0.14em] text-[#F3F4F6]/42">
-                              {spec.label}
-                            </dt>
-                            <dd className="mt-1 truncate font-mono-tech text-[11.5px] text-[#F3F4F6]/88">
-                              {spec.value}
-                            </dd>
-                          </div>
-                        ))}
-                      </dl>
+                      {layout.horizontal ? (
+                        <dl className="mt-5 divide-y divide-[#F3F4F6]/8 border-y border-[#F3F4F6]/10">
+                          {product.essentialSpecs.map((spec) => (
+                            <div
+                              key={spec.label}
+                              className="flex items-baseline justify-between gap-3 py-2.5"
+                            >
+                              <dt className="shrink-0 font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[#F3F4F6]/44">
+                                {spec.label}
+                              </dt>
+                              <dd className="text-right font-mono-tech text-[12px] text-[#F3F4F6]/90">
+                                {spec.value}
+                              </dd>
+                            </div>
+                          ))}
+                        </dl>
+                      ) : (
+                        <dl className="mt-5 grid grid-cols-3 gap-2 border-y border-[#F3F4F6]/10 py-3.5">
+                          {product.essentialSpecs.map((spec) => (
+                            <div key={spec.label} className="min-w-0">
+                              <dt className="truncate font-mono-tech text-[9.5px] uppercase tracking-[0.14em] text-[#F3F4F6]/42">
+                                {spec.label}
+                              </dt>
+                              <dd className="mt-1 truncate font-mono-tech text-[11.5px] text-[#F3F4F6]/88">
+                                {spec.value}
+                              </dd>
+                            </div>
+                          ))}
+                        </dl>
+                      )}
 
                       {/* Live Verified Finish Swatch Selector */}
                       <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
@@ -879,9 +962,10 @@ export function ProductDiscoveryPage({
           ===================================================================== */}
       <section
         aria-label="Explore spatial exhibition and live studio"
-        className="border-y border-[#121316]/12 bg-[#F1EFEA] text-[#121316]"
+        className="border-b border-[#121316]/12 bg-[#F1EFEA] text-[#121316]"
       >
-        <div className="mx-auto max-w-[1620px] px-5 py-16 sm:px-8 md:px-12 md:py-22 lg:px-14">
+        <div aria-hidden="true" className="fx-line-draw h-px w-full bg-[#121316]/14" />
+        <div className="fx-reveal mx-auto max-w-[1620px] px-5 py-16 sm:px-8 md:px-12 md:py-22 lg:px-14">
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-end">
             <div className="lg:col-span-7">
               <p className="alpha-index-label text-[#121316]/55">

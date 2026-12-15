@@ -10,6 +10,8 @@ export const ALPHA_EASE_NAMES = {
   curtain: 'alpha.curtain',
   /** Masked editorial headline / typography arrival */
   editorial: 'alpha.editorial',
+  /** Architectural spatial glide / section reveal */
+  spatial: 'alpha.spatial',
   /** Heavy architectural slab / floor / monolith mass (monotonic, zero overshoot) */
   massHeavy: 'alpha.massHeavy',
   /** Medium cabinet / sofa / console mass (monotonic, weighted deceleration) */
@@ -34,6 +36,7 @@ export function ensureGsapPlugins(): void {
   try {
     CustomEase.create(ALPHA_EASE_NAMES.curtain, 'M0,0 C0.76,0 0.24,1 1,1');
     CustomEase.create(ALPHA_EASE_NAMES.editorial, 'M0,0 C0.16,1 0.3,1 1,1');
+    CustomEase.create(ALPHA_EASE_NAMES.spatial, 'M0,0 C0.19,1 0.22,1 1,1');
     // Monotonic weighted curves (never overshoot 1.0, preventing floor/wall penetration)
     CustomEase.create(ALPHA_EASE_NAMES.massHeavy, 'M0,0 C0.12,0.02 0.14,0.92 0.56,0.985 0.78,1 0.92,1 1,1');
     CustomEase.create(ALPHA_EASE_NAMES.massMedium, 'M0,0 C0.18,0.04 0.18,0.88 0.54,0.975 0.76,1 0.9,1 1,1');

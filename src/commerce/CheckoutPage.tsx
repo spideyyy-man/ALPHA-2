@@ -1,4 +1,4 @@
-import { FormEvent, useMemo, useState } from 'react';
+import { FormEvent, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
@@ -17,6 +17,7 @@ import {
   PRODUCT_MAP,
 } from '../catalog/products';
 import { formatUsd } from '../design-system/tokens';
+import { useEditorialMotion } from '../motion/useEditorialMotion';
 import { GlobalFooter, SiteNavigationHandlers } from '../shared/GlobalFooter';
 import {
   CheckoutCustomerDetails,
@@ -169,6 +170,9 @@ function isSafeHttpUrl(url: string): boolean {
 }
 
 export function CheckoutPage({ items, subtotal, nav }: CheckoutPageProps) {
+  const rootRef = useRef<HTMLElement>(null);
+  useEditorialMotion(rootRef);
+
   const [stage, setStage] = useState<CheckoutStage>(1);
   const [customer, setCustomer] = useState<CheckoutCustomerDetails>(INITIAL_CUSTOMER);
   const [errors, setErrors] = useState<ValidationErrors>({});
@@ -287,24 +291,25 @@ export function CheckoutPage({ items, subtotal, nav }: CheckoutPageProps) {
 
   return (
     <main
+      ref={rootRef}
       data-testid="checkout-page"
       className="min-h-screen bg-[#08090C] pt-24 text-[#F3F4F6]"
     >
       <div className="mx-auto max-w-[1620px] px-6 pb-24 pt-8 md:px-12 md:pt-12 lg:px-14">
         {/* Header & Stage Stepper */}
-        <header className="border-b border-[#F3F4F6]/12 pb-8">
+        <header className="pb-8">
           <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
             <div>
-              <p className="alpha-index-label text-[#26C6DA]">
+              <p className="fx-hero-item alpha-index-label text-[#26C6DA]">
                 02 / Commerce — Hosted Payment Handoff
               </p>
-              <h1 className="font-editorial mt-3 text-[40px] leading-[0.98] tracking-[-0.025em] text-[#F3F4F6] md:text-[54px]">
+              <h1 className="fx-hero-item font-editorial mt-3 text-[40px] leading-[0.98] tracking-[-0.025em] text-[#F3F4F6] md:text-[54px]">
                 Configuration <span className="italic">Checkout</span>
               </h1>
             </div>
 
             {resolvedLines.length > 0 && (
-              <nav aria-label="Checkout stages" className="flex flex-wrap items-center gap-3">
+              <nav aria-label="Checkout stages" className="fx-hero-item flex flex-wrap items-center gap-3">
                 <button
                   type="button"
                   onClick={() => {
@@ -341,6 +346,7 @@ export function CheckoutPage({ items, subtotal, nav }: CheckoutPageProps) {
               </nav>
             )}
           </div>
+          <div aria-hidden="true" className="fx-line-draw mt-8 h-[1px] w-full bg-[#F3F4F6]/12" />
         </header>
 
         {resolvedLines.length === 0 ? (
@@ -348,7 +354,7 @@ export function CheckoutPage({ items, subtotal, nav }: CheckoutPageProps) {
           <section
             data-testid="checkout-empty-state"
             aria-label="Empty checkout"
-            className="mt-12 border border-[#F3F4F6]/12 bg-[#0E1015] p-8 md:p-14"
+            className="fx-hero-item mt-4 border border-[#F3F4F6]/12 bg-[#0E1015] p-8 md:p-14"
           >
             <p className="alpha-index-label text-[#F3F4F6]/44">Checkout Unavailable · Empty Cart</p>
             <h2 className="font-editorial mt-3 text-[32px] leading-[1.05] text-[#F3F4F6] md:text-[42px]">

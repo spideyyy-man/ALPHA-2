@@ -87,11 +87,11 @@ export function initMotionEngine(): () => void {
   if (!reduced) {
     lenisInstance = new Lenis({
       autoRaf: false,
-      lerp: 0.072,
+      lerp: 0.064,
       smoothWheel: true,
       syncTouch: false,
-      wheelMultiplier: 0.86,
-      touchMultiplier: 1.2,
+      wheelMultiplier: 0.92,
+      touchMultiplier: 1.3,
     });
 
     lenisInstance.on('scroll', (e) => {
@@ -111,21 +111,24 @@ export function initMotionEngine(): () => void {
   const onNativeScroll = () => {
     const y = window.scrollY;
     const now = performance.now();
-    const isProgrammaticJump = now - lastUserInputTs > 140;
+    const isProgrammaticJump = now - lastUserInputTs > 180;
 
     if (lenisInstance) {
-      // Compare against targetScroll (not just current scroll) because Lenis syncs its own scroll field first
-      // and would otherwise pull programmatic window.scrollTo() jumps back toward the previous targetScroll!
-      const targetDelta = Math.abs(y - lenisInstance.targetScroll);
-      const scrollDelta = Math.abs(y - lenisInstance.scroll);
-      if (isProgrammaticJump && (targetDelta > 16 || scrollDelta > 16)) {
-        lenisInstance.scrollTo(y, { immediate: true, force: true });
-        scrollMotionState.scrollY = y;
-        scrollMotionState.progress = computeDocProgress(y);
-        scrollMotionState.velocity = 0;
-        scrollMotionState.smoothVelocity = 0;
-        notifyScrollSubscribers();
-        ScrollTrigger.update();
+      // CRITICAL: Never kill Lenis while Lenis itself is smoothly coasting (`lenisInstance.isSmooth === true`)!
+      // Only sync external programmatic `window.scrollTo()` jumps (e.g., anchor jump or Playwright tests)
+      // when Lenis is NOT actively smoothing user wheel momentum.
+      if (!lenisInstance.isSmooth) {
+        const animDelta = Math.abs(y - lenisInstance.animatedScroll);
+        const targetDelta = Math.abs(y - lenisInstance.targetScroll);
+        if (isProgrammaticJump && (animDelta > 20 || targetDelta > 20)) {
+          lenisInstance.scrollTo(y, { immediate: true, force: true });
+          scrollMotionState.scrollY = y;
+          scrollMotionState.progress = computeDocProgress(y);
+          scrollMotionState.velocity = 0;
+          scrollMotionState.smoothVelocity = 0;
+          notifyScrollSubscribers();
+          ScrollTrigger.update();
+        }
       }
     } else {
       const delta = y - lastNativeScrollY;

@@ -20,6 +20,7 @@ import { ProductFocusEditorial } from './homepage/ui/ProductFocusEditorial';
 import { ResidenceBagDrawer } from './homepage/ui/ResidenceBagDrawer';
 import { ScrollInvitationOverlay } from './homepage/ui/ScrollInvitationOverlay';
 import {
+  getLenis,
   initMotionEngine,
   subscribeScrollMotion,
   syncLenisBounds,
@@ -280,6 +281,8 @@ function AppShell() {
   useEffect(() => {
     if (route.page !== 'home' || isFallback2D) return;
     const syncNativeScroll = () => {
+      // Never override smooth sub-pixel Lenis interpolation with integer native scroll events
+      if (getLenis()?.isSmooth) return;
       const maxScroll = Math.max(
         1,
         document.documentElement.scrollHeight - window.innerHeight

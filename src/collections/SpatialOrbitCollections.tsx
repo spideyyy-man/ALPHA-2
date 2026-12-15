@@ -185,13 +185,16 @@ function OrbitCameraAndLightingDirector({
 
   useFrame((_, delta) => {
     const damp = reducedMotion || delta > 0.2 ? 1.0 : 1 - Math.exp(-delta * 7.5);
-    const orbitTrackDamp = reducedMotion || delta > 0.2 ? 1.0 : 1 - Math.exp(-delta * 18.0);
     const persp = camera as THREE.PerspectiveCamera;
     const isPortrait = size.width < 768;
 
-    // Follow Lenis's smooth infinite scroll azimuth cleanly without mushy double-lag
-    currentAzimuth.current +=
-      shortestAngleDelta(currentAzimuth.current, orbitAzimuthRef.current) * orbitTrackDamp;
+    // Track Lenis's floating-point smooth azimuth 1:1 with zero mushy double-damping
+    if (mode === 'overview') {
+      currentAzimuth.current = orbitAzimuthRef.current;
+    } else {
+      currentAzimuth.current +=
+        shortestAngleDelta(currentAzimuth.current, orbitAzimuthRef.current) * damp;
+    }
 
     const total = products.length;
     let bestIdx = 0;
@@ -636,16 +639,18 @@ export function SpatialOrbitCollections({
         infinite: true,
         smoothWheel: true,
         syncTouch: true,
-        lerp: 0.068,
-        wheelMultiplier: 0.92,
-        touchMultiplier: 1.35,
+        lerp: 0.058,
+        wheelMultiplier: 0.96,
+        touchMultiplier: 1.4,
         gestureOrientation: 'both',
         autoRaf: false,
       });
 
       orbitLenis.on('scroll', (e) => {
+        // Read floating-point `e.animatedScroll` directly to eliminate integer scrollTop quantization!
+        const rawFloat = typeof e.animatedScroll === 'number' ? e.animatedScroll : e.scroll;
         const px =
-          ((e.scroll % ORBIT_SCROLL_CIRCUMFERENCE) + ORBIT_SCROLL_CIRCUMFERENCE) %
+          ((rawFloat % ORBIT_SCROLL_CIRCUMFERENCE) + ORBIT_SCROLL_CIRCUMFERENCE) %
           ORBIT_SCROLL_CIRCUMFERENCE;
         orbitAzimuthRef.current = (px / ORBIT_SCROLL_CIRCUMFERENCE) * Math.PI * 2;
         orbitVelocityRef.current = e.velocity;

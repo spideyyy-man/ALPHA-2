@@ -1,8 +1,9 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { ArrowRight, ArrowUpRight, Compass } from 'lucide-react';
 import { CATALOG_PRODUCTS, FINISH_SWATCHES, PRODUCT_MAP } from '../catalog/products';
 import { OUR_WORLD_CHAPTERS } from '../catalog/siteIndex';
 import { formatUsd } from '../design-system/tokens';
+import { useEditorialMotion } from '../motion/useEditorialMotion';
 import { GlobalFooter, SiteNavigationHandlers } from '../shared/GlobalFooter';
 
 interface OurWorldPageProps {
@@ -16,6 +17,9 @@ function getScrollBehavior(): ScrollBehavior {
 }
 
 export function OurWorldPage({ section, nav }: OurWorldPageProps) {
+  const rootRef = useRef<HTMLElement>(null);
+  useEditorialMotion(rootRef);
+
   useEffect(() => {
     if (!section) return;
     const target = document.getElementById(section);
@@ -83,6 +87,7 @@ export function OurWorldPage({ section, nav }: OurWorldPageProps) {
 
   return (
     <main
+      ref={rootRef}
       data-testid="our-world-page"
       className="min-h-screen bg-[#08090C] pt-24 text-[#F3F4F6]"
     >
@@ -96,7 +101,7 @@ export function OurWorldPage({ section, nav }: OurWorldPageProps) {
       >
         <div className="mx-auto max-w-[1620px] px-5 pt-6 pb-16 sm:px-8 md:px-12 md:pt-10 md:pb-24 lg:px-14">
           {/* Masthead Strip */}
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#F3F4F6]/11 pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 pb-4">
             <span className="alpha-index-label text-[#F3F4F6]/48">
               ALPHA Monograph · Our World
             </span>
@@ -117,20 +122,21 @@ export function OurWorldPage({ section, nav }: OurWorldPageProps) {
               ))}
             </nav>
           </div>
+          <div aria-hidden="true" className="fx-line-draw h-[1px] w-full bg-[#F3F4F6]/12" />
 
           {/* Monumental Opening Spread */}
           <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-end lg:gap-14">
             <div className="lg:col-span-6">
-              <p className="alpha-index-label text-[#26C6DA]">01 / Brand Philosophy</p>
+              <p className="fx-hero-item alpha-index-label text-[#26C6DA]">01 / Brand Philosophy</p>
               <h1
                 id="world-philosophy-heading"
-                className="alpha-opening-title mt-4 text-[#F3F4F6]"
+                className="fx-hero-item alpha-opening-title mt-4 text-[#F3F4F6]"
               >
                 HEAR THE
                 <br />
                 <span className="italic text-[#F3F4F6]/90">UNSEEN.</span>
               </h1>
-              <div className="mt-8 max-w-[54ch] space-y-5 text-[15.5px] leading-[1.76] text-[#F3F4F6]/68">
+              <div className="fx-hero-item mt-8 max-w-[54ch] space-y-5 text-[15.5px] leading-[1.76] text-[#F3F4F6]/68">
                 <p>
                   Sound defines the atmosphere of a room before an object is ever touched. ALPHA
                   designs physical audio instruments meant to inhabit architecture permanently—not
@@ -142,7 +148,7 @@ export function OurWorldPage({ section, nav }: OurWorldPageProps) {
                   machined controls, and clean signal paths that retire external amplifier clutter.
                 </p>
               </div>
-              <div className="mt-8 flex flex-wrap items-center gap-3">
+              <div className="fx-hero-item mt-8 flex flex-wrap items-center gap-3">
                 <button
                   type="button"
                   onClick={() => nav.onNavigateHome()}
@@ -167,17 +173,17 @@ export function OurWorldPage({ section, nav }: OurWorldPageProps) {
 
             {/* Full-Bleed Architectural Studio Plate */}
             <figure className="lg:col-span-6">
-              <div className="relative aspect-[4/3] w-full overflow-hidden border border-[#F3F4F6]/12 bg-[#0E1015]">
+              <div className="fx-clip-plate relative aspect-[4/3] w-full overflow-hidden border border-[#F3F4F6]/12 bg-[#0E1015]">
                 <img
                   src="/images/catalog/alpha-monolith-01-primary.webp"
                   alt={`${monolith.name} studio hardware portrait`}
-                  className="h-full w-full object-contain p-8 md:p-12"
+                  className="fx-parallax h-full w-full object-contain p-8 md:p-12 will-change-transform"
                 />
                 <div className="pointer-events-none absolute top-4 left-4 border border-[#F3F4F6]/14 bg-[#08090C]/85 px-3 py-1.5 font-mono-tech text-[10px] uppercase tracking-[0.16em] text-[#F3F4F6]/70">
                   Plate 01 · {monolith.sku}
                 </div>
               </div>
-              <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#F3F4F6]/10 pt-3 font-mono-tech text-[11px] text-[#F3F4F6]/52">
+              <figcaption className="fx-hero-item mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#F3F4F6]/10 pt-3 font-mono-tech text-[11px] text-[#F3F4F6]/52">
                 <span>
                   {monolith.name} — {monolith.dimensions} · {monolith.weight} ·{' '}
                   {monolith.frequencyResponse}
@@ -202,7 +208,7 @@ export function OurWorldPage({ section, nav }: OurWorldPageProps) {
       <section
         id="culture"
         aria-labelledby="world-culture-heading"
-        className="scroll-mt-28 border-b border-[#121316]/14 bg-[#F1EFEA] text-[#121316]"
+        className="fx-reveal scroll-mt-28 border-b border-[#121316]/14 bg-[#F1EFEA] text-[#121316]"
       >
         <div className="mx-auto max-w-[1620px] px-5 py-16 sm:px-8 md:px-12 md:py-28 lg:px-14">
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start lg:gap-14">
@@ -235,7 +241,8 @@ export function OurWorldPage({ section, nav }: OurWorldPageProps) {
               </div>
 
               {/* Six Verified Finishes Mini-Strip */}
-              <div className="mt-8 border-t border-[#121316]/14 pt-5">
+              <div className="mt-8 pt-1">
+                <div aria-hidden="true" className="fx-line-draw mb-5 h-[1px] w-full bg-[#121316]/16" />
                 <p className="alpha-index-label text-[#121316]/54">
                   Unified Six-Finish Material System
                 </p>
@@ -281,11 +288,11 @@ export function OurWorldPage({ section, nav }: OurWorldPageProps) {
             {/* Asymmetric Paired Studio Plates */}
             <div className="grid grid-cols-1 gap-8 lg:col-span-7">
               <figure>
-                <div className="relative aspect-[16/10] w-full overflow-hidden border border-[#121316]/16 bg-[#0B0D12]">
+                <div className="fx-clip-plate relative aspect-[16/10] w-full overflow-hidden border border-[#121316]/16 bg-[#0B0D12]">
                   <img
                     src="/images/catalog/alpha-studio-duo-primary.webp"
                     alt={`${studioDuo.name} studio hardware plate`}
-                    className="h-full w-full object-contain p-8"
+                    className="fx-parallax h-full w-full object-contain p-8 will-change-transform"
                   />
                   <span className="pointer-events-none absolute top-4 left-4 border border-[#F3F4F6]/16 bg-[#08090C]/85 px-3 py-1 font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[#F3F4F6]/75">
                     Plate 02 · {studioDuo.sku}
@@ -307,11 +314,11 @@ export function OurWorldPage({ section, nav }: OurWorldPageProps) {
               </figure>
 
               <figure className="lg:ml-14">
-                <div className="relative aspect-[16/9] w-full overflow-hidden border border-[#121316]/16 bg-[#0B0D12]">
+                <div className="fx-clip-plate relative aspect-[16/9] w-full overflow-hidden border border-[#121316]/16 bg-[#0B0D12]">
                   <img
                     src="/images/catalog/alpha-arc-atmos-primary.webp"
                     alt={`${arcBar.name} studio hardware plate`}
-                    className="h-full w-full object-contain p-8"
+                    className="fx-parallax h-full w-full object-contain p-8 will-change-transform"
                   />
                   <span className="pointer-events-none absolute top-4 left-4 border border-[#F3F4F6]/16 bg-[#08090C]/85 px-3 py-1 font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[#F3F4F6]/75">
                     Plate 03 · {arcBar.sku}
@@ -342,7 +349,7 @@ export function OurWorldPage({ section, nav }: OurWorldPageProps) {
       <section
         id="sound-space"
         aria-labelledby="world-sound-space-heading"
-        className="scroll-mt-28 border-b border-[#F3F4F6]/11 bg-[#08090C]"
+        className="fx-reveal scroll-mt-28 border-b border-[#F3F4F6]/11 bg-[#08090C]"
       >
         <div className="mx-auto max-w-[1620px] px-5 py-16 sm:px-8 md:px-12 md:py-24 lg:px-14">
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-end">
@@ -363,7 +370,9 @@ export function OurWorldPage({ section, nav }: OurWorldPageProps) {
             </div>
           </div>
 
-          <div className="mt-12 grid grid-cols-1 gap-px border border-[#F3F4F6]/12 bg-[#F3F4F6]/12 md:grid-cols-2">
+          <div aria-hidden="true" className="fx-line-draw mt-10 h-[1px] w-full bg-[#F3F4F6]/14" />
+
+          <div className="mt-10 grid grid-cols-1 gap-px border border-[#F3F4F6]/12 bg-[#F3F4F6]/12 md:grid-cols-2">
             {architecturalHabitats.map((item) => (
               <article
                 key={item.habitat}
@@ -457,7 +466,7 @@ export function OurWorldPage({ section, nav }: OurWorldPageProps) {
       <section
         id="story"
         aria-labelledby="world-story-heading"
-        className="scroll-mt-28 bg-[#0E1015]"
+        className="fx-reveal scroll-mt-28 bg-[#0E1015]"
       >
         <div className="mx-auto max-w-[1620px] px-5 py-16 sm:px-8 md:px-12 md:py-24 lg:px-14">
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start lg:gap-14">
@@ -491,7 +500,8 @@ export function OurWorldPage({ section, nav }: OurWorldPageProps) {
 
             {/* Complete Eight-Object Family Index */}
             <div className="lg:col-span-7">
-              <div className="border-t border-[#F3F4F6]/14">
+              <div aria-hidden="true" className="fx-line-draw h-[1px] w-full bg-[#F3F4F6]/16" />
+              <div>
                 {CATALOG_PRODUCTS.map((product, index) => (
                   <button
                     key={product.id}

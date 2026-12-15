@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -15,6 +15,7 @@ import {
   PRODUCT_MAP,
 } from '../catalog/products';
 import { formatUsd } from '../design-system/tokens';
+import { useEditorialMotion } from '../motion/useEditorialMotion';
 import { GlobalFooter, SiteNavigationHandlers } from '../shared/GlobalFooter';
 import { BagLineItem } from './useCommerce';
 
@@ -39,6 +40,9 @@ export function CartPage({
   onAddItem,
   nav,
 }: CartPageProps) {
+  const rootRef = useRef<HTMLElement>(null);
+  useEditorialMotion(rootRef);
+
   const resolvedLines = useMemo(
     () =>
       items
@@ -78,43 +82,47 @@ export function CartPage({
 
   return (
     <main
+      ref={rootRef}
       data-testid="cart-page"
       className="min-h-screen bg-[#08090C] pt-24 text-[#F3F4F6]"
     >
       <div className="mx-auto max-w-[1620px] px-6 pb-24 pt-8 md:px-12 md:pt-12 lg:px-14">
         {/* Page Header */}
-        <header className="flex flex-col justify-between gap-6 border-b border-[#F3F4F6]/12 pb-8 md:flex-row md:items-end">
-          <div>
-            <p className="alpha-index-label text-[#26C6DA]">
-              01 / Commerce — Instrument Configuration Cart
-            </p>
-            <h1 className="font-editorial mt-3 text-[40px] leading-[0.98] tracking-[-0.025em] text-[#F3F4F6] md:text-[56px]">
-              Selected <span className="italic">Instruments</span>
-            </h1>
-            <p className="mt-3 max-w-[54ch] text-[14.5px] leading-[1.6] text-[#F3F4F6]/62">
-              All unit pricing and finish configurations are verified directly against the ALPHA
-              2.0 catalog. Review quantities or open any instrument in ALPHA Studio before
-              proceeding to checkout.
-            </p>
-          </div>
-
-          {resolvedLines.length > 0 && (
-            <div className="flex flex-wrap items-center gap-4">
-              <span className="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#F3F4F6]/52">
-                {totalUnits} {totalUnits === 1 ? 'Unit' : 'Units'} · {resolvedLines.length}{' '}
-                {resolvedLines.length === 1 ? 'Configuration' : 'Configurations'}
-              </span>
-              <button
-                type="button"
-                data-testid="cart-clear-btn"
-                onClick={onClearBag}
-                className="inline-flex items-center gap-2 rounded-[2px] border border-[#F3F4F6]/16 px-3.5 py-2 font-mono-tech text-[10.5px] uppercase tracking-[0.14em] text-[#F3F4F6]/64 transition-colors hover:border-[#F3F4F6]/48 hover:text-[#F3F4F6]"
-              >
-                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Clear Cart</span>
-              </button>
+        <header className="pb-8">
+          <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+            <div>
+              <p className="fx-hero-item alpha-index-label text-[#26C6DA]">
+                01 / Commerce — Instrument Configuration Cart
+              </p>
+              <h1 className="fx-hero-item font-editorial mt-3 text-[40px] leading-[0.98] tracking-[-0.025em] text-[#F3F4F6] md:text-[56px]">
+                Selected <span className="italic">Instruments</span>
+              </h1>
+              <p className="fx-hero-item mt-3 max-w-[54ch] text-[14.5px] leading-[1.6] text-[#F3F4F6]/62">
+                All unit pricing and finish configurations are verified directly against the ALPHA
+                2.0 catalog. Review quantities or open any instrument in ALPHA Studio before
+                proceeding to checkout.
+              </p>
             </div>
-          )}
+
+            {resolvedLines.length > 0 && (
+              <div className="fx-hero-item flex flex-wrap items-center gap-4">
+                <span className="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#F3F4F6]/52">
+                  {totalUnits} {totalUnits === 1 ? 'Unit' : 'Units'} · {resolvedLines.length}{' '}
+                  {resolvedLines.length === 1 ? 'Configuration' : 'Configurations'}
+                </span>
+                <button
+                  type="button"
+                  data-testid="cart-clear-btn"
+                  onClick={onClearBag}
+                  className="inline-flex items-center gap-2 rounded-[2px] border border-[#F3F4F6]/16 px-3.5 py-2 font-mono-tech text-[10.5px] uppercase tracking-[0.14em] text-[#F3F4F6]/64 transition-colors hover:border-[#F3F4F6]/48 hover:text-[#F3F4F6]"
+                >
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Clear Cart</span>
+                </button>
+              </div>
+            )}
+          </div>
+          <div aria-hidden="true" className="fx-line-draw mt-8 h-[1px] w-full bg-[#F3F4F6]/12" />
         </header>
 
         {resolvedLines.length === 0 ? (
@@ -122,7 +130,7 @@ export function CartPage({
           <section
             data-testid="cart-empty-state"
             aria-label="Empty cart"
-            className="mt-12 border border-[#F3F4F6]/12 bg-[#0E1015] p-8 md:p-14"
+            className="fx-hero-item mt-4 border border-[#F3F4F6]/12 bg-[#0E1015] p-8 md:p-14"
           >
             <p className="alpha-index-label text-[#F3F4F6]/44">Cart Status · 0 Instruments</p>
             <h2 className="font-editorial mt-3 text-[32px] leading-[1.05] text-[#F3F4F6] md:text-[42px]">
@@ -324,7 +332,7 @@ export function CartPage({
                 <section
                   data-testid="cart-compatible-companions"
                   aria-label="Verified Compatible Companions"
-                  className="border border-[#F3F4F6]/12 bg-[#0E1015] p-6 md:p-8"
+                  className="fx-reveal border border-[#F3F4F6]/12 bg-[#0E1015] p-6 md:p-8"
                 >
                   <div className="flex flex-col justify-between gap-2 border-b border-[#F3F4F6]/10 pb-4 sm:flex-row sm:items-end">
                     <div>

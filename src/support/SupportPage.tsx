@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowRight,
@@ -10,6 +10,7 @@ import {
   Search,
   ShieldCheck,
 } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import { CATALOG_PRODUCTS, CatalogProduct, PRODUCT_MAP } from '../catalog/products';
 import { SUPPORT_FAQS, SupportFaqItem } from '../catalog/siteIndex';
 import {
@@ -18,6 +19,9 @@ import {
   SupportGatewayResult,
 } from '../commerce/commerceGateway';
 import { formatUsd } from '../design-system/tokens';
+import { ALPHA_MOTION_CURVES } from '../motion/eases';
+import { useEditorialMotion } from '../motion/useEditorialMotion';
+import { detectReducedMotion } from '../rendering/quality';
 import { GlobalFooter, SiteNavigationHandlers } from '../shared/GlobalFooter';
 
 interface SupportPageProps {
@@ -60,6 +64,10 @@ function getScrollBehavior(): ScrollBehavior {
 }
 
 export function SupportPage({ initialProductId, section, nav }: SupportPageProps) {
+  const rootRef = useRef<HTMLElement>(null);
+  useEditorialMotion(rootRef);
+  const reducedMotion = useMemo(() => detectReducedMotion(), []);
+
   const validInitialProduct =
     initialProductId && PRODUCT_MAP[initialProductId]
       ? initialProductId
@@ -226,6 +234,7 @@ export function SupportPage({ initialProductId, section, nav }: SupportPageProps
 
   return (
     <main
+      ref={rootRef}
       data-testid="support-page"
       className="min-h-screen bg-[#08090C] pt-24 text-[#F3F4F6]"
     >
@@ -234,7 +243,7 @@ export function SupportPage({ initialProductId, section, nav }: SupportPageProps
           ===================================================================== */}
       <section className="border-b border-[#F3F4F6]/11 bg-[#08090C]">
         <div className="mx-auto max-w-[1620px] px-5 pt-6 pb-14 sm:px-8 md:px-12 md:pt-10 md:pb-20 lg:px-14">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#F3F4F6]/11 pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 pb-4">
             <span className="alpha-index-label text-[#F3F4F6]/48">
               ALPHA Support · Product Care &amp; Technical Documentation
             </span>
@@ -245,16 +254,17 @@ export function SupportPage({ initialProductId, section, nav }: SupportPageProps
               </span>
             </span>
           </div>
+          <div aria-hidden="true" className="fx-line-draw h-[1px] w-full bg-[#F3F4F6]/12" />
 
           <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-end lg:gap-12">
             <div className="lg:col-span-7">
-              <p className="alpha-index-label text-[#26C6DA]">Client &amp; Hardware Support</p>
-              <h1 className="alpha-closing-headline mt-3 text-[#F3F4F6]">
+              <p className="fx-hero-item alpha-index-label text-[#26C6DA]">Client &amp; Hardware Support</p>
+              <h1 className="fx-hero-item alpha-closing-headline mt-3 text-[#F3F4F6]">
                 Technical care &amp; <span className="italic text-[#F3F4F6]/90">guidance.</span>
               </h1>
             </div>
             <div className="lg:col-span-5">
-              <p className="text-[15px] leading-[1.7] text-[#F3F4F6]/64">
+              <p className="fx-hero-item text-[15px] leading-[1.7] text-[#F3F4F6]/64">
                 Inspect verified setup, connectivity, environmental ratings, and companion pairings
                 for all eight ALPHA instruments, search our verified FAQ, or prepare a validated
                 technical inquiry.
@@ -265,7 +275,7 @@ export function SupportPage({ initialProductId, section, nav }: SupportPageProps
           {/* Quick Section Links */}
           <nav
             aria-label="Support sections"
-            className="mt-10 grid grid-cols-2 divide-y divide-[#F3F4F6]/11 border border-[#F3F4F6]/12 bg-[#0E1015] sm:grid-cols-4 sm:divide-x sm:divide-y-0"
+            className="fx-hero-item mt-10 grid grid-cols-2 divide-y divide-[#F3F4F6]/11 border border-[#F3F4F6]/12 bg-[#0E1015] sm:grid-cols-4 sm:divide-x sm:divide-y-0"
           >
             {SECTION_LINKS.map((link) => (
               <button
@@ -298,7 +308,7 @@ export function SupportPage({ initialProductId, section, nav }: SupportPageProps
         className="scroll-mt-28 border-b border-[#F3F4F6]/11 bg-[#08090C]"
       >
         <div className="mx-auto max-w-[1620px] px-5 py-16 sm:px-8 md:px-12 md:py-24 lg:px-14">
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-end">
+          <div className="fx-reveal grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-end">
             <div className="lg:col-span-7">
               <p className="alpha-index-label text-[#F3F4F6]/46">
                 01 / Product Help · Verified Hardware Reference
@@ -317,6 +327,8 @@ export function SupportPage({ initialProductId, section, nav }: SupportPageProps
               </p>
             </div>
           </div>
+
+          <div aria-hidden="true" className="fx-line-draw mt-8 h-[1px] w-full bg-[#F3F4F6]/12" />
 
           {/* 8-Product Selector Strip */}
           <div
@@ -531,7 +543,7 @@ export function SupportPage({ initialProductId, section, nav }: SupportPageProps
       >
         <div className="mx-auto max-w-[1620px] px-5 py-16 sm:px-8 md:px-12 md:py-24 lg:px-14">
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-end">
-            <div className="lg:col-span-6">
+            <div className="fx-reveal lg:col-span-6">
               <p className="alpha-index-label text-[#26C6DA]">02 / Frequently Asked Questions</p>
               <h2
                 id="support-faq-heading"
@@ -639,35 +651,50 @@ export function SupportPage({ initialProductId, section, nav }: SupportPageProps
                       </button>
                     </h3>
 
-                    {isOpen && (
-                      <div id={panelId} className="pb-6 pr-6">
-                        <p className="max-w-[78ch] text-[14.5px] leading-[1.72] text-[#F3F4F6]/68">
-                          {faq.answer}
-                        </p>
-                        {faq.relatedProductIds && faq.relatedProductIds.length > 0 && (
-                          <div className="mt-4 flex flex-wrap items-center gap-2">
-                            <span className="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[#F3F4F6]/44">
-                              Referenced Models:
-                            </span>
-                            {faq.relatedProductIds.map((pid) => {
-                              const prod = PRODUCT_MAP[pid];
-                              if (!prod) return null;
-                              return (
-                                <button
-                                  key={pid}
-                                  type="button"
-                                  onClick={() => nav.onNavigateProduct(prod.id)}
-                                  className="inline-flex items-center gap-1 border border-[#F3F4F6]/16 bg-[#08090C] px-2.5 py-1 font-mono-tech text-[10.5px] uppercase tracking-[0.1em] text-[#F3F4F6]/78 transition-colors hover:border-[#F3F4F6]/55 hover:text-[#FFFFFF]"
-                                >
-                                  <span>{prod.shortTitle}</span>
-                                  <ArrowUpRight className="h-3 w-3" />
-                                </button>
-                              );
-                            })}
+                    <AnimatePresence initial={false}>
+                      {isOpen && (
+                        <motion.div
+                          id={panelId}
+                          key={panelId}
+                          initial={reducedMotion ? false : { height: 0, opacity: 0 }}
+                          animate={{ height: 'auto', opacity: 1 }}
+                          exit={reducedMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                          transition={{
+                            duration: reducedMotion ? 0 : 0.34,
+                            ease: ALPHA_MOTION_CURVES.editorial,
+                          }}
+                          className="overflow-hidden"
+                        >
+                          <div className="pb-6 pr-6">
+                            <p className="max-w-[78ch] text-[14.5px] leading-[1.72] text-[#F3F4F6]/68">
+                              {faq.answer}
+                            </p>
+                            {faq.relatedProductIds && faq.relatedProductIds.length > 0 && (
+                              <div className="mt-4 flex flex-wrap items-center gap-2">
+                                <span className="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[#F3F4F6]/44">
+                                  Referenced Models:
+                                </span>
+                                {faq.relatedProductIds.map((pid) => {
+                                  const prod = PRODUCT_MAP[pid];
+                                  if (!prod) return null;
+                                  return (
+                                    <button
+                                      key={pid}
+                                      type="button"
+                                      onClick={() => nav.onNavigateProduct(prod.id)}
+                                      className="inline-flex items-center gap-1 border border-[#F3F4F6]/16 bg-[#08090C] px-2.5 py-1 font-mono-tech text-[10.5px] uppercase tracking-[0.1em] text-[#F3F4F6]/78 transition-colors hover:border-[#F3F4F6]/55 hover:text-[#FFFFFF]"
+                                    >
+                                      <span>{prod.shortTitle}</span>
+                                      <ArrowUpRight className="h-3 w-3" />
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )}
                           </div>
-                        )}
-                      </div>
-                    )}
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
                 );
               })
@@ -687,7 +714,7 @@ export function SupportPage({ initialProductId, section, nav }: SupportPageProps
         <div className="mx-auto max-w-[1620px] px-5 py-16 sm:px-8 md:px-12 md:py-24 lg:px-14">
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start lg:gap-14">
             {/* Left Context & Gateway Honesty Notice */}
-            <div className="lg:col-span-5">
+            <div className="fx-reveal lg:col-span-5">
               <p className="alpha-index-label text-[#26C6DA]">03 / Contact Technical Support</p>
               <h2
                 id="support-contact-heading"
@@ -958,9 +985,10 @@ export function SupportPage({ initialProductId, section, nav }: SupportPageProps
       <section
         id="warranty"
         aria-labelledby="support-warranty-heading"
-        className="scroll-mt-28 border-b border-[#121316]/14 bg-[#F1EFEA] text-[#121316]"
+        className="fx-reveal scroll-mt-28 border-b border-[#121316]/14 bg-[#F1EFEA] text-[#121316]"
       >
         <div className="mx-auto max-w-[1620px] px-5 py-16 sm:px-8 md:px-12 md:py-24 lg:px-14">
+          <div aria-hidden="true" className="fx-line-draw mb-12 h-[1px] w-full bg-[#121316]/16" />
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start lg:gap-14">
             <div className="lg:col-span-5">
               <p className="alpha-index-label text-[#121316]/54">

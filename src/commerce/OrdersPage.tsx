@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import {
   ArrowRight,
   Compass,
@@ -9,6 +9,7 @@ import {
   ShieldCheck,
   ShoppingBag,
 } from 'lucide-react';
+import { useEditorialMotion } from '../motion/useEditorialMotion';
 import { GlobalFooter, SiteNavigationHandlers } from '../shared/GlobalFooter';
 import { getServiceConfigurationStatus } from './commerceGateway';
 
@@ -48,6 +49,9 @@ const VERIFIED_ORDER_SCHEMA_FIELDS = [
 ] as const;
 
 export function OrdersPage({ nav }: OrdersPageProps) {
+  const rootRef = useRef<HTMLElement>(null);
+  useEditorialMotion(rootRef);
+
   const { ordersConfigured, checkoutConfigured } = useMemo(
     () => getServiceConfigurationStatus(),
     []
@@ -55,50 +59,54 @@ export function OrdersPage({ nav }: OrdersPageProps) {
 
   return (
     <main
+      ref={rootRef}
       data-testid="orders-page"
       className="min-h-screen bg-[#08090C] pt-24 text-[#F3F4F6]"
     >
       <div className="mx-auto max-w-[1620px] px-6 pb-24 pt-8 md:px-12 md:pt-12 lg:px-14">
         {/* Header */}
-        <header className="flex flex-col justify-between gap-6 border-b border-[#F3F4F6]/12 pb-8 lg:flex-row lg:items-end">
-          <div>
-            <p className="alpha-index-label text-[#26C6DA]">
-              03 / Commerce — Order History &amp; Confirmation Architecture
-            </p>
-            <h1 className="font-editorial mt-3 text-[40px] leading-[0.98] tracking-[-0.025em] text-[#F3F4F6] md:text-[56px]">
-              Order <span className="italic">Records</span>
-            </h1>
-            <p className="mt-3 max-w-[58ch] text-[14.5px] leading-[1.65] text-[#F3F4F6]/62">
-              Order confirmations and fulfillment histories require authenticated server persistence.
-              ALPHA 2.0 does not fabricate order records or display mock confirmation IDs in browser
-              storage.
-            </p>
-          </div>
+        <header className="pb-8">
+          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+            <div>
+              <p className="fx-hero-item alpha-index-label text-[#26C6DA]">
+                03 / Commerce — Order History &amp; Confirmation Architecture
+              </p>
+              <h1 className="fx-hero-item font-editorial mt-3 text-[40px] leading-[0.98] tracking-[-0.025em] text-[#F3F4F6] md:text-[56px]">
+                Order <span className="italic">Records</span>
+              </h1>
+              <p className="fx-hero-item mt-3 max-w-[58ch] text-[14.5px] leading-[1.65] text-[#F3F4F6]/62">
+                Order confirmations and fulfillment histories require authenticated server persistence.
+                ALPHA 2.0 does not fabricate order records or display mock confirmation IDs in browser
+                storage.
+              </p>
+            </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <span
-              data-testid="orders-backend-status"
-              className={`inline-flex items-center gap-2 rounded-[2px] border px-3.5 py-2 font-mono-tech text-[11px] uppercase tracking-[0.14em] ${
-                ordersConfigured
-                  ? 'border-[#C9EF69]/45 bg-[#C9EF69]/10 text-[#C9EF69]'
-                  : 'border-[#F3F4F6]/18 bg-[#0E1015] text-[#F3F4F6]/70'
-              }`}
-            >
-              <Server className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>
-                {ordersConfigured
-                  ? 'Orders API Endpoint Set · Sign-In Required'
-                  : 'Orders Backend Not Connected'}
+            <div className="fx-hero-item flex flex-wrap items-center gap-3">
+              <span
+                data-testid="orders-backend-status"
+                className={`inline-flex items-center gap-2 rounded-[2px] border px-3.5 py-2 font-mono-tech text-[11px] uppercase tracking-[0.14em] ${
+                  ordersConfigured
+                    ? 'border-[#C9EF69]/45 bg-[#C9EF69]/10 text-[#C9EF69]'
+                    : 'border-[#F3F4F6]/18 bg-[#0E1015] text-[#F3F4F6]/70'
+                }`}
+              >
+                <Server className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>
+                  {ordersConfigured
+                    ? 'Orders API Endpoint Set · Sign-In Required'
+                    : 'Orders Backend Not Connected'}
+                </span>
               </span>
-            </span>
+            </div>
           </div>
+          <div aria-hidden="true" className="fx-line-draw mt-8 h-[1px] w-full bg-[#F3F4F6]/12" />
         </header>
 
         {/* Primary Honest Empty / Unconnected Status Panel */}
         <section
           data-testid="orders-empty-boundary"
           aria-labelledby="orders-status-heading"
-          className="mt-10 border border-[#F3F4F6]/12 bg-[#0E1015] p-8 md:p-12"
+          className="fx-hero-item mt-4 border border-[#F3F4F6]/12 bg-[#0E1015] p-8 md:p-12"
         >
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
             <div className="lg:col-span-7">
@@ -193,9 +201,9 @@ export function OrdersPage({ nav }: OrdersPageProps) {
         {/* Verified Order Record Specification (Architecture Reference) */}
         <section
           aria-labelledby="orders-schema-heading"
-          className="mt-12 border border-[#F3F4F6]/12 bg-[#0E1015] p-8 md:p-10"
+          className="fx-reveal mt-12 border border-[#F3F4F6]/12 bg-[#0E1015] p-8 md:p-10"
         >
-          <div className="flex flex-col justify-between gap-3 border-b border-[#F3F4F6]/10 pb-5 sm:flex-row sm:items-end">
+          <div className="flex flex-col justify-between gap-3 pb-5 sm:flex-row sm:items-end">
             <div>
               <p className="alpha-index-label text-[#26C6DA]">
                 Connected Backend Contract · Schema Preview Only
@@ -212,6 +220,7 @@ export function OrdersPage({ nav }: OrdersPageProps) {
               <span>0 Active Records</span>
             </span>
           </div>
+          <div aria-hidden="true" className="fx-line-draw h-[1px] w-full bg-[#F3F4F6]/10" />
 
           <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
             {VERIFIED_ORDER_SCHEMA_FIELDS.map((item) => (

@@ -1,5 +1,4 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useGSAP } from '@gsap/react';
 import {
   ArrowUpRight,
   Check,
@@ -18,7 +17,8 @@ import {
 } from '../catalog/products';
 import { getProductFamily } from '../catalog/siteIndex';
 import { formatUsd } from '../design-system/tokens';
-import { ALPHA_EASE_NAMES, ensureGsapPlugins, gsap } from '../motion/eases';
+import { gsap } from '../motion/eases';
+import { useEditorialMotion } from '../motion/useEditorialMotion';
 import { detectReducedMotion, QualitySettings } from '../rendering/quality';
 import { GlobalFooter, SiteNavigationHandlers } from '../shared/GlobalFooter';
 
@@ -73,6 +73,8 @@ export function AlphaStudioPage({
   nav,
 }: AlphaStudioPageProps) {
   const rootRef = useRef<HTMLElement>(null);
+  const stageShellRef = useRef<HTMLDivElement>(null);
+  const prevStageTransitionKeyRef = useRef<string | null>(null);
   const lastInitialSyncRef = useRef<string>('');
   const addedTimerRef = useRef<number | null>(null);
 
@@ -119,21 +121,7 @@ export function AlphaStudioPage({
     };
   }, []);
 
-  useGSAP(
-    () => {
-      if (detectReducedMotion()) return;
-      ensureGsapPlugins();
-      gsap.from('.studio-console-reveal', {
-        y: 14,
-        opacity: 0,
-        duration: 0.48,
-        stagger: 0.045,
-        ease: ALPHA_EASE_NAMES.editorial,
-        clearProps: 'transform,opacity',
-      });
-    },
-    { scope: rootRef }
-  );
+  useEditorialMotion(rootRef);
 
   const activeProduct: CatalogProduct =
     PRODUCT_MAP[activeProductId] ?? CATALOG_PRODUCTS[0];
@@ -152,6 +140,27 @@ export function AlphaStudioPage({
   const activeFinish = getVerifiedFinish(activeProduct);
   const activeSwatch = FINISH_SWATCHES[activeFinish];
   const activeFamily = getProductFamily(activeProduct.id);
+
+  // Restrained, tactile GSAP transition micro-pulse when switching instrument or finish
+  useEffect(() => {
+    const transitionKey = `${activeProductId}::${activeFinish}`;
+    if (prevStageTransitionKeyRef.current === null) {
+      prevStageTransitionKeyRef.current = transitionKey;
+      return;
+    }
+    if (prevStageTransitionKeyRef.current === transitionKey) return;
+    prevStageTransitionKeyRef.current = transitionKey;
+
+    if (detectReducedMotion() || !stageShellRef.current) return;
+    const tween = gsap.fromTo(
+      stageShellRef.current,
+      { opacity: 0.92 },
+      { opacity: 1, duration: 0.35, ease: 'power2.out', overwrite: 'auto' }
+    );
+    return () => {
+      tween.kill();
+    };
+  }, [activeProductId, activeFinish]);
 
   const compatibleProducts = useMemo(
     () =>
@@ -240,8 +249,8 @@ export function AlphaStudioPage({
       {/* =====================================================================
           TOP ARCHITECTURAL STUDIO BAR
           ===================================================================== */}
-      <div className="border-b border-[#F3F4F6]/12 bg-[#08090C]">
-        <div className="mx-auto flex max-w-[1680px] flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-8 md:px-10 lg:px-12">
+      <div className="bg-[#08090C]">
+        <div className="fx-hero-item mx-auto flex max-w-[1680px] flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-8 md:px-10 lg:px-12">
           <div className="flex flex-wrap items-center gap-2.5 font-mono-tech text-[11px] uppercase tracking-[0.15em] text-[#F3F4F6]/52">
             <span className="inline-flex items-center gap-2 text-[#F3F4F6]">
               <span
@@ -277,6 +286,7 @@ export function AlphaStudioPage({
             </button>
           </div>
         </div>
+        <div aria-hidden="true" className="fx-line-draw h-px w-full bg-[#F3F4F6]/12" />
       </div>
 
       {/* =====================================================================
@@ -286,7 +296,10 @@ export function AlphaStudioPage({
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,61fr)_minmax(380px,39fr)] lg:items-start lg:gap-10 xl:gap-12">
           {/* LEFT 61% — STICKY LIVE 3D PRODUCT CANVAS */}
           <div className="lg:sticky lg:top-24">
-            <div className="relative overflow-hidden rounded-[2px] border border-[#F3F4F6]/12 bg-[#0B0D12]">
+            <div
+              ref={stageShellRef}
+              className="relative overflow-hidden rounded-[2px] border border-[#F3F4F6]/12 bg-[#0B0D12]"
+            >
               {/* Top Stage Bar: Left Specimen Tag + Right Mode Toggle (Zero Overlap on 390px Mobile) */}
               <div className="pointer-events-none absolute top-3 right-3 left-3 z-10 flex items-center justify-between gap-2 sm:top-4 sm:right-4 sm:left-4">
                 <div className="flex min-w-0 items-center gap-2 border border-[#F3F4F6]/14 bg-[#08090C]/86 px-2.5 py-1.5 font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[#F3F4F6]/72 backdrop-blur-md sm:px-3 sm:text-[10.5px]">
@@ -441,7 +454,7 @@ export function AlphaStudioPage({
           {/* RIGHT 39% — STUDIO CONFIGURATION CONSOLE */}
           <div className="flex flex-col">
             {/* Console Header */}
-            <header className="studio-console-reveal border-b border-[#F3F4F6]/12 pb-6">
+            <header className="fx-hero-item pb-6">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="alpha-index-label text-[#F3F4F6]/48">
                   {activeProduct.categoryLabel}
@@ -464,13 +477,14 @@ export function AlphaStudioPage({
                 {activeProduct.positioningStatement}
               </p>
             </header>
+            <div aria-hidden="true" className="fx-line-draw h-px w-full bg-[#F3F4F6]/12" />
 
             {/* =============================================================
                 STEP 01 — SELECT INSTRUMENT (ALL 8 VERIFIED PRODUCTS)
                 ============================================================= */}
             <section
               aria-labelledby="studio-step-01"
-              className="studio-console-reveal border-b border-[#F3F4F6]/12 py-7"
+              className="fx-hero-item py-7"
             >
               <div className="flex items-baseline justify-between gap-3">
                 <h2
@@ -526,13 +540,14 @@ export function AlphaStudioPage({
                 })}
               </div>
             </section>
+            <div aria-hidden="true" className="fx-line-draw h-px w-full bg-[#F3F4F6]/12" />
 
             {/* =============================================================
                 STEP 02 — VERIFIED MATERIAL FINISH (ACTIVE PRODUCT ONLY)
                 ============================================================= */}
             <section
               aria-labelledby="studio-step-02"
-              className="studio-console-reveal border-b border-[#F3F4F6]/12 py-7"
+              className="fx-hero-item py-7"
             >
               <div className="flex items-baseline justify-between gap-3">
                 <h2
@@ -607,15 +622,17 @@ export function AlphaStudioPage({
                 })}
               </div>
             </section>
+            <div aria-hidden="true" className="fx-line-draw h-px w-full bg-[#F3F4F6]/12" />
 
             {/* =============================================================
                 STEP 03 — VERIFIED SYSTEM COMPANION (ONLY WHEN COMPATIBLE)
                 ============================================================= */}
             {compatibleProducts.length > 0 && (
-              <section
-                aria-labelledby="studio-step-03"
-                className="studio-console-reveal border-b border-[#F3F4F6]/12 py-7"
-              >
+              <>
+                <section
+                  aria-labelledby="studio-step-03"
+                  className="fx-reveal py-7"
+                >
                 <div className="flex items-baseline justify-between gap-3">
                   <h2
                     id="studio-step-03"
@@ -744,6 +761,8 @@ export function AlphaStudioPage({
                   })}
                 </div>
               </section>
+              <div aria-hidden="true" className="fx-line-draw h-px w-full bg-[#F3F4F6]/12" />
+              </>
             )}
 
             {/* =============================================================
@@ -751,7 +770,7 @@ export function AlphaStudioPage({
                 ============================================================= */}
             <section
               aria-label="Configuration summary"
-              className="studio-console-reveal pt-7"
+              className="fx-reveal pt-7"
             >
               <div className="rounded-[2px] border border-[#F3F4F6]/18 bg-[#0E1015] p-5 sm:p-6">
                 <div className="flex items-center justify-between border-b border-[#F3F4F6]/10 pb-3.5">
@@ -890,10 +909,11 @@ export function AlphaStudioPage({
           ===================================================================== */}
       <section
         aria-labelledby="studio-material-fidelity-heading"
-        className="mt-14 border-y border-[#121316]/12 bg-[#F1EFEA] text-[#121316]"
+        className="mt-14 border-b border-[#121316]/12 bg-[#F1EFEA] text-[#121316]"
       >
+        <div aria-hidden="true" className="fx-line-draw h-px w-full bg-[#121316]/14" />
         <div className="mx-auto max-w-[1680px] px-4 py-16 sm:px-8 md:px-10 md:py-20 lg:px-12">
-          <div className="flex flex-col gap-5 border-b border-[#121316]/14 pb-8 lg:flex-row lg:items-end lg:justify-between">
+          <div className="fx-reveal flex flex-col gap-5 pb-8 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <p className="alpha-index-label text-[#121316]/55">
                 Material &amp; Surface Fidelity · {activeProduct.sku}
@@ -912,9 +932,10 @@ export function AlphaStudioPage({
               studio stage above.
             </p>
           </div>
+          <div aria-hidden="true" className="fx-line-draw h-px w-full bg-[#121316]/14" />
 
           <div
-            className={`mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 ${materialGridColsClass}`}
+            className={`fx-reveal mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 ${materialGridColsClass}`}
           >
             {activeProduct.availableFinishes.map((fid, idx) => {
               const sw = FINISH_SWATCHES[fid];

@@ -22,7 +22,7 @@ import {
 import { getProductFamily } from '../catalog/siteIndex';
 import { ComparisonSheet } from '../collections/ComparisonSheet';
 import { formatUsd } from '../design-system/tokens';
-import { ALPHA_EASE_NAMES, ensureGsapPlugins, gsap } from '../motion/eases';
+import { ALPHA_EASE_NAMES, ensureGsapPlugins, gsap, ScrollTrigger } from '../motion/eases';
 import { Magnetic } from '../motion/Magnetic';
 import { detectReducedMotion, QualitySettings } from '../rendering/quality';
 import { GlobalFooter, SiteNavigationHandlers } from '../shared/GlobalFooter';
@@ -112,11 +112,31 @@ export function ProductDestinationPage({
           clearProps: 'transform,opacity',
           scrollTrigger: {
             trigger: section,
-            start: 'top 84%',
+            start: 'top 86%',
             once: true,
           },
         });
       });
+
+      gsap.utils.toArray<HTMLElement>('.pdp-parallax-plate').forEach((img) => {
+        gsap.fromTo(
+          img,
+          { yPercent: -5 },
+          {
+            yPercent: 5,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: img.parentElement ?? img,
+              start: 'top bottom',
+              end: 'bottom top',
+              scrub: true,
+            },
+          }
+        );
+      });
+
+      const raf = requestAnimationFrame(() => ScrollTrigger.refresh());
+      return () => cancelAnimationFrame(raf);
     },
     { scope: rootRef, dependencies: [product.id] }
   );
@@ -675,7 +695,7 @@ export function ProductDestinationPage({
         return (
           <section
             aria-label="Related ALPHA instruments"
-            className="mx-auto max-w-[1620px] border-t border-[#F3F4F6]/11 px-5 py-16 sm:px-8 md:px-12 md:py-20 lg:px-14"
+            className="pdp-reveal-band mx-auto max-w-[1620px] border-t border-[#F3F4F6]/11 px-5 py-16 sm:px-8 md:px-12 md:py-20 lg:px-14"
           >
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
@@ -716,7 +736,7 @@ export function ProductDestinationPage({
                       src={rel.studioPortraits.primary}
                       alt={rel.name}
                       loading="lazy"
-                      className="h-full w-full object-contain p-4 transition-transform duration-500 group-hover:scale-105"
+                      className="pdp-parallax-plate h-full w-full object-contain p-4 transition-transform duration-500 group-hover:scale-105"
                     />
                   </div>
                   <div className="mt-5 flex items-baseline justify-between gap-3">

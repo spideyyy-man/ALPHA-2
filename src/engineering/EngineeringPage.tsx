@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -21,7 +21,12 @@ import {
   parseVerifiedFrequencyHz,
 } from '../catalog/siteIndex';
 import { formatUsd } from '../design-system/tokens';
+import { useEditorialMotion } from '../motion/useEditorialMotion';
 import { GlobalFooter, SiteNavigationHandlers } from '../shared/GlobalFooter';
+
+const AcousticFieldCanvas = lazy(() =>
+  import('./AcousticFieldCanvas').then((m) => ({ default: m.AcousticFieldCanvas }))
+);
 
 interface EngineeringPageProps {
   section?: string;
@@ -126,6 +131,9 @@ function getScrollBehavior(): ScrollBehavior {
 }
 
 export function EngineeringPage({ section, nav }: EngineeringPageProps) {
+  const rootRef = useRef<HTMLElement>(null);
+  useEditorialMotion(rootRef);
+
   const acousticEntries = useMemo<AcousticSpectrumEntry[]>(() => {
     return CATALOG_PRODUCTS.map((product) => {
       const parsed = parseVerifiedFrequencyHz(product.frequencyResponse);
@@ -231,6 +239,7 @@ export function EngineeringPage({ section, nav }: EngineeringPageProps) {
 
   return (
     <main
+      ref={rootRef}
       data-testid="engineering-page"
       className="min-h-screen bg-[#08090C] pt-24 text-[#F3F4F6]"
     >
@@ -242,7 +251,7 @@ export function EngineeringPage({ section, nav }: EngineeringPageProps) {
         className="scroll-mt-28 border-b border-[#F3F4F6]/11 bg-[#08090C]"
       >
         <div className="mx-auto max-w-[1620px] px-5 pt-6 pb-16 sm:px-8 md:px-12 md:pt-10 md:pb-24 lg:px-14">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#F3F4F6]/11 pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 pb-4">
             <span className="alpha-index-label text-[#F3F4F6]/48">
               ALPHA Engineering · Verified Technical Dossier
             </span>
@@ -251,24 +260,25 @@ export function EngineeringPage({ section, nav }: EngineeringPageProps) {
               Systems
             </span>
           </div>
+          <div aria-hidden="true" className="fx-line-draw h-[1px] w-full bg-[#F3F4F6]/12" />
 
           <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-end lg:gap-14">
             <div className="lg:col-span-7">
-              <p className="alpha-index-label text-[#26C6DA]">
+              <p className="fx-hero-item alpha-index-label text-[#26C6DA]">
                 03 / Engineering Philosophy
               </p>
-              <h1 className="alpha-closing-headline mt-4 text-[#F3F4F6]">
+              <h1 className="fx-hero-item alpha-closing-headline mt-4 text-[#F3F4F6]">
                 Form governed by <span className="italic text-[#F3F4F6]/92">acoustic physics.</span>
               </h1>
             </div>
 
             <div className="lg:col-span-5">
-              <p className="text-[15.5px] leading-[1.72] text-[#F3F4F6]/66">
+              <p className="fx-hero-item text-[15.5px] leading-[1.72] text-[#F3F4F6]/66">
                 {ENGINEERING_TOPICS.find((t) => t.slug === 'philosophy')?.summary} Every frequency
                 bound, amplification rating, enclosure dimension, and finish specification presented
                 below is sourced directly from the verified ALPHA eight-instrument catalogue.
               </p>
-              <div className="mt-7 flex flex-wrap items-center gap-3">
+              <div className="fx-hero-item mt-7 flex flex-wrap items-center gap-3">
                 <button
                   type="button"
                   onClick={() => nav.onNavigateStudio()}
@@ -295,7 +305,7 @@ export function EngineeringPage({ section, nav }: EngineeringPageProps) {
           {/* Quick Anchor Jump Strip */}
           <nav
             aria-label="Engineering sections"
-            className="mt-12 grid grid-cols-1 divide-y divide-[#F3F4F6]/11 border border-[#F3F4F6]/12 bg-[#0E1015] sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x"
+            className="fx-hero-item mt-12 grid grid-cols-1 divide-y divide-[#F3F4F6]/11 border border-[#F3F4F6]/12 bg-[#0E1015] sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x"
           >
             {ENGINEERING_TOPICS.map((topic) => (
               <button
@@ -330,7 +340,7 @@ export function EngineeringPage({ section, nav }: EngineeringPageProps) {
       <section
         id="acoustics"
         aria-labelledby="acoustics-heading"
-        className="scroll-mt-28 border-b border-[#F3F4F6]/11 bg-[#08090C]"
+        className="fx-reveal scroll-mt-28 border-b border-[#F3F4F6]/11 bg-[#08090C]"
       >
         <div className="mx-auto max-w-[1620px] px-5 py-16 sm:px-8 md:px-12 md:py-24 lg:px-14">
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-end">
@@ -353,9 +363,28 @@ export function EngineeringPage({ section, nav }: EngineeringPageProps) {
             </div>
           </div>
 
-          <div className="mt-12 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
-            {/* Left 7 Cols — Logarithmic Chart */}
+          <div aria-hidden="true" className="fx-line-draw mt-10 h-[1px] w-full bg-[#F3F4F6]/12" />
+
+          <div className="mt-10 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
+            {/* Left 7 Cols — 3D Acoustic Wavefield + Logarithmic Chart */}
             <div className="border border-[#F3F4F6]/12 bg-[#0E1015] p-5 sm:p-7 lg:col-span-7">
+              {activeSpectrum && (
+                <div className="mb-6">
+                  <Suspense
+                    fallback={
+                      <div className="h-[220px] sm:h-[260px] border border-[#F3F4F6]/10 bg-[#08090C]" />
+                    }
+                  >
+                    <AcousticFieldCanvas
+                      lowHz={activeSpectrum.lowHz}
+                      highHz={activeSpectrum.highHz}
+                      accentHex={activeSpectrum.product.orbitAccentHex}
+                      productName={activeSpectrum.product.shortTitle}
+                    />
+                  </Suspense>
+                </div>
+              )}
+
               {/* Band Header Guides */}
               <div className="mb-4 hidden grid-cols-12 items-center gap-3 sm:grid">
                 <div className="col-span-4 font-mono-tech text-[10px] uppercase tracking-[0.16em] text-[#F3F4F6]/42">
@@ -628,7 +657,7 @@ export function EngineeringPage({ section, nav }: EngineeringPageProps) {
       <section
         id="materials"
         aria-labelledby="materials-heading"
-        className="scroll-mt-28 border-b border-[#121316]/14 bg-[#F1EFEA] text-[#121316]"
+        className="fx-reveal scroll-mt-28 border-b border-[#121316]/14 bg-[#F1EFEA] text-[#121316]"
       >
         <div className="mx-auto max-w-[1620px] px-5 py-16 sm:px-8 md:px-12 md:py-24 lg:px-14">
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-end">
@@ -651,11 +680,13 @@ export function EngineeringPage({ section, nav }: EngineeringPageProps) {
             </div>
           </div>
 
+          <div aria-hidden="true" className="fx-line-draw mt-10 h-[1px] w-full bg-[#121316]/16" />
+
           {/* 6-Finish Interactive Swatch Selector */}
           <div
             role="tablist"
             aria-label="Verified hardware finishes"
-            className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
+            className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6"
           >
             {FINISH_ORDER.map((fid) => {
               const swatch = FINISH_SWATCHES[fid];
@@ -854,7 +885,7 @@ export function EngineeringPage({ section, nav }: EngineeringPageProps) {
       <section
         id="technology"
         aria-labelledby="technology-heading"
-        className="scroll-mt-28 bg-[#08090C]"
+        className="fx-reveal scroll-mt-28 bg-[#08090C]"
       >
         <div className="mx-auto max-w-[1620px] px-5 py-16 sm:px-8 md:px-12 md:py-24 lg:px-14">
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-end">
@@ -878,7 +909,9 @@ export function EngineeringPage({ section, nav }: EngineeringPageProps) {
             </div>
           </div>
 
-          <div className="mt-12 divide-y divide-[#F3F4F6]/11 border-y border-[#F3F4F6]/12">
+          <div aria-hidden="true" className="fx-line-draw mt-10 h-[1px] w-full bg-[#F3F4F6]/14" />
+
+          <div className="divide-y divide-[#F3F4F6]/11 border-b border-[#F3F4F6]/12">
             {capabilityRows.map((row) => (
               <article
                 key={row.id}
