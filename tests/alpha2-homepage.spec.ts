@@ -157,7 +157,7 @@ test.describe('ALPHA 2.0 — COMPLETE DIGITAL FLAGSHIP ACCEPTANCE SUITE', () => 
     await expect(page.getByTestId('orbit-focused-product-price')).toHaveText('$129');
 
     await page.getByTestId('orbit-finish-cyan').click();
-    await expect(orbitRoot).toContainText('Ion Cyan');
+    await expect(orbitRoot).toContainText('Glacier Slate');
 
     await page.getByTestId('enter-360-inspect-btn').click();
     await expect(orbitRoot).toHaveAttribute('data-orbit-mode', 'inspect360');

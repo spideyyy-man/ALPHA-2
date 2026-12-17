@@ -400,9 +400,14 @@ export function ProductFocusEditorial({
                   >
                     {activeSwatch.name}
                   </span>
-                  <span className="hidden font-mono-tech text-[10.5px] text-[#F3F4F6]/44 md:block">
-                    {compatibleNames ? `Pairs with ${compatibleNames}` : activeSwatch.materialNote}
+                  <span className="hidden font-mono-tech text-[10.5px] text-[#F3F4F6]/48 md:block">
+                    {activeSwatch.materialNote}
                   </span>
+                  {compatibleNames && (
+                    <span className="hidden font-mono-tech text-[10px] uppercase tracking-[0.12em] text-[#C6AE87]/78 md:block">
+                      Pairs with {compatibleNames}
+                    </span>
+                  )}
                 </div>
               </div>
             </div>

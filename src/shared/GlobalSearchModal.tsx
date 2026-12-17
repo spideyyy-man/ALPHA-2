@@ -231,7 +231,7 @@ export function GlobalSearchModal({ isOpen, onClose, nav }: GlobalSearchModalPro
                   </p>
                   <p className="mt-2 text-[13.5px] text-[#F3F4F6]/52">
                     Try searching by instrument name (Monolith, Arc, Terra, Reference Duo), finish
-                    (Ceramic Frost, Electric Blue), or topic (eARC, IP67, Studio).
+                    (Obsidian Titanium, Ceramic Frost, Smoked Graphite), or topic (eARC, IP67, Studio).
                   </p>
                   <button
                     type="button"

@@ -221,7 +221,7 @@ export function ProductDestinationPage({
                     <img
                       src={product.studioPortraits.primary}
                       alt={product.name}
-                      className="h-full w-full object-contain p-6"
+                      className="h-full w-full object-cover"
                     />
                   }
                 >
@@ -233,15 +233,26 @@ export function ProductDestinationPage({
                   />
                 </Suspense>
               ) : (
-                <img
-                  src={
-                    portraitAngle === 'primary'
-                      ? product.studioPortraits.primary
-                      : product.studioPortraits.alternate
-                  }
-                  alt={`${product.name} in ${activeSwatch.name}`}
-                  className="h-full w-full object-contain p-6 transition-opacity duration-500"
-                />
+                <div className="relative h-full w-full">
+                  <img
+                    src={
+                      portraitAngle === 'primary'
+                        ? product.studioPortraits.primary
+                        : product.studioPortraits.alternate
+                    }
+                    alt={`${product.name} — ${
+                      portraitAngle === 'primary'
+                        ? product.studioFraming.cameraFrames.hero.frameTitle
+                        : product.studioFraming.cameraFrames.macro.frameTitle
+                    }`}
+                    className="h-full w-full object-cover transition-opacity duration-500"
+                  />
+                  <span className="pointer-events-none absolute bottom-4 left-4 border border-[#F3F4F6]/14 bg-[#08090C]/84 px-3 py-1 font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[#F3F4F6]/72 backdrop-blur-md">
+                    {portraitAngle === 'primary'
+                      ? `01 · ${product.studioFraming.cameraFrames.hero.frameTitle}`
+                      : `02 · ${product.studioFraming.cameraFrames.macro.frameTitle}`}
+                  </span>
+                </div>
               )}
             </div>
 
@@ -258,7 +269,7 @@ export function ProductDestinationPage({
                         : 'text-[#F3F4F6]/58 hover:text-[#F3F4F6]'
                     }`}
                   >
-                    3D Stage
+                    Live 3D
                   </button>
                 )}
                 <button
@@ -273,7 +284,7 @@ export function ProductDestinationPage({
                       : 'text-[#F3F4F6]/58 hover:text-[#F3F4F6]'
                   }`}
                 >
-                  Study 01
+                  Hero Plate
                 </button>
                 <button
                   type="button"
@@ -287,7 +298,7 @@ export function ProductDestinationPage({
                       : 'text-[#F3F4F6]/58 hover:text-[#F3F4F6]'
                   }`}
                 >
-                  Study 02
+                  Macro Study
                 </button>
               </div>
 
@@ -412,7 +423,7 @@ export function ProductDestinationPage({
                 {activeSwatch.materialNote}
               </p>
 
-              <div className="mt-4 flex flex-wrap items-center gap-2">
+              <div className="mt-4 grid grid-cols-2 gap-2">
                 {product.availableFinishes.map((fid) => {
                   const sw = FINISH_SWATCHES[fid];
                   const isSelected = fid === selectedFinish;
@@ -427,7 +438,7 @@ export function ProductDestinationPage({
                         if (!isFallback2D) setViewMode('studio-3d');
                         onSelectFinish(product.id, fid);
                       }}
-                      className={`inline-flex items-center gap-2 rounded-[2px] border px-3.5 py-2 text-[13px] font-medium transition-all ${
+                      className={`inline-flex items-center gap-2.5 rounded-[2px] border px-3.5 py-2.5 text-left text-[13px] font-medium transition-all ${
                         isSelected
                           ? 'border-[#F3F4F6] bg-[#F3F4F6]/10 text-[#F3F4F6]'
                           : 'border-[#F3F4F6]/14 bg-transparent text-[#F3F4F6]/58 hover:border-[#F3F4F6]/45 hover:text-[#F3F4F6]'
@@ -503,6 +514,39 @@ export function ProductDestinationPage({
                 </p>
               </div>
             ))}
+          </div>
+
+          {/* 2-Plate Architectural Studio Study Diptych (Hero 3/4 + Craft Macro Detail) */}
+          <div className="mt-10 grid grid-cols-1 gap-5 border-t border-[#121316]/14 pt-10 md:grid-cols-12">
+            <figure className="md:col-span-7">
+              <div className="aspect-[16/10] w-full overflow-hidden border border-[#121316]/12 bg-[#090B10]">
+                <img
+                  src={product.studioPortraits.primary}
+                  alt={`${product.name} — ${product.studioFraming.cameraFrames.hero.frameTitle}`}
+                  loading="lazy"
+                  className="pdp-parallax-plate h-full w-full object-cover"
+                />
+              </div>
+              <figcaption className="mt-3 flex items-center justify-between font-mono-tech text-[10.5px] uppercase tracking-[0.14em] text-[#121316]/58">
+                <span>Plate 01 · {product.studioFraming.cameraFrames.hero.frameTitle}</span>
+                <span>{product.sku}</span>
+              </figcaption>
+            </figure>
+
+            <figure className="md:col-span-5">
+              <div className="aspect-[16/10] w-full overflow-hidden border border-[#121316]/12 bg-[#090B10] md:h-[calc(100%-1.75rem)] md:aspect-auto">
+                <img
+                  src={product.studioPortraits.alternate}
+                  alt={`${product.name} — ${product.studioFraming.cameraFrames.macro.frameTitle}`}
+                  loading="lazy"
+                  className="pdp-parallax-plate h-full w-full object-cover"
+                />
+              </div>
+              <figcaption className="mt-3 flex items-center justify-between font-mono-tech text-[10.5px] uppercase tracking-[0.14em] text-[#121316]/58">
+                <span>Plate 02 · {product.studioFraming.cameraFrames.macro.frameTitle}</span>
+                <span>Macro</span>
+              </figcaption>
+            </figure>
           </div>
         </div>
       </section>
@@ -635,12 +679,12 @@ export function ProductDestinationPage({
                       onClick={() => onNavigateProduct(comp.id)}
                       className="group flex items-center gap-5 bg-[#08090C] p-5 text-left transition-colors hover:bg-[#151821]"
                     >
-                      <div className="h-24 w-28 shrink-0 overflow-hidden border border-[#F3F4F6]/8 bg-[#0E1015]">
+                      <div className="h-24 w-28 shrink-0 overflow-hidden border border-[#F3F4F6]/8 bg-[#090B10]">
                         <img
                           src={comp.studioPortraits.primary}
                           alt={comp.name}
                           loading="lazy"
-                          className="h-full w-full object-contain p-2 transition-transform duration-500 group-hover:scale-105"
+                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                         />
                       </div>
                       <div className="min-w-0 flex-1">
@@ -731,12 +775,12 @@ export function ProductDestinationPage({
                   onClick={() => onNavigateProduct(rel.id)}
                   className="group flex flex-col bg-[#08090C] p-6 text-left transition-colors hover:bg-[#0E1015]"
                 >
-                  <div className="aspect-[16/10] w-full overflow-hidden border border-[#F3F4F6]/8 bg-[#0E1015]">
+                  <div className="aspect-[16/10] w-full overflow-hidden border border-[#F3F4F6]/8 bg-[#090B10]">
                     <img
                       src={rel.studioPortraits.primary}
                       alt={rel.name}
                       loading="lazy"
-                      className="pdp-parallax-plate h-full w-full object-contain p-4 transition-transform duration-500 group-hover:scale-105"
+                      className="pdp-parallax-plate h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
                   </div>
                   <div className="mt-5 flex items-baseline justify-between gap-3">
@@ -769,12 +813,12 @@ export function ProductDestinationPage({
           onClick={() => onNavigateProduct(prevProduct.id)}
           className="group flex items-center gap-6 px-6 py-12 text-left transition-colors hover:bg-[#0E1015] md:px-14 md:py-16"
         >
-          <div className="h-24 w-28 shrink-0 overflow-hidden border border-[#F3F4F6]/10 bg-[#0E1015]">
+          <div className="h-24 w-28 shrink-0 overflow-hidden border border-[#F3F4F6]/10 bg-[#090B10]">
             <img
               src={prevProduct.studioPortraits.primary}
               alt={prevProduct.name}
               loading="lazy"
-              className="h-full w-full object-contain p-2 transition-transform duration-500 group-hover:scale-106"
+              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-106"
             />
           </div>
           <div className="min-w-0 flex-1">
@@ -808,12 +852,12 @@ export function ProductDestinationPage({
               {formatUsd(nextProduct.price)}
             </p>
           </div>
-          <div className="h-24 w-28 shrink-0 overflow-hidden border border-[#F3F4F6]/10 bg-[#0E1015]">
+          <div className="h-24 w-28 shrink-0 overflow-hidden border border-[#F3F4F6]/10 bg-[#090B10]">
             <img
               src={nextProduct.studioPortraits.primary}
               alt={nextProduct.name}
               loading="lazy"
-              className="h-full w-full object-contain p-2 transition-transform duration-500 group-hover:scale-106"
+              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-106"
             />
           </div>
         </button>

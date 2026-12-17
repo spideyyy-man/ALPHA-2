@@ -557,11 +557,11 @@ export function EngineeringPage({ section, nav }: EngineeringPageProps) {
                 </div>
 
                 <div className="grid grid-cols-1 gap-6 p-6 sm:grid-cols-12 sm:items-center lg:grid-cols-1">
-                  <div className="relative aspect-[16/10] w-full overflow-hidden border border-[#F3F4F6]/10 bg-[#08090C] sm:col-span-5 lg:col-span-1">
+                  <div className="relative aspect-[16/10] w-full overflow-hidden border border-[#F3F4F6]/10 bg-[#090B10] sm:col-span-5 lg:col-span-1">
                     <img
                       src={activeSpectrum.product.studioPortraits.primary}
                       alt={activeSpectrum.product.name}
-                      className="h-full w-full object-contain p-5"
+                      className="h-full w-full object-cover"
                     />
                   </div>
 

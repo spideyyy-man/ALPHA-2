@@ -347,11 +347,11 @@ export function AlphaStudioPage({
               {!isFallback2D && stageMode === '3d' ? (
                 <Suspense
                   fallback={
-                    <div className="relative flex h-[460px] w-full items-center justify-center bg-[#0B0D12] sm:h-[560px] lg:h-[calc(100vh-140px)]">
+                    <div className="relative flex h-[460px] w-full items-center justify-center bg-[#090B10] sm:h-[560px] lg:h-[calc(100vh-140px)]">
                       <img
                         src={activeProduct.studioPortraits.primary}
                         alt={`${activeProduct.name} in ${activeSwatch.name}`}
-                        className="h-full w-full object-contain p-8"
+                        className="h-full w-full object-cover"
                       />
                     </div>
                   }
@@ -366,7 +366,7 @@ export function AlphaStudioPage({
               ) : (
                 <div
                   data-testid="studio-2d-fallback-stage"
-                  className="relative flex h-[460px] w-full flex-col items-center justify-center bg-[#0B0D12] sm:h-[560px] lg:h-[calc(100vh-140px)]"
+                  className="relative flex h-[460px] w-full flex-col items-center justify-center bg-[#090B10] sm:h-[560px] lg:h-[calc(100vh-140px)]"
                 >
                   <img
                     src={
@@ -375,7 +375,7 @@ export function AlphaStudioPage({
                         : activeProduct.studioPortraits.alternate
                     }
                     alt={`${activeProduct.name} in ${activeSwatch.name}`}
-                    className="h-full w-full object-contain p-8 pb-20 sm:p-12 sm:pb-24"
+                    className="h-full w-full object-cover"
                   />
 
                   <div className="absolute inset-x-4 bottom-4 flex flex-wrap items-center justify-between gap-3">

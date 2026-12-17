@@ -168,7 +168,7 @@ const DESTINATION_COPY: Record<
     eyebrow: 'Material Systems',
     title: 'Engineered Finishes & Alloys',
     summary:
-      'Electric Blue, Ceramic Frost, Deep Space, Ion Cyan, Spectral Violet, and Acid Lime pair bead-blasted anodized aluminum and matte ceramic surfaces with CNC-brushed titanium hardware.',
+      'Obsidian Titanium, Ceramic Frost, Midnight Cobalt, Glacier Slate, Smoked Graphite, and Field Olive pair bead-blasted anodized aluminum and warm mineral ceramics with brushed champagne bronze and raw titanium hardware.',
     actionLabel: 'Inspect Monolith 01',
   },
   engineering: {

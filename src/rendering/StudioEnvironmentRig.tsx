@@ -141,65 +141,66 @@ export const StudioEnvironmentRig: React.FC<StudioEnvironmentRigProps> = ({
   // 'studio' preset: Apple Pro / Bang & Olufsen industrial hardware photobooth
   return (
     <Environment resolution={256} frames={1} environmentIntensity={intensity}>
-      {/* Long overhead softbox strip — creates crisp razor specular streak along chamfered cabinet roofs */}
+      {/* Long overhead linear softbox strip — creates crisp razor specular streak along chamfered aluminum roofs */}
+      <Lightformer
+        form="rect"
+        intensity={3.6}
+        color="#FFFFFF"
+        position={[0.3, 5.2, 0.9]}
+        rotation={[Math.PI / 2 + 0.16, 0, 0.16]}
+        scale={[7.6, 1.55, 1]}
+      />
+      {/* Warm 4300K architectural key softbox left-front */}
+      <Lightformer
+        form="rect"
+        intensity={3.2}
+        color="#FFF4E6"
+        position={[-5.2, 2.2, 3.8]}
+        rotation={[0, 1.02, 0]}
+        scale={[3.8, 4.2, 1]}
+      />
+      {/* Cool architectural silver rim strip right-rear — cleanly carves dark Obsidian & Graphite silhouettes */}
       <Lightformer
         form="rect"
         intensity={2.9}
-        color="#FFFFFF"
-        position={[0.4, 5.6, 0.8]}
-        rotation={[Math.PI / 2 + 0.14, 0, 0.18]}
-        scale={[6.8, 1.45, 1]}
+        color="#E2ECFF"
+        position={[5.0, 2.4, -3.2]}
+        rotation={[0, -2.15, 0]}
+        scale={[2.6, 4.8, 1]}
       />
-      {/* Warm 4400K key softbox left-front */}
+      {/* Secondary left-rear grazing kicker so left chamfers & louvers catch clean silver contour lines */}
       <Lightformer
         form="rect"
-        intensity={2.7}
-        color="#FFF5E8"
-        position={[-5.4, 2.1, 3.6]}
-        rotation={[0, 1.05, 0]}
-        scale={[3.2, 3.8, 1]}
+        intensity={1.9}
+        color="#E8F0FF"
+        position={[-4.6, 2.2, -3.8]}
+        rotation={[0, 2.35, 0]}
+        scale={[2.2, 4.0, 1]}
       />
-      {/* Cool architectural rim strip right-rear */}
+      {/* Warm champagne bounce fill right-front for knurled dials, phase plugs & brass collars */}
       <Lightformer
         form="rect"
-        intensity={2.2}
-        color="#D8E7FF"
-        position={[5.2, 2.3, -3.4]}
-        rotation={[0, -2.18, 0]}
-        scale={[2.2, 4.4, 1]}
+        intensity={1.45}
+        color="#FFEAD2"
+        position={[3.9, 0.85, 4.2]}
+        rotation={[0, -0.72, 0]}
+        scale={[3.2, 1.4, 1]}
       />
-      {/* Low subtle champagne kick bounce for brass collars & knurled dials */}
-      <Lightformer
-        form="rect"
-        intensity={1.05}
-        color="#FFEAD0"
-        position={[3.8, 0.6, 4.4]}
-        rotation={[0, -0.75, 0]}
-        scale={[2.8, 1.1, 1]}
-      />
-      {/* Crisp black negative-fill flags on opposing flanks to sculpt metallic reflections */}
+      {/* Crisp black negative-fill flags on flank to preserve sculptural metallic contrast */}
       <Lightformer
         form="rect"
         intensity={0.04}
         color="#030407"
-        position={[-4.8, 1.4, -3.6]}
-        rotation={[0, 2.2, 0]}
-        scale={[3.4, 4.4, 1]}
-      />
-      <Lightformer
-        form="rect"
-        intensity={0.05}
-        color="#030407"
-        position={[5.6, 1.2, 0.4]}
+        position={[5.8, 1.2, 0.6]}
         rotation={[0, -Math.PI / 2, 0]}
         scale={[3.2, 4.2, 1]}
       />
-      {/* Subtle dark stone table floor bounce */}
+      {/* Subtle dark architectural floor bounce */}
       <Lightformer
         form="rect"
-        intensity={0.35}
-        color="#2A2E38"
-        position={[0, -4.2, 0]}
+        intensity={0.42}
+        color="#2E3340"
+        position={[0, -4.0, 0]}
         rotation={[-Math.PI / 2, 0, 0]}
         scale={[10, 10, 1]}
       />
