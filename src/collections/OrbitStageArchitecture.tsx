@@ -292,7 +292,9 @@ function StagePlinthGeometry({
   accentHex,
   useDarkDeck,
   isSelected,
+  isFront,
   isHovered,
+  isCategoryMatch,
   mats,
 }: {
   archetype: OrbitStageArchetype;
@@ -300,7 +302,9 @@ function StagePlinthGeometry({
   accentHex: string;
   useDarkDeck: boolean;
   isSelected: boolean;
+  isFront: boolean;
   isHovered: boolean;
+  isCategoryMatch: boolean;
   mats: {
     obsidian: THREE.Material;
     frost: THREE.Material;
@@ -308,9 +312,38 @@ function StagePlinthGeometry({
     titanium: THREE.Material;
   };
 }) {
-  const emissiveStrength = isSelected ? 1.25 : isHovered ? 0.85 : 0.32;
+  const ringMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const targetEmissive = isSelected
+    ? 1.55
+    : isHovered
+      ? 1.38
+      : isFront
+        ? 0.62
+        : isCategoryMatch
+          ? 0.16
+          : 0.03;
+
+  useFrame((_, delta) => {
+    if (!ringMatRef.current) return;
+    const damp = 1 - Math.exp(-delta * 9.0);
+    ringMatRef.current.emissiveIntensity = THREE.MathUtils.lerp(
+      ringMatRef.current.emissiveIntensity,
+      targetEmissive,
+      damp
+    );
+  });
+
   const topDeckMat = useDarkDeck ? mats.obsidian : mats.frost;
   const bodySupportMat = useDarkDeck ? mats.indigo : mats.obsidian;
+  const ringEl = (
+    <meshStandardMaterial
+      ref={ringMatRef}
+      color="#F3F4F6"
+      emissive={accentHex}
+      emissiveIntensity={targetEmissive}
+      roughness={0.28}
+    />
+  );
 
   switch (archetype) {
     case 'portal-monolith': {
@@ -328,7 +361,7 @@ function StagePlinthGeometry({
           </mesh>
           <mesh position={[0, plinthHeight - 0.076, 0]} rotation={[Math.PI / 2, 0, 0]}>
             <torusGeometry args={[0.71, 0.008, 12, 56]} />
-            <meshStandardMaterial color="#F3F4F6" emissive={accentHex} emissiveIntensity={emissiveStrength} />
+            {ringEl}
           </mesh>
         </group>
       );
@@ -353,7 +386,7 @@ function StagePlinthGeometry({
             </mesh>
             <mesh position={[0, plinthHeight - 0.076, 0]} rotation={[Math.PI / 2, 0, 0]}>
               <torusGeometry args={[0.73, 0.007, 12, 56]} />
-              <meshStandardMaterial color="#F3F4F6" emissive={accentHex} emissiveIntensity={emissiveStrength} />
+              {ringEl}
             </mesh>
           </group>
         </group>
@@ -382,7 +415,7 @@ function StagePlinthGeometry({
             </mesh>
             <mesh position={[0, plinthHeight - 0.070, 0]} rotation={[Math.PI / 2, 0, 0]}>
               <torusGeometry args={[0.71, 0.007, 12, 56]} />
-              <meshStandardMaterial color="#F3F4F6" emissive={accentHex} emissiveIntensity={emissiveStrength} />
+              {ringEl}
             </mesh>
           </group>
         </group>
@@ -403,7 +436,7 @@ function StagePlinthGeometry({
           </mesh>
           <mesh position={[0, 0.03, 0]} rotation={[Math.PI / 2, 0, 0]}>
             <torusGeometry args={[0.88, 0.008, 12, 56]} />
-            <meshStandardMaterial color="#F3F4F6" emissive={accentHex} emissiveIntensity={emissiveStrength} />
+            {ringEl}
           </mesh>
         </group>
       );
@@ -420,7 +453,7 @@ function StagePlinthGeometry({
           </mesh>
           <mesh position={[0, plinthHeight - 0.048, 0]} rotation={[Math.PI / 2, 0, 0]}>
             <torusGeometry args={[0.80, 0.008, 12, 48]} />
-            <meshStandardMaterial color="#F3F4F6" emissive={accentHex} emissiveIntensity={emissiveStrength} />
+            {ringEl}
           </mesh>
         </group>
       );
@@ -444,7 +477,7 @@ function StagePlinthGeometry({
           </mesh>
           <mesh position={[0, plinthHeight - 0.070, 0]} rotation={[Math.PI / 2, 0, 0]}>
             <torusGeometry args={[0.59, 0.007, 12, 48]} />
-            <meshStandardMaterial color="#F3F4F6" emissive={accentHex} emissiveIntensity={emissiveStrength} />
+            {ringEl}
           </mesh>
         </group>
       );
@@ -467,7 +500,7 @@ function StagePlinthGeometry({
           </mesh>
           <mesh position={[0, plinthHeight - 0.064, 0]} rotation={[Math.PI / 2, 0, 0]}>
             <torusGeometry args={[0.51, 0.007, 12, 48]} />
-            <meshStandardMaterial color="#F3F4F6" emissive={accentHex} emissiveIntensity={emissiveStrength} />
+            {ringEl}
           </mesh>
         </group>
       );
@@ -495,7 +528,7 @@ function StagePlinthGeometry({
           </mesh>
           <mesh position={[0, plinthHeight - 0.064, 0]} rotation={[Math.PI / 2, 0, 0]}>
             <torusGeometry args={[0.55, 0.007, 12, 48]} />
-            <meshStandardMaterial color="#F3F4F6" emissive={accentHex} emissiveIntensity={emissiveStrength} />
+            {ringEl}
           </mesh>
         </group>
       );
@@ -515,6 +548,7 @@ export interface OrbitProductStageNodeProps {
   isSelected: boolean;
   isInspecting360: boolean;
   isHovered: boolean;
+  isAutoSpin?: boolean;
   inspectYaw: number;
   inspectPitch: number;
   onHoverStage: (productId: string | null) => void;
@@ -534,10 +568,12 @@ export function OrbitProductStageNode({
   totalStages,
   finish,
   textures,
+  isFrontInOverview,
   isCategoryMatch,
   isSelected,
   isInspecting360,
   isHovered,
+  isAutoSpin = false,
   inspectYaw,
   inspectPitch,
   onHoverStage,
@@ -549,6 +585,8 @@ export function OrbitProductStageNode({
   const currentYaw = useRef(0);
   const currentPitch = useRef(0);
   const currentHoverLift = useRef(0);
+  const currentHoverScale = useRef(1);
+  const autoSpinAccum = useRef(0);
 
   const rig = useMemo(
     () => buildManufacturedProductScene(gltf.scene, product.id, textures),
@@ -583,31 +621,40 @@ export function OrbitProductStageNode({
   const useDarkDeck = finish === 'frost' || finish === 'lime';
 
   useFrame((state, delta) => {
-    const damp = 1 - Math.exp(-delta * 8.0);
+    const damp = 1 - Math.exp(-delta * 8.5);
     const reduced = detectReducedMotion();
+
+    if (isSelected && isAutoSpin && !reduced) {
+      autoSpinAccum.current += delta * 0.42;
+    } else if (!isSelected) {
+      autoSpinAccum.current = THREE.MathUtils.lerp(autoSpinAccum.current, 0, damp);
+    }
 
     let desiredYaw = 0;
     let desiredPitch = 0;
 
     if (isSelected && isInspecting360) {
-      desiredYaw = inspectYaw;
+      desiredYaw = inspectYaw + autoSpinAccum.current;
       desiredPitch += inspectPitch;
     } else if (isSelected && !reduced) {
       const idleMode = product.studioFraming.idleMotion;
-      const amp = idleMode === 'horizon-sweep' ? 0.11 : 0.14;
-      desiredYaw = inspectYaw + Math.sin(state.clock.elapsedTime * 0.52) * amp;
+      const amp = isAutoSpin ? 0 : idleMode === 'horizon-sweep' ? 0.085 : 0.11;
+      desiredYaw = inspectYaw + autoSpinAccum.current + Math.sin(state.clock.elapsedTime * 0.48) * amp;
       desiredPitch += inspectPitch;
     } else if (isHovered && !reduced) {
-      desiredYaw = Math.sin(state.clock.elapsedTime * 0.9) * 0.08;
+      desiredYaw = 0.22 + Math.sin(state.clock.elapsedTime * 1.15) * 0.07;
+      desiredPitch = -0.02;
+    } else if (isFrontInOverview && !reduced) {
+      desiredYaw = Math.sin(state.clock.elapsedTime * 0.36) * 0.06;
     }
+
+    const desiredLift = isHovered && !isSelected ? 0.068 : 0;
+    const desiredScale = isHovered && !isSelected ? 1.04 : isCategoryMatch ? 1.0 : 0.93;
 
     currentYaw.current = THREE.MathUtils.lerp(currentYaw.current, desiredYaw, damp);
     currentPitch.current = THREE.MathUtils.lerp(currentPitch.current, desiredPitch, damp);
-    currentHoverLift.current = THREE.MathUtils.lerp(
-      currentHoverLift.current,
-      isHovered && !isSelected ? 0.028 : 0,
-      damp
-    );
+    currentHoverLift.current = THREE.MathUtils.lerp(currentHoverLift.current, desiredLift, damp);
+    currentHoverScale.current = THREE.MathUtils.lerp(currentHoverScale.current, desiredScale, damp);
 
     if (productSpinRef.current) {
       const tiltClearance =
@@ -615,6 +662,7 @@ export function OrbitProductStageNode({
       productSpinRef.current.position.y =
         product.orbitPlinthHeight + tiltClearance + currentHoverLift.current;
       productSpinRef.current.rotation.set(currentPitch.current, currentYaw.current, 0);
+      productSpinRef.current.scale.setScalar(currentHoverScale.current);
     }
   });
 
@@ -645,7 +693,9 @@ export function OrbitProductStageNode({
         accentHex={product.orbitAccentHex}
         useDarkDeck={useDarkDeck}
         isSelected={isSelected}
-        isHovered={isHovered || isCategoryMatch}
+        isFront={isFrontInOverview}
+        isHovered={isHovered}
+        isCategoryMatch={isCategoryMatch}
         mats={stageMats}
       />
 

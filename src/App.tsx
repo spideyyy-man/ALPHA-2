@@ -370,6 +370,8 @@ function AppShell() {
               onSelectFinish={handleSelectFinish}
               onAddToBag={commerce.addItem}
               onNavigateProduct={nav.onNavigateProduct}
+              onNavigateStudio={nav.onNavigateStudio}
+              onNavigateDiscover={nav.onNavigateDiscover}
               onNavigateHomeStop={nav.onNavigateHome}
             />
           </Suspense>
