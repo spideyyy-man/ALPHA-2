@@ -311,7 +311,7 @@ function StudioProductWorld({
       }
     } else if (!firstFrameSignaled.current) {
       warmFrames.current += 1;
-      if (warmFrames.current >= 2) {
+      if (warmFrames.current >= 4) {
         firstFrameSignaled.current = true;
         onFirstFrameReady?.();
       }
@@ -323,13 +323,13 @@ function StudioProductWorld({
 
   return (
     <>
-      <color attach="background" args={['#090B10']} />
-      <fog attach="fog" args={['#090B10', 2.8, 6.2]} />
+      <color attach="background" args={['#11100E']} />
+      <fog attach="fog" args={['#11100E', 2.8, 6.4]} />
 
       <StudioEnvironmentRig preset="studio" intensity={quality.envIntensity * 1.18} />
 
-      {/* 4-Zone Museum Industrial Design Softbox Rig (AgX-Calibrated for Dark & Light Metals) */}
-      <hemisphereLight args={['#EEF2F8', '#141720', 0.56]} />
+      {/* 4-Zone Museum Industrial Design Softbox Rig (AgX-Calibrated for Warm Obsidian) */}
+      <hemisphereLight args={['#F3EDE2', '#191713', 0.62]} />
 
       {/* 1. Primary Warm-Ivory Key Softbox (sculpts aluminum chamfers, knurled crowns & acoustic weaves) */}
       <directionalLight
@@ -530,7 +530,7 @@ export function StudioProductStage({
     return (
       <div
         data-testid="studio-3d-stage"
-        className={`relative flex items-center justify-center overflow-hidden bg-[#090B10] ${className}`}
+        className={`relative flex items-center justify-center overflow-hidden bg-[#11100E] ${className}`}
       >
         <img
           src={product.studioPortraits.primary}
@@ -545,7 +545,7 @@ export function StudioProductStage({
     <div
       data-testid="studio-3d-stage"
       data-cursor={boothAngle ? undefined : '360°'}
-      className={`relative overflow-hidden bg-[#090B10] select-none ${
+      className={`relative overflow-hidden bg-[#11100E] select-none ${
         boothAngle ? '' : 'cursor-grab active:cursor-grabbing'
       } ${className}`}
       style={{ touchAction: boothAngle ? 'auto' : 'none' }}
@@ -586,12 +586,15 @@ export function StudioProductStage({
         }
       }}
     >
-      {/* Instant 0ms Studio Portrait Underlay — Zero Black Flash While WebGL Hydrates */}
-      {!boothAngle && !canvasReady && (
+      {/* Instant 0ms Studio Portrait Underlay — Zero Blank Flash While WebGL Hydrates */}
+      {!boothAngle && (
         <img
           src={product.studioPortraits.primary}
           alt={product.name}
-          className="pointer-events-none absolute inset-0 z-0 h-full w-full object-cover"
+          aria-hidden={canvasReady}
+          className={`pointer-events-none absolute inset-0 z-0 h-full w-full object-cover transition-opacity duration-500 ${
+            canvasReady ? 'opacity-0' : 'opacity-100'
+          }`}
         />
       )}
 
@@ -634,86 +637,86 @@ export function StudioProductStage({
         </Suspense>
       </Canvas>
 
-      {/* Live Authored Camera Frame Instrumentation Bar */}
+      {/* Frameless Borderless Camera Angle Switcher & Zoom (Zero Boxes, Zero Numbered Prefixes) */}
       {!boothAngle && (
-        <div className="pointer-events-none absolute inset-x-4 bottom-4 flex flex-col gap-2">
-          <div className="hidden items-center justify-between sm:flex">
-            <span
-              data-testid="studio-active-frame-caption"
-              className="font-mono-tech text-[10px] uppercase tracking-[0.16em] text-[#F3F4F6]/52"
-            >
-              Frame · {activeFrame.frameTitle}
-            </span>
-          </div>
-
-          <div
-            className="flex flex-wrap items-center justify-between gap-2.5"
-            onPointerDown={(e) => e.stopPropagation()}
-          >
-            <div className="pointer-events-auto flex items-center divide-x divide-[#F3F4F6]/10 rounded-[2px] border border-[#F3F4F6]/14 bg-[#08090C]/88 backdrop-blur-md">
-              {FRAME_ORDER.map((fid) => {
-                const preset = product.studioFraming.cameraFrames[fid];
-                const isCurrent = activeFrameId === fid;
-                return (
-                  <button
-                    key={fid}
-                    type="button"
-                    data-testid={`studio-frame-${fid}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      selectFrame(fid);
-                    }}
-                    className={`px-3 py-1.5 font-mono-tech text-[10.5px] uppercase tracking-[0.12em] transition-colors ${
-                      isCurrent
-                        ? 'bg-[#F3F4F6] font-medium text-[#08090C]'
-                        : 'text-[#F3F4F6]/62 hover:text-[#F3F4F6]'
-                    }`}
-                  >
-                    {preset.shortLabel}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="pointer-events-auto flex items-center gap-1.5">
-              <button
-                type="button"
-                aria-label="Zoom out"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setHasInteracted(true);
-                  setZoomMultiplier((z) => Math.max(0.76, Number((z - 0.14).toFixed(2))));
-                }}
-                className="flex h-8 w-8 items-center justify-center rounded-[2px] border border-[#F3F4F6]/16 bg-[#08090C]/88 text-[#F3F4F6]/80 transition-colors hover:border-[#F3F4F6]/50 hover:text-[#F3F4F6]"
-              >
-                <Minus className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                aria-label="Zoom in"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setHasInteracted(true);
-                  setZoomMultiplier((z) => Math.min(1.42, Number((z + 0.14).toFixed(2))));
-                }}
-                className="flex h-8 w-8 items-center justify-center rounded-[2px] border border-[#F3F4F6]/16 bg-[#08090C]/88 text-[#F3F4F6]/80 transition-colors hover:border-[#F3F4F6]/50 hover:text-[#F3F4F6]"
-              >
-                <Plus className="h-3.5 w-3.5" />
-              </button>
-              {hasInteracted && (
+        <div
+          className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-center justify-between gap-3 bg-gradient-to-t from-[#11100E]/92 via-[#11100E]/45 to-transparent px-5 pt-10 pb-4"
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          <div className="pointer-events-auto flex items-center gap-5">
+            {FRAME_ORDER.map((fid) => {
+              const label =
+                fid === 'hero'
+                  ? 'Hero'
+                  : fid === 'macro'
+                    ? 'Detail'
+                    : fid === 'front'
+                      ? 'Front'
+                      : 'Profile';
+              const isCurrent = activeFrameId === fid;
+              return (
                 <button
+                  key={fid}
                   type="button"
+                  data-testid={`studio-frame-${fid}`}
                   onClick={(e) => {
                     e.stopPropagation();
-                    selectFrame('hero');
+                    selectFrame(fid);
                   }}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-[2px] border border-[#F3F4F6]/24 bg-[#08090C]/92 px-3 font-mono-tech text-[10.5px] uppercase tracking-[0.12em] text-[#F3F4F6] transition-colors hover:bg-[#F3F4F6] hover:text-[#08090C]"
+                  className={`relative py-1 font-sans-brand text-[14px] font-medium transition-colors ${
+                    isCurrent ? 'text-[#F3EFE7]' : 'text-[#8A8378] hover:text-[#F3EFE7]'
+                  }`}
                 >
-                  <RotateCcw className="h-3 w-3" />
-                  <span>Reset</span>
+                  {label}
+                  {isCurrent && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-0 bottom-0 h-[1.5px] bg-[#C9B28B]"
+                    />
+                  )}
                 </button>
-              )}
-            </div>
+              );
+            })}
+          </div>
+
+          <div className="pointer-events-auto flex items-center gap-2">
+            <button
+              type="button"
+              aria-label="Zoom out"
+              onClick={(e) => {
+                e.stopPropagation();
+                setHasInteracted(true);
+                setZoomMultiplier((z) => Math.max(0.76, Number((z - 0.14).toFixed(2))));
+              }}
+              className="flex h-8 w-8 items-center justify-center rounded-full text-[#B8B1A6] transition-colors hover:bg-[#F3EFE7]/10 hover:text-[#F3EFE7] active:scale-95"
+            >
+              <Minus className="h-4 w-4 stroke-[1.5]" />
+            </button>
+            <button
+              type="button"
+              aria-label="Zoom in"
+              onClick={(e) => {
+                e.stopPropagation();
+                setHasInteracted(true);
+                setZoomMultiplier((z) => Math.min(1.42, Number((z + 0.14).toFixed(2))));
+              }}
+              className="flex h-8 w-8 items-center justify-center rounded-full text-[#B8B1A6] transition-colors hover:bg-[#F3EFE7]/10 hover:text-[#F3EFE7] active:scale-95"
+            >
+              <Plus className="h-4 w-4 stroke-[1.5]" />
+            </button>
+            {hasInteracted && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  selectFrame('hero');
+                }}
+                className="alpha-link-quiet ml-1 text-[13.5px]"
+              >
+                <RotateCcw className="h-3.5 w-3.5 stroke-[1.5]" />
+                <span>Reset</span>
+              </button>
+            )}
           </div>
         </div>
       )}

@@ -390,74 +390,54 @@ export function ProductDiscoveryPage({
     <main
       ref={rootRef}
       data-testid="product-discovery-page"
-      className="min-h-screen bg-[#08090C] pt-20 text-[#F3F4F6]"
+      className="min-h-screen bg-[#11100E] pt-22 text-[#F3EFE7]"
     >
       {/* =====================================================================
-          EDITORIAL OPENING HEADER (TIGHT ARCHITECTURAL CADENCE)
+          EDITORIAL OPENING HEADER (ZERO BOXES, ZERO COUNTERS, WARM OBSIDIAN)
           ===================================================================== */}
-      <section className="mx-auto max-w-[1620px] px-5 pt-4 pb-6 sm:px-8 md:px-12 lg:px-14 lg:pt-5 lg:pb-7">
-        <div className="fx-hero-item flex flex-wrap items-center justify-between gap-3 pb-2.5">
-          <p className="alpha-index-label text-[#F3F4F6]/50">
-            ALPHA Catalogue · Verified Architecture Index
-          </p>
-          <p className="font-mono-tech text-[11px] uppercase tracking-[0.16em] text-[#F3F4F6]/50">
-            0{CATALOG_PRODUCTS.length} Engineered Instruments
-          </p>
-        </div>
-        <div aria-hidden="true" className="fx-line-draw h-px w-full bg-[#F3F4F6]/12" />
-
-        <div className="mt-5 flex flex-col gap-5 lg:mt-6 lg:flex-row lg:items-end lg:justify-between">
+      <section className="mx-auto max-w-[1620px] px-5 pt-4 pb-8 sm:px-8 md:px-12 lg:px-14">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="fx-hero-item">
-            <h1 className="font-editorial text-[clamp(2.45rem,4.65vw,4.35rem)] leading-[0.94] tracking-[-0.025em] text-[#F3F4F6]">
-              Eight Instruments, <span className="italic">One Architecture.</span>
+            <h1 className="font-editorial text-[clamp(2.8rem,5vw,4.6rem)] leading-[0.94] tracking-[-0.025em] text-[#F3EFE7]">
+              The ALPHA Collection
             </h1>
-            <p className="mt-2.5 max-w-[54ch] text-[14px] leading-[1.55] text-[#F3F4F6]/58">
-              Filter by acoustic family, verified hardware finish, and physical interface across
-              the complete ALPHA line.
+            <p className="mt-3 max-w-[52ch] text-[16.5px] leading-[1.6] text-[#B8B1A6]">
+              Explore every speaker, soundbar, and studio reference across the complete hardware line.
             </p>
           </div>
 
-          <div className="fx-hero-item flex flex-wrap items-center gap-2.5">
+          <div className="fx-hero-item flex flex-wrap items-center gap-6">
             <button
               type="button"
               onClick={() => nav.onNavigateCollections()}
-              className="alpha-btn-monolith px-4 py-2.5 text-[12.5px]"
+              className="alpha-btn-monolith px-6 py-3 text-[14.5px]"
             >
-              <Compass className="h-3.5 w-3.5" />
-              <span className="alpha-btn-roll">
-                <span>3D Circular Gallery</span>
-                <span aria-hidden="true">3D Circular Gallery</span>
-              </span>
-              <ArrowUpRight className="h-3.5 w-3.5" />
+              <Compass className="h-4 w-4 stroke-[1.5]" />
+              <span>3D Gallery</span>
             </button>
             <button
               type="button"
               onClick={() => nav.onNavigateStudio()}
-              className="alpha-btn-hairline px-4 py-2.5 text-[12.5px]"
+              className="alpha-link-quiet text-[15px] text-[#F3EFE7]/85 hover:text-[#FFFFFF]"
             >
-              <SlidersHorizontal className="h-3.5 w-3.5" />
-              <span className="alpha-btn-roll">
-                <span>ALPHA Studio</span>
-                <span aria-hidden="true">ALPHA Studio</span>
-              </span>
+              <SlidersHorizontal className="h-4 w-4 stroke-[1.5]" />
+              <span>Configure in Studio</span>
             </button>
           </div>
         </div>
       </section>
 
       {/* =====================================================================
-          SINGLE-ROW MINIMAL FILTER RAIL + COLLAPSIBLE REFINEMENT PANEL
+          BORDERLESS FILTER BAR (SENTENCE CASE, WARM BRONZE UNDERLINE, ZERO BOXES)
           ===================================================================== */}
-      <section aria-label="Filter and sort ALPHA instruments" className="bg-[#08090C]">
-        <div aria-hidden="true" className="fx-line-draw h-px w-full bg-[#F3F4F6]/12" />
-
+      <section aria-label="Filter and sort ALPHA instruments" className="bg-[#11100E]">
         <div className="mx-auto max-w-[1620px] px-5 sm:px-8 md:px-12 lg:px-14">
-          <div className="fx-hero-item flex flex-col gap-3 py-2 lg:flex-row lg:items-center lg:justify-between lg:py-0">
-            {/* Left: Product Family Hairline Tabs */}
+          <div className="fx-hero-item flex flex-col gap-4 border-b border-[#F3EFE7]/10 pb-4 lg:flex-row lg:items-center lg:justify-between">
+            {/* Left: Frameless Product Family Tabs (Zero 08 Queue Counts!) */}
             <div
               role="group"
               aria-label="Product family filter"
-              className="-mb-px flex items-center gap-5 overflow-x-auto sm:gap-7"
+              className="flex items-center gap-6 overflow-x-auto sm:gap-8"
             >
               {PRODUCT_FAMILIES.map((fam) => {
                 const isActive = selectedFamily === fam.id;
@@ -469,53 +449,46 @@ export function ProductDiscoveryPage({
                     aria-pressed={isActive}
                     title={fam.label}
                     onClick={() => setSelectedFamily(fam.id)}
-                    className={`group relative inline-flex shrink-0 items-baseline gap-1.5 border-b-2 py-3.5 text-[13px] font-medium tracking-[-0.01em] transition-colors ${
-                      isActive
-                        ? 'border-[#F3F4F6] text-[#F3F4F6]'
-                        : 'border-transparent text-[#F3F4F6]/48 hover:border-[#F3F4F6]/24 hover:text-[#F3F4F6]/88'
+                    className={`relative shrink-0 py-1.5 font-sans-brand text-[15px] font-medium transition-colors ${
+                      isActive ? 'text-[#F3EFE7]' : 'text-[#8A8378] hover:text-[#F3EFE7]'
                     }`}
                   >
                     <span>{fam.shortLabel}</span>
-                    <span
-                      className={`font-mono-tech text-[10px] tabular-nums transition-colors ${
-                        isActive ? 'text-[#26C6DA]' : 'text-[#F3F4F6]/32 group-hover:text-[#F3F4F6]/52'
-                      }`}
-                    >
-                      0{fam.productIds.length}
-                    </span>
+                    {isActive && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-x-0 bottom-0 h-[1.5px] bg-[#C9B28B]"
+                      />
+                    )}
                   </button>
                 );
               })}
             </div>
 
-            {/* Right: Compact Hairline Search + Discreet Filters & Sort Toggle */}
-            <div className="flex flex-wrap items-center gap-3 pb-1.5 lg:flex-nowrap lg:gap-4 lg:py-2">
-              <span className="hidden font-mono-tech text-[10.5px] uppercase tracking-[0.14em] tabular-nums text-[#F3F4F6]/40 xl:inline-block">
-                0{filteredProducts.length} / 0{CATALOG_PRODUCTS.length}
-              </span>
-
+            {/* Right: Quiet Borderless Search + Frameless Filters Toggle */}
+            <div className="flex flex-wrap items-center gap-5 lg:flex-nowrap">
               <div className="relative min-w-0 flex-1 sm:w-[220px] sm:flex-none lg:w-[240px]">
                 <Search
                   aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 left-0 h-3.5 w-3.5 -translate-y-1/2 text-[#F3F4F6]/40"
+                  className="pointer-events-none absolute top-1/2 left-0 h-4 w-4 -translate-y-1/2 text-[#8A8378] stroke-[1.5]"
                 />
                 <input
                   type="search"
                   data-testid="discover-search-input"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search catalogue..."
+                  placeholder="Search"
                   aria-label="Search ALPHA catalogue"
-                  className="w-full border-b border-[#F3F4F6]/18 bg-transparent py-1.5 pr-6 pl-5.5 text-[12.5px] text-[#F3F4F6] placeholder:text-[#F3F4F6]/36 transition-colors focus:border-[#26C6DA] focus:outline-none"
+                  className="w-full border-b border-[#F3EFE7]/14 bg-transparent py-1.5 pr-6 pl-6 text-[14.5px] text-[#F3EFE7] placeholder:text-[#8A8378] transition-colors focus:border-[#C9B28B] focus:outline-none"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
                     aria-label="Clear search query"
-                    className="absolute top-1/2 right-0 -translate-y-1/2 p-1 text-[#F3F4F6]/48 transition-colors hover:text-[#F3F4F6]"
+                    className="absolute top-1/2 right-0 -translate-y-1/2 p-1 text-[#8A8378] transition-colors hover:text-[#F3EFE7]"
                   >
-                    <X className="h-3 w-3" />
+                    <X className="h-3.5 w-3.5" />
                   </button>
                 )}
               </div>
@@ -526,25 +499,25 @@ export function ProductDiscoveryPage({
                 aria-expanded={isFiltersOpen}
                 aria-controls="discover-filters-panel"
                 onClick={() => setIsFiltersOpen((prev) => !prev)}
-                className={`inline-flex shrink-0 items-center gap-2 rounded-[2px] border px-3 py-1.5 font-mono-tech text-[10.5px] uppercase tracking-[0.13em] transition-colors ${
+                className={`inline-flex shrink-0 items-center gap-2 font-sans-brand text-[14.5px] font-medium transition-colors ${
                   isFiltersOpen || activePanelFilterCount > 0
-                    ? 'border-[#F3F4F6]/46 bg-[#151821] text-[#F3F4F6]'
-                    : 'border-[#F3F4F6]/14 bg-transparent text-[#F3F4F6]/68 hover:border-[#F3F4F6]/36 hover:text-[#F3F4F6]'
+                    ? 'text-[#F3EFE7]'
+                    : 'text-[#B8B1A6] hover:text-[#F3EFE7]'
                 }`}
               >
-                <SlidersHorizontal className="h-3 w-3" />
-                <span>Filters &amp; Sort</span>
+                <SlidersHorizontal className="h-4 w-4 stroke-[1.5]" />
+                <span>Filters</span>
                 {activePanelFilterCount > 0 && (
                   <span
                     data-testid="discover-active-filter-count"
-                    className="inline-flex h-4 min-w-[18px] items-center justify-center rounded-[2px] bg-[#26C6DA]/20 px-1 font-mono-tech text-[10px] font-medium tabular-nums text-[#26C6DA]"
+                    className="text-[13.5px] tabular-nums text-[#C9B28B]"
                   >
-                    {activePanelFilterCount}
+                    ({activePanelFilterCount})
                   </span>
                 )}
                 <ChevronDown
                   aria-hidden="true"
-                  className={`h-3 w-3 text-[#F3F4F6]/48 transition-transform duration-300 ${
+                  className={`h-4 w-4 stroke-[1.5] text-[#8A8378] transition-transform duration-200 ${
                     isFiltersOpen ? 'rotate-180' : ''
                   }`}
                 />
@@ -554,9 +527,9 @@ export function ProductDiscoveryPage({
                 <button
                   type="button"
                   onClick={handleResetFilters}
-                  className="inline-flex shrink-0 items-center gap-1 font-mono-tech text-[10.5px] uppercase tracking-[0.12em] text-[#26C6DA] transition-colors hover:text-[#F3F4F6]"
+                  className="inline-flex shrink-0 items-center gap-1.5 font-sans-brand text-[14px] font-medium text-[#C9B28B] transition-colors hover:text-[#F3EFE7]"
                 >
-                  <RotateCcw className="h-3 w-3" />
+                  <RotateCcw className="h-3.5 w-3.5 stroke-[1.5]" />
                   <span>Reset</span>
                 </button>
               )}
@@ -574,29 +547,31 @@ export function ProductDiscoveryPage({
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
               transition={{
-                duration: detectReducedMotion() ? 0 : 0.32,
-                ease: [0.16, 1, 0.3, 1],
+                duration: detectReducedMotion() ? 0 : 0.28,
+                ease: [0.22, 1, 0.36, 1],
               }}
               onAnimationComplete={() => {
                 syncLenisBounds();
                 ScrollTrigger.refresh();
               }}
-              className="overflow-hidden border-t border-[#F3F4F6]/10 bg-[#0B0D12]/92"
+              className="overflow-hidden bg-[#171512]"
             >
-              <div className="mx-auto max-w-[1620px] px-5 py-5 sm:px-8 md:px-12 lg:px-14">
-                <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start lg:gap-6">
-                  {/* Verified Finish Chips */}
+              <div className="mx-auto max-w-[1620px] px-5 py-6 sm:px-8 md:px-12 lg:px-14">
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+                  {/* Finish Selector */}
                   <div className="lg:col-span-5">
-                    <p className="alpha-index-label mb-2.5 text-[#F3F4F6]/42">Verified Finish</p>
-                    <div className="flex flex-wrap items-center gap-1.5">
+                    <p className="mb-3 font-sans-brand text-[13.5px] font-medium text-[#8A8378]">
+                      Finish
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
                         aria-pressed={selectedFinishFilter === 'all'}
                         onClick={() => setSelectedFinishFilter('all')}
-                        className={`rounded-[2px] border px-2.5 py-1 font-mono-tech text-[11px] uppercase tracking-[0.1em] transition-colors ${
+                        className={`rounded-full px-3.5 py-1.5 text-[13.5px] font-medium transition-colors ${
                           selectedFinishFilter === 'all'
-                            ? 'border-[#F3F4F6]/60 bg-[#151821] text-[#F3F4F6]'
-                            : 'border-[#F3F4F6]/12 text-[#F3F4F6]/54 hover:border-[#F3F4F6]/32 hover:text-[#F3F4F6]'
+                            ? 'bg-[#F3EFE7] text-[#11100E]'
+                            : 'text-[#B8B1A6] hover:bg-[#F3EFE7]/8 hover:text-[#F3EFE7]'
                         }`}
                       >
                         All
@@ -610,15 +585,15 @@ export function ProductDiscoveryPage({
                             type="button"
                             aria-pressed={isSelected}
                             onClick={() => setSelectedFinishFilter(isSelected ? 'all' : fid)}
-                            className={`inline-flex items-center gap-1.5 rounded-[2px] border px-2.5 py-1 text-[12px] transition-colors ${
+                            className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[13.5px] font-medium transition-colors ${
                               isSelected
-                                ? 'border-[#26C6DA] bg-[#151821] text-[#F3F4F6]'
-                                : 'border-[#F3F4F6]/12 bg-[#08090C]/60 text-[#F3F4F6]/68 hover:border-[#F3F4F6]/32 hover:text-[#F3F4F6]'
+                                ? 'bg-[#F3EFE7]/16 text-[#F3EFE7]'
+                                : 'text-[#B8B1A6] hover:bg-[#F3EFE7]/8 hover:text-[#F3EFE7]'
                             }`}
                           >
                             <span
                               aria-hidden="true"
-                              className="h-2.5 w-2.5 shrink-0 rounded-full border border-white/25"
+                              className="h-3 w-3 shrink-0 rounded-full ring-1 ring-white/25"
                               style={{ backgroundColor: sw.chassisHex }}
                             />
                             <span>{sw.name}</span>
@@ -628,13 +603,15 @@ export function ProductDiscoveryPage({
                     </div>
                   </div>
 
-                  {/* Verified Interface Chips */}
+                  {/* Connectivity */}
                   <div className="lg:col-span-4">
-                    <p className="alpha-index-label mb-2.5 text-[#F3F4F6]/42">Verified Interface</p>
+                    <p className="mb-3 font-sans-brand text-[13.5px] font-medium text-[#8A8378]">
+                      Connectivity
+                    </p>
                     <div
                       role="group"
                       aria-label="Verified connectivity filter"
-                      className="flex flex-wrap items-center gap-1.5"
+                      className="flex flex-wrap items-center gap-2"
                     >
                       {CONNECTIVITY_FILTERS.map((cf) => {
                         const isSelected = selectedConnectivity === cf.id;
@@ -644,10 +621,10 @@ export function ProductDiscoveryPage({
                             type="button"
                             aria-pressed={isSelected}
                             onClick={() => setSelectedConnectivity(cf.id)}
-                            className={`rounded-[2px] border px-2.5 py-1 font-mono-tech text-[10.5px] uppercase tracking-[0.08em] transition-colors ${
+                            className={`rounded-full px-3.5 py-1.5 text-[13.5px] font-medium transition-colors ${
                               isSelected
-                                ? 'border-[#4263FF] bg-[#4263FF]/16 text-[#F3F4F6]'
-                                : 'border-[#F3F4F6]/12 bg-[#08090C]/60 text-[#F3F4F6]/60 hover:border-[#F3F4F6]/32 hover:text-[#F3F4F6]'
+                                ? 'bg-[#F3EFE7] text-[#11100E]'
+                                : 'text-[#B8B1A6] hover:bg-[#F3EFE7]/8 hover:text-[#F3EFE7]'
                             }`}
                           >
                             {cf.label}
@@ -739,16 +716,14 @@ export function ProductDiscoveryPage({
                 <article
                   key={product.id}
                   data-testid={`discover-card-${product.id}`}
-                  className={`fx-reveal group relative flex flex-col justify-between overflow-hidden rounded-[2px] border border-[#F3F4F6]/12 bg-[#0E1015] transition-colors duration-300 hover:border-[#F3F4F6]/28 ${
+                  className={`fx-reveal group relative flex flex-col justify-between overflow-hidden rounded-2xl bg-[#181613] transition-transform duration-200 hover:-translate-y-0.5 ${
                     layout.spanClass
                   } ${layout.horizontal ? 'lg:grid lg:grid-cols-12' : ''}`}
                 >
-                  {/* Studio Imagery Bay with Primary / Alternate Crossfade */}
+                  {/* Clean Uncluttered Studio Portrait (Zero Stamped Badge Boxes!) */}
                   <div
-                    className={`relative overflow-hidden bg-[#14171D] ${layout.imageAspectClass} ${
-                      layout.horizontal
-                        ? 'border-b border-[#F3F4F6]/10 lg:col-span-7 lg:border-r lg:border-b-0'
-                        : 'border-b border-[#F3F4F6]/10'
+                    className={`relative overflow-hidden bg-[#11100E] ${layout.imageAspectClass} ${
+                      layout.horizontal ? 'lg:col-span-7' : ''
                     }`}
                   >
                     <button
@@ -759,52 +734,33 @@ export function ProductDiscoveryPage({
                     >
                       <img
                         src={product.studioPortraits.primary}
-                        alt={`${product.name} primary studio view`}
+                        alt={product.name}
                         loading={index < 2 ? 'eager' : 'lazy'}
                         className="h-full w-full object-cover object-center transition-all duration-500 ease-out group-hover:scale-[1.03] group-hover:opacity-0"
                       />
                       <img
                         src={product.studioPortraits.alternate}
-                        alt={`${product.name} alternate studio view`}
+                        alt={`${product.name} detail`}
                         loading="lazy"
                         aria-hidden="true"
                         className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-0 transition-all duration-500 ease-out group-hover:scale-[1.03] group-hover:opacity-100"
                       />
                     </button>
-
-                    {/* Top Index & Family Telemetry */}
-                    <div className="pointer-events-none absolute inset-x-4 top-4 flex items-center justify-between gap-2">
-                      <span className="border border-[#F3F4F6]/14 bg-[#08090C]/86 px-2.5 py-1 font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[#F3F4F6]/72 backdrop-blur-sm">
-                        {catalogueIndex} · {product.sku}
-                      </span>
-                      <span className="border border-[#F3F4F6]/12 bg-[#08090C]/80 px-2.5 py-1 font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[#F3F4F6]/52 backdrop-blur-sm">
-                        {family.shortLabel}
-                      </span>
-                    </div>
-
-                    {/* Bottom-Left Active Finish Readout */}
-                    <div className="pointer-events-none absolute bottom-3.5 left-4 inline-flex items-center gap-2 border border-[#F3F4F6]/12 bg-[#08090C]/84 px-2.5 py-1 font-mono-tech text-[10px] uppercase tracking-[0.12em] text-[#F3F4F6]/76 backdrop-blur-sm">
-                      <span
-                        className="h-2 w-2 rounded-full border border-white/25"
-                        style={{ backgroundColor: activeSwatch.chassisHex }}
-                      />
-                      <span>{activeSwatch.name}</span>
-                    </div>
                   </div>
 
-                  {/* Editorial Spec & Direct Action Column */}
+                  {/* Open-Air Editorial Spec & Action Column */}
                   <div
-                    className={`flex flex-col justify-between p-5 sm:p-6 ${
-                      layout.horizontal ? 'lg:col-span-5 lg:p-8' : ''
+                    className={`flex flex-col justify-between p-6 sm:p-7 ${
+                      layout.horizontal ? 'lg:col-span-5 lg:p-9' : ''
                     }`}
                   >
                     <div>
                       <div className="flex items-start justify-between gap-4">
                         <div className="min-w-0">
-                          <p className="alpha-index-label text-[#F3F4F6]/46">
+                          <p className="font-sans-brand text-[13.5px] font-medium text-[#C9B28B]">
                             {product.categoryLabel}
                           </p>
-                          <h2 className="mt-1.5 text-[22px] leading-[1.1] font-semibold tracking-[-0.025em] text-[#F3F4F6] sm:text-[25px]">
+                          <h2 className="font-editorial mt-1 text-[28px] leading-[1.02] tracking-[-0.02em] text-[#F3EFE7] sm:text-[32px]">
                             <button
                               type="button"
                               onClick={() => nav.onNavigateProduct(product.id)}
@@ -814,140 +770,102 @@ export function ProductDiscoveryPage({
                             </button>
                           </h2>
                         </div>
-                        <p className="shrink-0 font-sans-brand text-[21px] font-semibold tabular-nums tracking-[-0.02em] text-[#F3F4F6] sm:text-[23px]">
+                        <p className="shrink-0 font-sans-brand text-[22px] font-medium tabular-nums tracking-[-0.02em] text-[#F3EFE7] sm:text-[24px]">
                           {formatUsd(product.price)}
                         </p>
                       </div>
 
-                      <p className="mt-3 text-[14px] leading-[1.55] text-[#F3F4F6]/64">
+                      <p className="mt-3 text-[15.5px] leading-[1.58] text-[#B8B1A6]">
                         {product.positioningStatement}
                       </p>
 
-                      {/* Verified Essential Specs Strip */}
-                      {layout.horizontal ? (
-                        <dl className="mt-5 divide-y divide-[#F3F4F6]/8 border-y border-[#F3F4F6]/10">
-                          {product.essentialSpecs.map((spec) => (
-                            <div
-                              key={spec.label}
-                              className="flex items-baseline justify-between gap-3 py-2.5"
-                            >
-                              <dt className="shrink-0 font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[#F3F4F6]/44">
-                                {spec.label}
-                              </dt>
-                              <dd className="text-right font-mono-tech text-[12px] text-[#F3F4F6]/90">
-                                {spec.value}
-                              </dd>
-                            </div>
-                          ))}
-                        </dl>
-                      ) : (
-                        <dl className="mt-5 grid grid-cols-3 gap-2 border-y border-[#F3F4F6]/10 py-3.5">
-                          {product.essentialSpecs.map((spec) => (
-                            <div key={spec.label} className="min-w-0">
-                              <dt className="truncate font-mono-tech text-[9.5px] uppercase tracking-[0.14em] text-[#F3F4F6]/42">
-                                {spec.label}
-                              </dt>
-                              <dd className="mt-1 truncate font-mono-tech text-[11.5px] text-[#F3F4F6]/88">
-                                {spec.value}
-                              </dd>
-                            </div>
-                          ))}
-                        </dl>
-                      )}
-
-                      {/* Live Verified Finish Swatch Selector */}
-                      <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[#F3F4F6]/42">
-                            Finishes
-                          </span>
-                          <div
-                            role="group"
-                            aria-label={`Select finish for ${product.name}`}
-                            className="flex items-center gap-2"
-                          >
-                            {product.availableFinishes.map((fid) => {
-                              const sw = FINISH_SWATCHES[fid];
-                              const isActiveSwatch = activeFinish === fid;
-                              return (
-                                <button
-                                  key={fid}
-                                  type="button"
-                                  title={`${sw.name} — ${sw.materialNote}`}
-                                  aria-label={`Select ${sw.name} finish for ${product.name}`}
-                                  aria-pressed={isActiveSwatch}
-                                  onClick={() => onSelectFinish(product.id, fid)}
-                                  className={`h-5 w-5 rounded-full border transition-transform ${
-                                    isActiveSwatch
-                                      ? 'scale-110 border-[#F3F4F6] ring-1 ring-[#26C6DA] ring-offset-2 ring-offset-[#0E1015]'
-                                      : 'border-white/25 hover:scale-110 hover:border-white/60'
-                                  }`}
-                                  style={{ backgroundColor: sw.chassisHex }}
-                                />
-                              );
-                            })}
+                      {/* Readable Full-Text Key Specs (Zero Truncation Ellipsis!) */}
+                      <dl className="mt-6 grid grid-cols-3 gap-4 border-t border-[#F3EFE7]/8 pt-4">
+                        {product.keyBenefits.map((benefit) => (
+                          <div key={benefit.title} className="min-w-0">
+                            <dd className="font-sans-brand text-[14.5px] font-medium text-[#F3EFE7]">
+                              {benefit.metric}
+                            </dd>
+                            <dt className="mt-0.5 font-sans-brand text-[12.5px] leading-snug text-[#8A8378]">
+                              {benefit.title}
+                            </dt>
                           </div>
+                        ))}
+                      </dl>
+
+                      {/* Live Finish Swatches */}
+                      <div className="mt-5 flex flex-wrap items-center gap-3">
+                        <div
+                          role="group"
+                          aria-label={`Select finish for ${product.name}`}
+                          className="flex items-center gap-2.5"
+                        >
+                          {product.availableFinishes.map((fid) => {
+                            const sw = FINISH_SWATCHES[fid];
+                            const isActiveSwatch = activeFinish === fid;
+                            return (
+                              <button
+                                key={fid}
+                                type="button"
+                                title={`${sw.name} — ${sw.materialNote}`}
+                                aria-label={`Select ${sw.name} finish for ${product.name}`}
+                                aria-pressed={isActiveSwatch}
+                                onClick={() => onSelectFinish(product.id, fid)}
+                                className={`h-5 w-5 rounded-full transition-transform ${
+                                  isActiveSwatch
+                                    ? 'scale-110 ring-2 ring-[#F3EFE7] ring-offset-2 ring-offset-[#181613]'
+                                    : 'opacity-72 ring-1 ring-white/25 hover:scale-105 hover:opacity-100'
+                                }`}
+                                style={{ backgroundColor: sw.chassisHex }}
+                              />
+                            );
+                          })}
                         </div>
-                        <span className="font-mono-tech text-[10.5px] text-[#F3F4F6]/54">
+                        <span className="font-sans-brand text-[13.5px] text-[#B8B1A6]">
                           {activeSwatch.name}
                         </span>
                       </div>
                     </div>
 
-                    {/* Always-Visible Direct Actions (Zero Hover-Only Controls) */}
-                    <div className="mt-6 border-t border-[#F3F4F6]/10 pt-4">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => onAddToBag(product.id, activeFinish, true)}
-                          className="alpha-btn-monolith flex-1 px-4 py-2.5 text-[12.5px] sm:flex-none"
-                        >
-                          <span className="alpha-btn-roll">
-                            <span>Add to Cart</span>
-                            <span aria-hidden="true">Add to Cart</span>
-                          </span>
-                        </button>
+                    {/* Clean Action Hierarchy: 1 Primary Pill + Quiet Borderless Links */}
+                    <div className="mt-7 flex flex-wrap items-center gap-5 pt-2">
+                      <button
+                        type="button"
+                        onClick={() => onAddToBag(product.id, activeFinish, true)}
+                        className="alpha-btn-monolith px-6 py-2.5 text-[14px]"
+                      >
+                        Add to bag
+                      </button>
 
-                        <button
-                          type="button"
-                          onClick={() => nav.onNavigateProduct(product.id)}
-                          className="alpha-btn-hairline flex-1 px-3.5 py-2.5 text-[12.5px] sm:flex-none"
-                        >
-                          <span>Inspect Details</span>
-                          <ArrowUpRight className="h-3.5 w-3.5" />
-                        </button>
+                      <button
+                        type="button"
+                        onClick={() => nav.onNavigateProduct(product.id)}
+                        className="alpha-link-quiet text-[14.5px] text-[#F3EFE7]/85 hover:text-[#FFFFFF]"
+                      >
+                        <span>Details</span>
+                        <ArrowUpRight className="h-4 w-4 stroke-[1.5]" />
+                      </button>
 
-                        <button
-                          type="button"
-                          onClick={() => nav.onNavigateStudio(product.id, activeFinish)}
-                          className="alpha-btn-hairline px-3.5 py-2.5 text-[12.5px]"
-                        >
-                          <span>Configure</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          aria-pressed={isCompared}
-                          onClick={() => handleToggleCompare(product.id)}
-                          className={`ml-auto inline-flex items-center gap-1.5 rounded-[2px] border px-3 py-2.5 font-mono-tech text-[10.5px] uppercase tracking-[0.12em] transition-colors ${
-                            isCompared
-                              ? 'border-[#26C6DA] bg-[#26C6DA]/14 text-[#26C6DA]'
-                              : 'border-[#F3F4F6]/16 bg-[#08090C]/60 text-[#F3F4F6]/68 hover:border-[#F3F4F6]/44 hover:text-[#F3F4F6]'
-                          }`}
-                        >
-                          {isCompared ? (
-                            <>
-                              <Check className="h-3 w-3" />
-                              <span>Comparing</span>
-                            </>
-                          ) : (
-                            <>
-                              <GitCompareArrows className="h-3 w-3" />
-                              <span>Compare</span>
-                            </>
-                          )}
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        aria-pressed={isCompared}
+                        onClick={() => handleToggleCompare(product.id)}
+                        className={`alpha-link-quiet ml-auto text-[14px] ${
+                          isCompared ? 'text-[#C9B28B]' : ''
+                        }`}
+                      >
+                        {isCompared ? (
+                          <>
+                            <Check className="h-4 w-4 stroke-[1.5]" />
+                            <span>Comparing</span>
+                          </>
+                        ) : (
+                          <>
+                            <GitCompareArrows className="h-4 w-4 stroke-[1.5]" />
+                            <span>Compare</span>
+                          </>
+                        )}
+                      </button>
                     </div>
                   </div>
                 </article>

@@ -157,64 +157,43 @@ export function ProductDestinationPage({
     <main
       ref={rootRef}
       data-testid={`product-destination-${product.id}`}
-      className="min-h-screen bg-[#08090C] pt-22 text-[#F3F4F6] md:pt-26"
+      className="min-h-screen bg-[#11100E] pt-22 text-[#F3EFE7] md:pt-26"
     >
       {/* =====================================================================
-          CHAPTER 1 — FULL-BLEED STICKY 60/40 OBSIDIAN MONOGRAPH HERO
+          HERO — OPEN-AIR 60/40 WARM OBSIDIAN PRODUCT PRESENTATION (ZERO BOXES)
           ===================================================================== */}
       <section className="mx-auto max-w-[1620px] px-5 pb-20 sm:px-8 md:px-12 lg:px-14 lg:pb-28">
-        {/* Frameless Hairline Breadcrumb */}
+        {/* Clean Frameless Breadcrumb (Zero Queue Numbers, Zero SKU) */}
         <nav
-          aria-label="Product breadcrumb"
-          className="flex flex-wrap items-center justify-between gap-4 border-b border-[#F3F4F6]/11 pb-4 font-mono-tech text-[11px] uppercase tracking-[0.16em] text-[#F3F4F6]/48"
+          aria-label="Product navigation"
+          className="flex flex-wrap items-center justify-between gap-4 pb-6 font-sans-brand text-[14.5px] text-[#B8B1A6]"
         >
-          <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            data-testid="back-to-collections-btn"
+            onClick={() => onNavigateCollections()}
+            className="alpha-link-quiet text-[#F3EFE7]/85 hover:text-[#FFFFFF]"
+          >
+            <ArrowLeft className="h-4 w-4 stroke-[1.5]" />
+            <span>Back to collection</span>
+          </button>
+
+          {product.inListeningRoom && typeof product.listeningRoomStopIndex === 'number' && (
             <button
               type="button"
-              data-testid="back-to-collections-btn"
-              onClick={() => onNavigateCollections()}
-              className="inline-flex items-center gap-2 text-[#F3F4F6]/82 transition-colors hover:text-[#FFFFFF]"
+              onClick={() => onNavigateHomeStop(product.listeningRoomStopIndex)}
+              className="alpha-link-quiet text-[14.5px]"
             >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Circular Spatial Gallery</span>
+              <span>See in listening room</span>
+              <ArrowUpRight className="h-4 w-4 stroke-[1.5]" />
             </button>
-            <span aria-hidden="true" className="opacity-35">/</span>
-            <span className="hidden sm:inline">{product.categoryLabel}</span>
-            <span aria-hidden="true" className="hidden opacity-35 sm:inline">/</span>
-            <span className="text-[#F3F4F6]">{product.sku}</span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-5">
-            <span>
-              Object 0{currentIdx + 1} / 0{CATALOG_PRODUCTS.length}
-            </span>
-            {product.inListeningRoom && typeof product.listeningRoomStopIndex === 'number' && (
-              <button
-                type="button"
-                onClick={() => onNavigateHomeStop(product.listeningRoomStopIndex)}
-                className="inline-flex items-center gap-1.5 text-[#F3F4F6]/80 transition-colors hover:text-[#FFFFFF]"
-              >
-                <span>View in Listening Space</span>
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
+          )}
         </nav>
 
-        <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start lg:gap-14">
-          {/* Left 7 Cols — Sticky 3D Studio Stage (Zero Heavy Card Frame) */}
+        <div className="mt-4 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start lg:gap-16">
+          {/* Left 7 Cols — Seamless Sticky 3D Stage (Zero Corner Badge Boxes!) */}
           <div className="lg:sticky lg:top-24 lg:col-span-7">
-            <div className="relative aspect-[5/4] w-full overflow-hidden border border-[#F3F4F6]/11 bg-[#0B0D12]">
-              <div className="pointer-events-none absolute top-4 left-4 z-10 flex items-center gap-2.5 border border-[#F3F4F6]/14 bg-[#08090C]/84 px-3 py-1.5 font-mono-tech text-[10.5px] uppercase tracking-[0.14em] text-[#F3F4F6]/68 backdrop-blur-md">
-                <span
-                  className="h-1.5 w-1.5 rounded-full"
-                  style={{ backgroundColor: activeSwatch.chassisHex }}
-                />
-                <span>{product.sku}</span>
-                <span className="opacity-35">·</span>
-                <span className="text-[#F3F4F6]">{activeSwatch.name}</span>
-              </div>
-
+            <div className="relative aspect-[5/4] w-full overflow-hidden rounded-2xl bg-[#11100E]">
               {viewMode === 'studio-3d' && !isFallback2D ? (
                 <Suspense
                   fallback={
@@ -233,43 +212,38 @@ export function ProductDestinationPage({
                   />
                 </Suspense>
               ) : (
-                <div className="relative h-full w-full">
-                  <img
-                    src={
-                      portraitAngle === 'primary'
-                        ? product.studioPortraits.primary
-                        : product.studioPortraits.alternate
-                    }
-                    alt={`${product.name} — ${
-                      portraitAngle === 'primary'
-                        ? product.studioFraming.cameraFrames.hero.frameTitle
-                        : product.studioFraming.cameraFrames.macro.frameTitle
-                    }`}
-                    className="h-full w-full object-cover transition-opacity duration-500"
-                  />
-                  <span className="pointer-events-none absolute bottom-4 left-4 border border-[#F3F4F6]/14 bg-[#08090C]/84 px-3 py-1 font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[#F3F4F6]/72 backdrop-blur-md">
-                    {portraitAngle === 'primary'
-                      ? `01 · ${product.studioFraming.cameraFrames.hero.frameTitle}`
-                      : `02 · ${product.studioFraming.cameraFrames.macro.frameTitle}`}
-                  </span>
-                </div>
+                <img
+                  src={
+                    portraitAngle === 'primary'
+                      ? product.studioPortraits.primary
+                      : product.studioPortraits.alternate
+                  }
+                  alt={product.name}
+                  className="h-full w-full object-cover transition-opacity duration-500"
+                />
               )}
             </div>
 
-            {/* Precision Hairline Stage Mode Strip */}
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center divide-x divide-[#F3F4F6]/11 border border-[#F3F4F6]/14 bg-[#0E1015] rounded-[2px]">
+            {/* Frameless View Switcher + Readable Dimensions */}
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-6">
                 {!isFallback2D && (
                   <button
                     type="button"
                     onClick={() => setViewMode('studio-3d')}
-                    className={`px-3.5 py-2 font-mono-tech text-[10.5px] uppercase tracking-[0.14em] transition-colors ${
+                    className={`relative py-1 font-sans-brand text-[14.5px] font-medium transition-colors ${
                       viewMode === 'studio-3d'
-                        ? 'bg-[#F3F4F6] text-[#08090C] font-medium'
-                        : 'text-[#F3F4F6]/58 hover:text-[#F3F4F6]'
+                        ? 'text-[#F3EFE7]'
+                        : 'text-[#8A8378] hover:text-[#F3EFE7]'
                     }`}
                   >
-                    Live 3D
+                    Interactive 3D
+                    {viewMode === 'studio-3d' && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-x-0 bottom-0 h-[1.5px] bg-[#C9B28B]"
+                      />
+                    )}
                   </button>
                 )}
                 <button
@@ -278,13 +252,19 @@ export function ProductDestinationPage({
                     setViewMode('portraits');
                     setPortraitAngle('primary');
                   }}
-                  className={`px-3.5 py-2 font-mono-tech text-[10.5px] uppercase tracking-[0.14em] transition-colors ${
+                  className={`relative py-1 font-sans-brand text-[14.5px] font-medium transition-colors ${
                     viewMode === 'portraits' && portraitAngle === 'primary'
-                      ? 'bg-[#F3F4F6] text-[#08090C] font-medium'
-                      : 'text-[#F3F4F6]/58 hover:text-[#F3F4F6]'
+                      ? 'text-[#F3EFE7]'
+                      : 'text-[#8A8378] hover:text-[#F3EFE7]'
                   }`}
                 >
-                  Hero Plate
+                  Studio view
+                  {viewMode === 'portraits' && portraitAngle === 'primary' && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-0 bottom-0 h-[1.5px] bg-[#C9B28B]"
+                    />
+                  )}
                 </button>
                 <button
                   type="button"
@@ -292,71 +272,72 @@ export function ProductDestinationPage({
                     setViewMode('portraits');
                     setPortraitAngle('alternate');
                   }}
-                  className={`px-3.5 py-2 font-mono-tech text-[10.5px] uppercase tracking-[0.14em] transition-colors ${
+                  className={`relative py-1 font-sans-brand text-[14.5px] font-medium transition-colors ${
                     viewMode === 'portraits' && portraitAngle === 'alternate'
-                      ? 'bg-[#F3F4F6] text-[#08090C] font-medium'
-                      : 'text-[#F3F4F6]/58 hover:text-[#F3F4F6]'
+                      ? 'text-[#F3EFE7]'
+                      : 'text-[#8A8378] hover:text-[#F3EFE7]'
                   }`}
                 >
-                  Macro Study
+                  Detail
+                  {viewMode === 'portraits' && portraitAngle === 'alternate' && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-0 bottom-0 h-[1.5px] bg-[#C9B28B]"
+                    />
+                  )}
                 </button>
               </div>
 
-              <span className="font-mono-tech text-[11px] tracking-[0.1em] text-[#F3F4F6]/44">
+              <span className="font-sans-brand text-[14px] text-[#8A8378]">
                 {product.dimensions} · {product.weight}
               </span>
             </div>
           </div>
 
-          {/* Right 5 Cols — Frameless Swiss Monograph Sheet */}
+          {/* Right 5 Cols — Open-Air Editorial Monograph (Big Readable Buyer Details) */}
           <div className="flex flex-col lg:col-span-5">
-            <p className="pdp-hero-stagger alpha-index-label text-[#F3F4F6]/48">
+            <p className="pdp-hero-stagger font-sans-brand text-[14.5px] font-medium text-[#C9B28B]">
               {product.categoryLabel}
             </p>
 
             <h1
               data-testid="destination-product-headline"
-              className="pdp-hero-stagger alpha-product-title mt-3 text-[#F3F4F6]"
+              className="pdp-hero-stagger alpha-product-title mt-2.5 text-[#F3EFE7]"
             >
               {product.name}
             </h1>
 
-            <p className="pdp-hero-stagger alpha-positioning-line mt-4 text-[#F3F4F6]/82">
+            <p className="pdp-hero-stagger mt-4 text-[18px] leading-[1.52] text-[#D4CFC6]">
               {product.positioningStatement}
             </p>
 
-            <p className="pdp-hero-stagger mt-4 max-w-[54ch] text-[15.5px] leading-[1.68] text-[#F3F4F6]/58">
+            <p className="pdp-hero-stagger mt-4 max-w-[50ch] text-[16px] leading-[1.68] text-[#B8B1A6]">
               {product.description}
             </p>
 
-            {/* Hairline Price + Quantity + Inverted Alabaster Monolith Action */}
-            <div className="pdp-hero-stagger mt-8 border-y border-[#F3F4F6]/12 py-6">
-              <div className="flex flex-wrap items-end justify-between gap-4">
-                <div>
-                  <p className="alpha-index-label text-[#F3F4F6]/44">
-                    Catalogue Price · USD
-                  </p>
-                  <p
-                    data-testid="destination-product-price"
-                    className="mt-1 font-sans-brand text-[36px] leading-none font-semibold tracking-[-0.03em] tabular-nums text-[#F3F4F6]"
-                  >
-                    {formatUsd(product.price)}
-                  </p>
-                </div>
+            {/* Price + Quiet Quantity + Single Primary Alabaster Pill */}
+            <div className="pdp-hero-stagger mt-8 py-6">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <p
+                  data-testid="destination-product-price"
+                  className="font-sans-brand text-[36px] leading-none font-medium tracking-[-0.025em] tabular-nums text-[#F3EFE7]"
+                >
+                  {formatUsd(product.price)}
+                </p>
 
-                {/* Quantity Selector (1-8) */}
-                <div className="flex items-center divide-x divide-[#F3F4F6]/14 border border-[#F3F4F6]/16 rounded-[2px]">
+                {/* Frameless Soft Quantity Stepper (1-8) */}
+                <div className="flex items-center gap-1 rounded-full bg-[#1C1916] px-1.5 py-1">
                   <button
                     type="button"
                     aria-label="Decrease quantity"
                     onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                    className="flex h-10 w-10 items-center justify-center text-[#F3F4F6]/70 transition-colors hover:bg-[#F3F4F6]/10 hover:text-[#F3F4F6]"
+                    className="flex h-8 w-8 items-center justify-center rounded-full text-[#B8B1A6] transition-colors hover:bg-[#F3EFE7]/10 hover:text-[#F3EFE7]"
                   >
-                    <Minus className="h-3.5 w-3.5" />
+                    <Minus className="h-3.5 w-3.5 stroke-[1.5]" />
                   </button>
                   <span
                     data-testid="pdp-quantity-val"
-                    className="font-mono-tech w-10 text-center text-[13px] tabular-nums text-[#F3F4F6]"
+                    className="w-8 text-center font-sans-brand text-[15px] font-medium tabular-nums text-[#F3EFE7]"
                   >
                     {quantity}
                   </span>
@@ -364,66 +345,63 @@ export function ProductDestinationPage({
                     type="button"
                     aria-label="Increase quantity"
                     onClick={() => setQuantity((q) => Math.min(8, q + 1))}
-                    className="flex h-10 w-10 items-center justify-center text-[#F3F4F6]/70 transition-colors hover:bg-[#F3F4F6]/10 hover:text-[#F3F4F6]"
+                    className="flex h-8 w-8 items-center justify-center rounded-full text-[#B8B1A6] transition-colors hover:bg-[#F3EFE7]/10 hover:text-[#F3EFE7]"
                   >
-                    <Plus className="h-3.5 w-3.5" />
+                    <Plus className="h-3.5 w-3.5 stroke-[1.5]" />
                   </button>
                 </div>
               </div>
 
-              <div className="mt-5 flex flex-wrap items-center gap-2.5">
-                <Magnetic strength={7}>
+              <div className="mt-6 flex flex-wrap items-center gap-6">
+                <Magnetic strength={6}>
                   <button
                     type="button"
                     data-testid="destination-reserve-btn"
                     onClick={() => onAddToBag(product.id, selectedFinish, true, quantity)}
-                    className="alpha-btn-monolith group px-7 py-3.5 text-[14px]"
+                    className="alpha-btn-monolith px-8 py-3.5 text-[15px]"
                   >
-                    <span className="alpha-btn-roll">
-                      <span>Add to Cart</span>
-                      <span aria-hidden="true">Add to Cart</span>
-                    </span>
+                    Add to Cart
                   </button>
                 </Magnetic>
                 <button
                   type="button"
                   data-testid="pdp-configure-studio-btn"
                   onClick={() => nav.onNavigateStudio(product.id, selectedFinish)}
-                  className="alpha-btn-hairline px-4 py-3.5 text-[13px]"
+                  className="alpha-link-quiet text-[15px] text-[#F3EFE7]/85 hover:text-[#FFFFFF]"
                 >
-                  <SlidersHorizontal className="h-4 w-4" />
+                  <SlidersHorizontal className="h-4 w-4 stroke-[1.5]" />
                   <span>Configure in Studio</span>
                 </button>
                 <button
                   type="button"
                   onClick={openQuickComparison}
                   title="Compare side-by-side"
-                  className="alpha-btn-hairline px-4 py-3.5 text-[13px]"
+                  className="alpha-link-quiet text-[15px]"
                 >
-                  <GitCompareArrows className="h-4 w-4" />
+                  <GitCompareArrows className="h-4 w-4 stroke-[1.5]" />
                   <span>Compare</span>
                 </button>
               </div>
             </div>
 
-            {/* Engineered Finishes */}
-            <div className="pdp-hero-stagger border-b border-[#F3F4F6]/12 py-6">
+            {/* Hardware Finish Selector — Tactile Swatches, Zero Grid Boxes */}
+            <div className="pdp-hero-stagger border-t border-[#F3EFE7]/10 py-6">
               <div className="flex items-baseline justify-between gap-2">
-                <span className="alpha-index-label text-[#F3F4F6]/44">
-                  Engineered Finish
+                <span className="font-sans-brand text-[14px] font-medium text-[#8A8378]">
+                  Finish
                 </span>
                 <span
                   data-testid="destination-finish-label"
-                  className="text-[14.5px] font-medium text-[#F3F4F6]"
+                  className="text-[15.5px] font-medium text-[#F3EFE7]"
                 >
                   {activeSwatch.name}
                 </span>
               </div>
-              <p className="mt-1.5 font-mono-tech text-[11.5px] text-[#F3F4F6]/48">
+              <p className="mt-1.5 text-[14px] leading-[1.5] text-[#B8B1A6]">
                 {activeSwatch.materialNote}
               </p>
 
-              <div className="mt-4 grid grid-cols-2 gap-2">
+              <div className="mt-4 flex flex-wrap items-center gap-3">
                 {product.availableFinishes.map((fid) => {
                   const sw = FINISH_SWATCHES[fid];
                   const isSelected = fid === selectedFinish;
@@ -438,14 +416,16 @@ export function ProductDestinationPage({
                         if (!isFallback2D) setViewMode('studio-3d');
                         onSelectFinish(product.id, fid);
                       }}
-                      className={`inline-flex items-center gap-2.5 rounded-[2px] border px-3.5 py-2.5 text-left text-[13px] font-medium transition-all ${
+                      className={`inline-flex items-center gap-2.5 rounded-full px-4 py-2 text-[14px] font-medium transition-colors ${
                         isSelected
-                          ? 'border-[#F3F4F6] bg-[#F3F4F6]/10 text-[#F3F4F6]'
-                          : 'border-[#F3F4F6]/14 bg-transparent text-[#F3F4F6]/58 hover:border-[#F3F4F6]/45 hover:text-[#F3F4F6]'
+                          ? 'bg-[#F3EFE7]/14 text-[#F3EFE7]'
+                          : 'bg-transparent text-[#B8B1A6] hover:bg-[#F3EFE7]/8 hover:text-[#F3EFE7]'
                       }`}
                     >
                       <span
-                        className="h-3.5 w-3.5 rounded-full border border-white/25"
+                        className={`h-4 w-4 rounded-full ${
+                          isSelected ? 'ring-2 ring-[#F3EFE7] ring-offset-2 ring-offset-[#11100E]' : 'ring-1 ring-white/25'
+                        }`}
                         style={{ backgroundColor: sw.chassisHex }}
                       />
                       <span>{sw.name}</span>
@@ -456,10 +436,10 @@ export function ProductDestinationPage({
             </div>
 
             {/* Verified Hardware Architecture Highlights */}
-            <ul className="pdp-hero-stagger mt-6 space-y-3 text-[14.5px] text-[#F3F4F6]/76">
+            <ul className="pdp-hero-stagger mt-2 space-y-3.5 text-[15.5px] leading-[1.55] text-[#D4CFC6]">
               {product.features.map((feat) => (
                 <li key={feat} className="flex items-start gap-3">
-                  <Check className="mt-1 h-3.5 w-3.5 shrink-0 text-[#F3F4F6]/50" />
+                  <Check className="mt-1 h-4 w-4 shrink-0 text-[#C9B28B] stroke-[1.5]" />
                   <span>{feat}</span>
                 </li>
               ))}
@@ -469,151 +449,120 @@ export function ProductDestinationPage({
       </section>
 
       {/* =====================================================================
-          CHAPTER 2 — FULL-BLEED WARM GALLERY LIMESTONE (#F1EFEA) TONAL INVERSION
+          WARM LIMESTONE ENGINEERING BAND (#F3EFE7) — ZERO CHAPTER NUMBERS OR PLATE TAGS
           ===================================================================== */}
       <section
         aria-label="Key Engineering Advantages"
-        className="pdp-reveal-band w-full border-y border-[#121316]/12 bg-[#F1EFEA] py-20 text-[#121316] md:py-28"
+        className="pdp-reveal-band w-full bg-[#F3EFE7] py-20 text-[#161411] md:py-28"
       >
         <div className="mx-auto max-w-[1620px] px-5 sm:px-8 md:px-12 lg:px-14">
-          <div className="flex flex-col justify-between gap-6 border-b border-[#121316]/14 pb-10 md:flex-row md:items-end">
-            <div>
-              <p className="alpha-index-label text-[#121316]/52">
-                02 / Architectural Thesis · {product.sku}
-              </p>
-              <h2 className="font-editorial mt-3 text-[38px] leading-[0.96] tracking-[-0.025em] text-[#121316] md:text-[58px]">
-                Key Engineering Advantages
-              </h2>
-            </div>
-            <p className="max-w-[44ch] text-[15.5px] leading-[1.64] text-[#121316]/64">
+          <div className="flex flex-col justify-between gap-6 pb-12 md:flex-row md:items-end">
+            <h2 className="font-editorial text-[40px] leading-[0.96] tracking-[-0.025em] text-[#161411] md:text-[60px]">
+              Key Engineering Advantages
+            </h2>
+            <p className="max-w-[44ch] text-[17px] leading-[1.6] text-[#5A5349]">
               {product.editorialHeadline}
             </p>
           </div>
 
-          <div className="grid grid-cols-1 divide-y divide-[#121316]/14 md:grid-cols-3 md:divide-x md:divide-y-0">
-            {product.keyBenefits.map((benefit, idx) => (
-              <div
-                key={benefit.title}
-                className={`py-8 md:py-10 ${
-                  idx === 0 ? 'md:pr-10' : idx === 2 ? 'md:pl-10' : 'md:px-10'
-                }`}
-              >
-                <div className="flex items-baseline justify-between">
-                  <span className="font-mono-tech text-[11px] uppercase tracking-[0.18em] text-[#121316]/46">
-                    Advantage 0{idx + 1}
-                  </span>
-                </div>
-                <p className="font-editorial mt-6 text-[40px] leading-none tracking-[-0.025em] text-[#121316] md:text-[50px]">
+          <div className="grid grid-cols-1 gap-10 md:grid-cols-3 md:gap-12">
+            {product.keyBenefits.map((benefit) => (
+              <div key={benefit.title} className="border-t border-[#161411]/12 pt-8">
+                <p className="font-editorial text-[42px] leading-none tracking-[-0.025em] text-[#161411] md:text-[52px]">
                   {benefit.metric}
                 </p>
-                <h3 className="mt-5 text-[18px] font-semibold tracking-[-0.015em] text-[#121316]">
+                <h3 className="mt-5 text-[19px] font-medium tracking-[-0.015em] text-[#161411]">
                   {benefit.title}
                 </h3>
-                <p className="mt-2.5 text-[15px] leading-[1.66] text-[#121316]/66">
+                <p className="mt-2.5 text-[16px] leading-[1.65] text-[#5A5349]">
                   {benefit.detail}
                 </p>
               </div>
             ))}
           </div>
 
-          {/* 2-Plate Architectural Studio Study Diptych (Hero 3/4 + Craft Macro Detail) */}
-          <div className="mt-10 grid grid-cols-1 gap-5 border-t border-[#121316]/14 pt-10 md:grid-cols-12">
-            <figure className="md:col-span-7">
-              <div className="aspect-[16/10] w-full overflow-hidden border border-[#121316]/12 bg-[#090B10]">
-                <img
-                  src={product.studioPortraits.primary}
-                  alt={`${product.name} — ${product.studioFraming.cameraFrames.hero.frameTitle}`}
-                  loading="lazy"
-                  className="pdp-parallax-plate h-full w-full object-cover"
-                />
-              </div>
-              <figcaption className="mt-3 flex items-center justify-between font-mono-tech text-[10.5px] uppercase tracking-[0.14em] text-[#121316]/58">
-                <span>Plate 01 · {product.studioFraming.cameraFrames.hero.frameTitle}</span>
-                <span>{product.sku}</span>
-              </figcaption>
-            </figure>
+          {/* 2-Plate Clean Studio Photography Diptych (Zero Captions Under Images per design-taste-frontend!) */}
+          <div className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-12">
+            <div className="aspect-[16/10] overflow-hidden rounded-2xl bg-[#11100E] md:col-span-7">
+              <img
+                src={product.studioPortraits.primary}
+                alt={product.name}
+                loading="lazy"
+                className="pdp-parallax-plate h-full w-full object-cover"
+              />
+            </div>
 
-            <figure className="md:col-span-5">
-              <div className="aspect-[16/10] w-full overflow-hidden border border-[#121316]/12 bg-[#090B10] md:h-[calc(100%-1.75rem)] md:aspect-auto">
-                <img
-                  src={product.studioPortraits.alternate}
-                  alt={`${product.name} — ${product.studioFraming.cameraFrames.macro.frameTitle}`}
-                  loading="lazy"
-                  className="pdp-parallax-plate h-full w-full object-cover"
-                />
-              </div>
-              <figcaption className="mt-3 flex items-center justify-between font-mono-tech text-[10.5px] uppercase tracking-[0.14em] text-[#121316]/58">
-                <span>Plate 02 · {product.studioFraming.cameraFrames.macro.frameTitle}</span>
-                <span>Macro</span>
-              </figcaption>
-            </figure>
+            <div className="aspect-[16/10] overflow-hidden rounded-2xl bg-[#11100E] md:col-span-5 md:aspect-auto">
+              <img
+                src={product.studioPortraits.alternate}
+                alt={`${product.name} craft detail`}
+                loading="lazy"
+                className="pdp-parallax-plate h-full w-full object-cover"
+              />
+            </div>
           </div>
         </div>
       </section>
 
       {/* =====================================================================
-          CHAPTER 3 — ASYMMETRIC 4/8 SWISS TECHNICAL SPECIFICATION LEDGER
+          TECHNICAL SPECIFICATIONS — LARGE READABLE VALUES, ZERO CHAPTER PREFIXES
           ===================================================================== */}
       <section
         aria-label="Verified technical specifications"
         className="pdp-reveal-band mx-auto max-w-[1620px] px-5 py-20 sm:px-8 md:px-12 md:py-28 lg:px-14"
       >
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
-          {/* Left 4 Cols — Sticky Ledger Header + Proportional Dimensional Blueprint */}
           <div className="lg:sticky lg:top-28 lg:col-span-4 lg:self-start">
-            <div className="inline-flex items-center gap-2 font-mono-tech text-[11px] uppercase tracking-[0.18em] text-[#F3F4F6]/48">
-              <Layers className="h-3.5 w-3.5" />
-              <span>03 / Verified Technical Sheet</span>
-            </div>
-            <h2 className="font-editorial mt-3 text-[36px] leading-[0.98] tracking-[-0.02em] text-[#F3F4F6] md:text-[48px]">
-              Acoustic, physical &amp; <span className="italic">interface ledger.</span>
+            <p className="font-sans-brand text-[14px] font-medium text-[#C9B28B]">
+              Specifications
+            </p>
+            <h2 className="font-editorial mt-2.5 text-[38px] leading-[0.98] tracking-[-0.02em] text-[#F3EFE7] md:text-[50px]">
+              Acoustic and physical specifications
             </h2>
-            <p className="mt-4 max-w-[36ch] text-[15px] leading-[1.64] text-[#F3F4F6]/56">
-              Measured factory parameters for {product.name}. Every figure reflects verified ALPHA hardware architecture.
+            <p className="mt-4 max-w-[36ch] text-[16px] leading-[1.65] text-[#B8B1A6]">
+              Verified factory parameters for {product.name}.
             </p>
 
-            {/* Proportional CAD Footprint Schematic */}
-            <div className="mt-8 border-t border-[#F3F4F6]/12 pt-6">
-              <p className="alpha-index-label text-[#F3F4F6]/44">
-                Proportional Envelope (mm)
+            <div className="mt-8 border-t border-[#F3EFE7]/10 pt-6">
+              <p className="font-sans-brand text-[14px] font-medium text-[#8A8378]">
+                Dimensions
               </p>
-              <div className="mt-4 flex h-[156px] items-end border-b border-dashed border-[#F3F4F6]/18 pb-2">
+              <div className="mt-4 flex h-[156px] items-end border-b border-dashed border-[#F3EFE7]/16 pb-2">
                 <div
                   aria-hidden="true"
                   style={{ width: `${blueprintW}px`, height: `${blueprintH}px` }}
-                  className="relative border border-[#F3F4F6]/55 bg-[#F3F4F6]/5"
+                  className="relative rounded-[4px] border border-[#C9B28B]/55 bg-[#F3EFE7]/[0.04]"
                 >
-                  <span className="font-mono-tech absolute -top-5 left-0 text-[10px] text-[#F3F4F6]/50">
-                    W {wMm}
+                  <span className="font-mono-tech absolute -top-6 left-0 text-[12px] text-[#B8B1A6]">
+                    W {wMm} mm
                   </span>
-                  <span className="font-mono-tech absolute top-1/2 -right-12 -translate-y-1/2 text-[10px] text-[#F3F4F6]/50">
-                    H {hMm}
+                  <span className="font-mono-tech absolute top-1/2 -right-18 -translate-y-1/2 text-[12px] text-[#B8B1A6]">
+                    H {hMm} mm
                   </span>
                 </div>
               </div>
-              <p className="mt-3 font-mono-tech text-[11.5px] text-[#F3F4F6]/62">
+              <p className="mt-4 font-sans-brand text-[14.5px] text-[#D4CFC6]">
                 {product.dimensions} · Depth {dMm} mm · {product.weight}
               </p>
             </div>
           </div>
 
-          {/* Right 8 Cols — Pure Swiss Hairline Spec Groups */}
-          <div className="divide-y divide-[#F3F4F6]/12 border-t border-[#F3F4F6]/12 lg:col-span-8">
+          <div className="divide-y divide-[#F3EFE7]/10 lg:col-span-8">
             {product.specGroups.map((group) => (
-              <div key={group.groupTitle} className="py-8 first:pt-6">
-                <h3 className="alpha-index-label text-[#F3F4F6]/48">
+              <div key={group.groupTitle} className="py-8 first:pt-0">
+                <h3 className="font-sans-brand text-[15px] font-medium text-[#C9B28B]">
                   {group.groupTitle}
                 </h3>
-                <dl className="mt-4 divide-y divide-[#F3F4F6]/8">
+                <dl className="mt-4 divide-y divide-[#F3EFE7]/8">
                   {group.items.map((row) => (
                     <div
                       key={row.label}
-                      className="grid grid-cols-1 gap-1 py-3.5 sm:grid-cols-12 sm:items-baseline sm:gap-6"
+                      className="grid grid-cols-1 gap-1 py-4 sm:grid-cols-12 sm:items-baseline sm:gap-6"
                     >
-                      <dt className="text-[14.5px] text-[#F3F4F6]/56 sm:col-span-5">
+                      <dt className="text-[15.5px] text-[#B8B1A6] sm:col-span-5">
                         {row.label}
                       </dt>
-                      <dd className="font-mono-tech text-[13.5px] leading-[1.55] text-[#F3F4F6] sm:col-span-7">
+                      <dd className="font-sans-brand text-[15.5px] leading-[1.55] text-[#F3EFE7] sm:col-span-7">
                         {row.value}
                       </dd>
                     </div>

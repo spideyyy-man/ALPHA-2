@@ -244,110 +244,93 @@ export function AlphaStudioPage({
     <main
       ref={rootRef}
       data-testid="alpha-studio-page"
-      className="min-h-screen bg-[#08090C] pt-20 text-[#F3F4F6]"
+      className="min-h-screen bg-[#11100E] pt-22 text-[#F3EFE7]"
     >
       {/* =====================================================================
-          TOP ARCHITECTURAL STUDIO BAR
+          TOP STUDIO BAR (BORDERLESS, SENTENCE CASE, ZERO QUEUE NUMBERS OR SKU)
           ===================================================================== */}
-      <div className="bg-[#08090C]">
-        <div className="fx-hero-item mx-auto flex max-w-[1680px] flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-8 md:px-10 lg:px-12">
-          <div className="flex flex-wrap items-center gap-2.5 font-mono-tech text-[11px] uppercase tracking-[0.15em] text-[#F3F4F6]/52">
-            <span className="inline-flex items-center gap-2 text-[#F3F4F6]">
-              <span
-                aria-hidden="true"
-                className="h-1.5 w-1.5 rounded-full bg-[#4263FF]"
-              />
-              <span>ALPHA Studio</span>
-            </span>
-            <span aria-hidden="true" className="opacity-35">/</span>
-            <span>{activeFamily.label}</span>
-            <span aria-hidden="true" className="hidden opacity-35 sm:inline">/</span>
-            <span className="hidden text-[#F3F4F6]/78 sm:inline">
-              {catalogueIndex} · {activeProduct.sku}
-            </span>
-          </div>
+      <div className="bg-[#11100E]">
+        <div className="fx-hero-item mx-auto flex max-w-[1680px] flex-wrap items-center justify-between gap-4 px-5 py-3.5 sm:px-8 md:px-10 lg:px-12">
+          <p className="font-sans-brand text-[14.5px] font-medium text-[#C9B28B]">
+            ALPHA Studio
+          </p>
 
-          <div className="flex flex-wrap items-center gap-4 font-mono-tech text-[11px] uppercase tracking-[0.14em]">
+          <div className="flex flex-wrap items-center gap-6 font-sans-brand text-[14.5px]">
             <button
               type="button"
               onClick={() => nav.onNavigateDiscover()}
-              className="inline-flex items-center gap-1.5 text-[#F3F4F6]/62 transition-colors hover:text-[#F3F4F6]"
+              className="alpha-link-quiet"
             >
-              <span>All Instruments</span>
-              <ArrowUpRight className="h-3.5 w-3.5" />
+              <span>All products</span>
+              <ArrowUpRight className="h-4 w-4 stroke-[1.5]" />
             </button>
             <button
               type="button"
               onClick={() => nav.onNavigateCollections()}
-              className="inline-flex items-center gap-1.5 text-[#F3F4F6]/62 transition-colors hover:text-[#F3F4F6]"
+              className="alpha-link-quiet"
             >
-              <Compass className="h-3.5 w-3.5" />
+              <Compass className="h-4 w-4 stroke-[1.5]" />
               <span>3D Gallery</span>
             </button>
           </div>
         </div>
-        <div aria-hidden="true" className="fx-line-draw h-px w-full bg-[#F3F4F6]/12" />
       </div>
 
       {/* =====================================================================
-          SPLIT ARCHITECTURAL WORKBENCH (61% STICKY STAGE / 39% CONSOLE)
+          SPLIT WORKBENCH (61% STICKY 3D STAGE / 39% OPEN-AIR CONFIGURATOR)
           ===================================================================== */}
-      <section className="mx-auto max-w-[1680px] px-4 py-6 sm:px-8 md:px-10 lg:px-12 lg:py-8">
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,61fr)_minmax(380px,39fr)] lg:items-start lg:gap-10 xl:gap-12">
-          {/* LEFT 61% — STICKY LIVE 3D PRODUCT CANVAS */}
+      <section className="mx-auto max-w-[1680px] px-5 py-6 sm:px-8 md:px-10 lg:px-12 lg:py-8">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,61fr)_minmax(380px,39fr)] lg:items-start lg:gap-14">
+          {/* LEFT 61% — STICKY LIVE 3D STAGE (ZERO CORNER BADGES OR BOXES) */}
           <div className="lg:sticky lg:top-24">
             <div
               ref={stageShellRef}
-              className="relative overflow-hidden rounded-[2px] border border-[#F3F4F6]/12 bg-[#0B0D12]"
+              className="relative overflow-hidden rounded-2xl bg-[#11100E]"
             >
-              {/* Top Stage Bar: Left Specimen Tag + Right Mode Toggle (Zero Overlap on 390px Mobile) */}
-              <div className="pointer-events-none absolute top-3 right-3 left-3 z-10 flex items-center justify-between gap-2 sm:top-4 sm:right-4 sm:left-4">
-                <div className="flex min-w-0 items-center gap-2 border border-[#F3F4F6]/14 bg-[#08090C]/86 px-2.5 py-1.5 font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[#F3F4F6]/72 backdrop-blur-md sm:px-3 sm:text-[10.5px]">
-                  <span
-                    aria-hidden="true"
-                    className="h-2 w-2 shrink-0 rounded-full border border-white/25"
-                    style={{ backgroundColor: activeSwatch.chassisHex }}
-                  />
-                  <span className="truncate text-[#F3F4F6]">{activeProduct.shortTitle}</span>
-                  <span aria-hidden="true" className="hidden opacity-35 sm:inline">·</span>
-                  <span className="hidden truncate sm:inline">{activeSwatch.name}</span>
+              {!isFallback2D && (
+                <div className="pointer-events-auto absolute top-4 right-5 z-10 flex items-center gap-5">
+                  <button
+                    type="button"
+                    aria-pressed={stageMode === '3d'}
+                    onClick={() => setStageMode('3d')}
+                    className={`relative py-1 font-sans-brand text-[14px] font-medium transition-colors ${
+                      stageMode === '3d' ? 'text-[#F3EFE7]' : 'text-[#8A8378] hover:text-[#F3EFE7]'
+                    }`}
+                  >
+                    Interactive 3D
+                    {stageMode === '3d' && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-x-0 bottom-0 h-[1.5px] bg-[#C9B28B]"
+                      />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={stageMode === 'portraits'}
+                    onClick={() => setStageMode('portraits')}
+                    className={`relative py-1 font-sans-brand text-[14px] font-medium transition-colors ${
+                      stageMode === 'portraits'
+                        ? 'text-[#F3EFE7]'
+                        : 'text-[#8A8378] hover:text-[#F3EFE7]'
+                    }`}
+                  >
+                    Photos
+                    {stageMode === 'portraits' && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-x-0 bottom-0 h-[1.5px] bg-[#C9B28B]"
+                      />
+                    )}
+                  </button>
                 </div>
-
-                {!isFallback2D && (
-                  <div className="pointer-events-auto flex shrink-0 items-center divide-x divide-[#F3F4F6]/12 rounded-[2px] border border-[#F3F4F6]/14 bg-[#08090C]/88 backdrop-blur-md">
-                    <button
-                      type="button"
-                      aria-pressed={stageMode === '3d'}
-                      onClick={() => setStageMode('3d')}
-                      className={`px-2.5 py-1.5 font-mono-tech text-[10px] uppercase tracking-[0.12em] transition-colors sm:px-3 ${
-                        stageMode === '3d'
-                          ? 'bg-[#F3F4F6] font-medium text-[#08090C]'
-                          : 'text-[#F3F4F6]/62 hover:text-[#F3F4F6]'
-                      }`}
-                    >
-                      Live 3D
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={stageMode === 'portraits'}
-                      onClick={() => setStageMode('portraits')}
-                      className={`px-2.5 py-1.5 font-mono-tech text-[10px] uppercase tracking-[0.12em] transition-colors sm:px-3 ${
-                        stageMode === 'portraits'
-                          ? 'bg-[#F3F4F6] font-medium text-[#08090C]'
-                          : 'text-[#F3F4F6]/62 hover:text-[#F3F4F6]'
-                      }`}
-                    >
-                      Portraits
-                    </button>
-                  </div>
-                )}
-              </div>
+              )}
 
               {/* Live 3D Stage OR Graceful 2D Studio Portrait Fallback */}
               {!isFallback2D && stageMode === '3d' ? (
                 <Suspense
                   fallback={
-                    <div className="relative flex h-[460px] w-full items-center justify-center bg-[#090B10] sm:h-[560px] lg:h-[calc(100vh-140px)]">
+                    <div className="relative flex h-[460px] w-full items-center justify-center bg-[#11100E] sm:h-[560px] lg:h-[calc(100vh-160px)]">
                       <img
                         src={activeProduct.studioPortraits.primary}
                         alt={`${activeProduct.name} in ${activeSwatch.name}`}
@@ -360,13 +343,13 @@ export function AlphaStudioPage({
                     product={activeProduct}
                     finish={activeFinish}
                     quality={quality}
-                    className="h-[460px] w-full sm:h-[560px] lg:h-[calc(100vh-140px)]"
+                    className="h-[460px] w-full sm:h-[560px] lg:h-[calc(100vh-160px)]"
                   />
                 </Suspense>
               ) : (
                 <div
                   data-testid="studio-2d-fallback-stage"
-                  className="relative flex h-[460px] w-full flex-col items-center justify-center bg-[#090B10] sm:h-[560px] lg:h-[calc(100vh-140px)]"
+                  className="relative flex h-[460px] w-full flex-col items-center justify-center bg-[#11100E] sm:h-[560px] lg:h-[calc(100vh-160px)]"
                 >
                   <img
                     src={
@@ -378,33 +361,45 @@ export function AlphaStudioPage({
                     className="h-full w-full object-cover"
                   />
 
-                  <div className="absolute inset-x-4 bottom-4 flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center divide-x divide-[#F3F4F6]/12 rounded-[2px] border border-[#F3F4F6]/16 bg-[#08090C]/90 backdrop-blur-md">
+                  <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-center justify-between gap-4 bg-gradient-to-t from-[#11100E]/90 to-transparent px-6 pt-10 pb-5">
+                    <div className="flex items-center gap-5">
                       <button
                         type="button"
                         onClick={() => setPortraitAngle('primary')}
-                        className={`px-3 py-1.5 font-mono-tech text-[10.5px] uppercase tracking-[0.12em] transition-colors ${
+                        className={`relative py-1 font-sans-brand text-[14px] font-medium transition-colors ${
                           portraitAngle === 'primary'
-                            ? 'bg-[#F3F4F6] font-medium text-[#08090C]'
-                            : 'text-[#F3F4F6]/62 hover:text-[#F3F4F6]'
+                            ? 'text-[#F3EFE7]'
+                            : 'text-[#8A8378] hover:text-[#F3EFE7]'
                         }`}
                       >
-                        Study 01
+                        Studio view
+                        {portraitAngle === 'primary' && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute inset-x-0 bottom-0 h-[1.5px] bg-[#C9B28B]"
+                          />
+                        )}
                       </button>
                       <button
                         type="button"
                         onClick={() => setPortraitAngle('alternate')}
-                        className={`px-3 py-1.5 font-mono-tech text-[10.5px] uppercase tracking-[0.12em] transition-colors ${
+                        className={`relative py-1 font-sans-brand text-[14px] font-medium transition-colors ${
                           portraitAngle === 'alternate'
-                            ? 'bg-[#F3F4F6] font-medium text-[#08090C]'
-                            : 'text-[#F3F4F6]/62 hover:text-[#F3F4F6]'
+                            ? 'text-[#F3EFE7]'
+                            : 'text-[#8A8378] hover:text-[#F3EFE7]'
                         }`}
                       >
-                        Study 02
+                        Detail
+                        {portraitAngle === 'alternate' && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute inset-x-0 bottom-0 h-[1.5px] bg-[#C9B28B]"
+                          />
+                        )}
                       </button>
                     </div>
 
-                    <span className="rounded-[2px] border border-[#F3F4F6]/14 bg-[#08090C]/90 px-3 py-1.5 font-mono-tech text-[10px] uppercase tracking-[0.12em] text-[#F3F4F6]/64 backdrop-blur-md">
+                    <span className="font-sans-brand text-[13.5px] text-[#B8B1A6]">
                       {activeSwatch.materialNote}
                     </span>
                   </div>
@@ -412,99 +407,78 @@ export function AlphaStudioPage({
               )}
             </div>
 
-            {/* Compact Verified Hardware Datum Strip Beneath Stage */}
-            <dl className="grid grid-cols-2 divide-y divide-[#F3F4F6]/10 border-x border-b border-[#F3F4F6]/12 bg-[#0E1015] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-              <div className="px-4 py-3">
-                <dt className="font-mono-tech text-[9.5px] uppercase tracking-[0.14em] text-[#F3F4F6]/42">
-                  {activeProduct.isAccessory ? 'Power Delivery' : 'Amplification'}
+            {/* Clean Readable Specs Strip Beneath Stage (No Hard Table Box!) */}
+            <dl className="mt-6 grid grid-cols-2 gap-6 sm:grid-cols-4">
+              <div>
+                <dt className="font-sans-brand text-[13px] text-[#8A8378]">
+                  {activeProduct.isAccessory ? 'Power delivery' : 'Amplification'}
                 </dt>
-                <dd className="mt-1 truncate font-mono-tech text-[11.5px] text-[#F3F4F6]/88">
+                <dd className="mt-1 font-sans-brand text-[15px] font-medium text-[#F3EFE7]">
                   {activeProduct.powerOutput}
                 </dd>
               </div>
-              <div className="px-4 py-3">
-                <dt className="font-mono-tech text-[9.5px] uppercase tracking-[0.14em] text-[#F3F4F6]/42">
-                  {activeProduct.isAccessory ? 'Acoustic Role' : 'Response'}
+              <div>
+                <dt className="font-sans-brand text-[13px] text-[#8A8378]">
+                  {activeProduct.isAccessory ? 'Isolation' : 'Frequency response'}
                 </dt>
-                <dd className="mt-1 truncate font-mono-tech text-[11.5px] text-[#F3F4F6]/88">
+                <dd className="mt-1 font-sans-brand text-[15px] font-medium text-[#F3EFE7]">
                   {activeProduct.isAccessory
-                    ? 'Sorbothane Isolation'
+                    ? 'Sorbothane damping'
                     : activeProduct.frequencyResponse}
                 </dd>
               </div>
-              <div className="px-4 py-3">
-                <dt className="font-mono-tech text-[9.5px] uppercase tracking-[0.14em] text-[#F3F4F6]/42">
+              <div>
+                <dt className="font-sans-brand text-[13px] text-[#8A8378]">
                   Dimensions
                 </dt>
-                <dd className="mt-1 truncate font-mono-tech text-[11.5px] text-[#F3F4F6]/88">
+                <dd className="mt-1 font-sans-brand text-[15px] font-medium text-[#F3EFE7]">
                   {activeProduct.dimensions}
                 </dd>
               </div>
-              <div className="px-4 py-3">
-                <dt className="font-mono-tech text-[9.5px] uppercase tracking-[0.14em] text-[#F3F4F6]/42">
-                  Mass · Rating
+              <div>
+                <dt className="font-sans-brand text-[13px] text-[#8A8378]">
+                  Weight
                 </dt>
-                <dd className="mt-1 truncate font-mono-tech text-[11.5px] text-[#F3F4F6]/88">
+                <dd className="mt-1 font-sans-brand text-[15px] font-medium text-[#F3EFE7]">
                   {activeProduct.weight}
                 </dd>
               </div>
             </dl>
           </div>
 
-          {/* RIGHT 39% — STUDIO CONFIGURATION CONSOLE */}
+          {/* RIGHT 39% — OPEN-AIR CONFIGURATOR (ZERO STEP NUMBERS OR HARD BOXES) */}
           <div className="flex flex-col">
-            {/* Console Header */}
             <header className="fx-hero-item pb-6">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="alpha-index-label text-[#F3F4F6]/48">
-                  {activeProduct.categoryLabel}
-                </p>
-                <span className="font-mono-tech text-[11px] tracking-[0.14em] text-[#F3F4F6]/46">
-                  {activeProduct.sku}
-                </span>
-              </div>
+              <p className="font-sans-brand text-[14px] font-medium text-[#C9B28B]">
+                {activeProduct.categoryLabel}
+              </p>
 
               <div className="mt-2 flex flex-wrap items-baseline justify-between gap-4">
-                <h1 className="alpha-product-title-compact text-[#F3F4F6]">
+                <h1 className="alpha-product-title-compact text-[#F3EFE7]">
                   {activeProduct.name}
                 </h1>
-                <span className="font-sans-brand text-[24px] font-semibold tabular-nums tracking-[-0.02em] text-[#F3F4F6]">
+                <span className="font-sans-brand text-[26px] font-medium tabular-nums tracking-[-0.02em] text-[#F3EFE7]">
                   {formatUsd(activeProduct.price)}
                 </span>
               </div>
 
-              <p className="mt-3 text-[14.5px] leading-[1.6] text-[#F3F4F6]/64">
+              <p className="mt-3 text-[16.5px] leading-[1.6] text-[#B8B1A6]">
                 {activeProduct.positioningStatement}
               </p>
             </header>
-            <div aria-hidden="true" className="fx-line-draw h-px w-full bg-[#F3F4F6]/12" />
 
-            {/* =============================================================
-                STEP 01 — SELECT INSTRUMENT (ALL 8 VERIFIED PRODUCTS)
-                ============================================================= */}
-            <section
-              aria-labelledby="studio-step-01"
-              className="fx-hero-item py-7"
-            >
-              <div className="flex items-baseline justify-between gap-3">
-                <h2
-                  id="studio-step-01"
-                  className="flex items-center gap-2.5 text-[14px] font-medium tracking-[-0.01em] text-[#F3F4F6]"
-                >
-                  <span className="font-mono-tech text-[11px] tracking-[0.14em] text-[#4263FF]">
-                    01
-                  </span>
-                  <span>Select Instrument</span>
-                </h2>
-                <span className="alpha-index-label text-[#F3F4F6]/42">
-                  0{CATALOG_PRODUCTS.length} Verified Models
-                </span>
-              </div>
+            {/* SELECT PRODUCT */}
+            <section aria-labelledby="studio-step-01" className="fx-hero-item border-t border-[#F3EFE7]/10 py-7">
+              <h2
+                id="studio-step-01"
+                className="font-sans-brand text-[16px] font-medium text-[#F3EFE7]"
+              >
+                Choose a product
+              </h2>
 
-              <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 {CATALOG_PRODUCTS.map((product) => {
                   const isSelected = product.id === activeProduct.id;
-                  const idxLabel = String(product.orbitIndex + 1).padStart(2, '0');
                   return (
                     <button
                       key={product.id}
@@ -512,27 +486,20 @@ export function AlphaStudioPage({
                       data-testid={`studio-select-${product.id}`}
                       aria-pressed={isSelected}
                       onClick={() => handleSelectProduct(product)}
-                      className={`group relative flex items-center justify-between gap-3 rounded-[2px] border px-3.5 py-3 text-left transition-colors ${
+                      className={`flex items-center justify-between gap-3 rounded-xl px-4 py-3.5 text-left transition-colors ${
                         isSelected
-                          ? 'border-[#F3F4F6]/80 bg-[#151821] text-[#F3F4F6]'
-                          : 'border-[#F3F4F6]/12 bg-[#0E1015] text-[#F3F4F6]/74 hover:border-[#F3F4F6]/34 hover:text-[#F3F4F6]'
+                          ? 'bg-[#F3EFE7] text-[#11100E]'
+                          : 'bg-[#181613] text-[#F3EFE7] hover:bg-[#221F1B]'
                       }`}
                     >
-                      {isSelected && (
-                        <span
-                          aria-hidden="true"
-                          className="absolute inset-y-0 left-0 w-[2px] bg-[#4263FF]"
-                        />
-                      )}
-                      <div className="min-w-0">
-                        <span className="block font-mono-tech text-[9.5px] uppercase tracking-[0.14em] text-[#F3F4F6]/42">
-                          {idxLabel} · {product.isAccessory ? 'Accessory' : 'Instrument'}
-                        </span>
-                        <span className="mt-0.5 block truncate text-[13.5px] font-medium">
-                          {product.shortTitle}
-                        </span>
-                      </div>
-                      <span className="shrink-0 font-mono-tech text-[12px] tabular-nums text-[#F3F4F6]/82">
+                      <span className="truncate text-[14.5px] font-medium">
+                        {product.shortTitle}
+                      </span>
+                      <span
+                        className={`shrink-0 font-sans-brand text-[14px] tabular-nums ${
+                          isSelected ? 'text-[#11100E]/80' : 'text-[#B8B1A6]'
+                        }`}
+                      >
                         {formatUsd(product.price)}
                       </span>
                     </button>
@@ -540,29 +507,15 @@ export function AlphaStudioPage({
                 })}
               </div>
             </section>
-            <div aria-hidden="true" className="fx-line-draw h-px w-full bg-[#F3F4F6]/12" />
 
-            {/* =============================================================
-                STEP 02 — VERIFIED MATERIAL FINISH (ACTIVE PRODUCT ONLY)
-                ============================================================= */}
-            <section
-              aria-labelledby="studio-step-02"
-              className="fx-hero-item py-7"
-            >
-              <div className="flex items-baseline justify-between gap-3">
-                <h2
-                  id="studio-step-02"
-                  className="flex items-center gap-2.5 text-[14px] font-medium tracking-[-0.01em] text-[#F3F4F6]"
-                >
-                  <span className="font-mono-tech text-[11px] tracking-[0.14em] text-[#26C6DA]">
-                    02
-                  </span>
-                  <span>Verified Material Finish</span>
-                </h2>
-                <span className="alpha-index-label text-[#F3F4F6]/42">
-                  0{activeProduct.availableFinishes.length} Supported
-                </span>
-              </div>
+            {/* MATERIAL FINISH */}
+            <section aria-labelledby="studio-step-02" className="fx-hero-item border-t border-[#F3EFE7]/10 py-7">
+              <h2
+                id="studio-step-02"
+                className="font-sans-brand text-[16px] font-medium text-[#F3EFE7]"
+              >
+                Finish
+              </h2>
 
               <div className="mt-4 space-y-2.5">
                 {activeProduct.availableFinishes.map((fid) => {
@@ -575,45 +528,28 @@ export function AlphaStudioPage({
                       data-testid={`studio-finish-${fid}`}
                       aria-pressed={isSelected}
                       onClick={() => handleSelectFinishForActive(fid)}
-                      className={`flex w-full items-center gap-4 rounded-[2px] border p-3.5 text-left transition-colors ${
+                      className={`flex w-full items-center gap-4 rounded-xl p-4 text-left transition-colors ${
                         isSelected
-                          ? 'border-[#F3F4F6]/82 bg-[#151821]'
-                          : 'border-[#F3F4F6]/12 bg-[#0E1015] hover:border-[#F3F4F6]/34'
+                          ? 'bg-[#221F1B] ring-1 ring-[#C9B28B]/55'
+                          : 'bg-[#181613] hover:bg-[#1E1B18]'
                       }`}
                     >
-                      {/* Tactile Hardware Swatch Specimen */}
                       <span
                         aria-hidden="true"
-                        className="relative flex h-11 w-11 shrink-0 items-end overflow-hidden rounded-[2px] border border-white/20"
+                        className="h-9 w-9 shrink-0 rounded-full ring-1 ring-white/20"
                         style={{ backgroundColor: sw.chassisHex }}
-                      >
-                        <span
-                          className="h-1.5 w-full"
-                          style={{ backgroundColor: sw.trimHex }}
-                        />
-                        <span
-                          className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full"
-                          style={{ backgroundColor: sw.accentSlitHex }}
-                        />
-                      </span>
+                      />
 
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center justify-between gap-2">
-                          <span className="text-[14.5px] font-medium text-[#F3F4F6]">
+                          <span className="text-[15.5px] font-medium text-[#F3EFE7]">
                             {sw.name}
                           </span>
-                          {isSelected ? (
-                            <span className="inline-flex items-center gap-1 font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[#26C6DA]">
-                              <Check className="h-3.5 w-3.5" />
-                              <span>Active</span>
-                            </span>
-                          ) : (
-                            <span className="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[#F3F4F6]/38">
-                              Select
-                            </span>
+                          {isSelected && (
+                            <Check className="h-4 w-4 text-[#C9B28B] stroke-[1.75]" />
                           )}
                         </span>
-                        <span className="mt-1 block text-[12.5px] leading-snug text-[#F3F4F6]/56">
+                        <span className="mt-1 block text-[13.5px] leading-[1.45] text-[#B8B1A6]">
                           {sw.materialNote}
                         </span>
                       </span>
@@ -622,31 +558,17 @@ export function AlphaStudioPage({
                 })}
               </div>
             </section>
-            <div aria-hidden="true" className="fx-line-draw h-px w-full bg-[#F3F4F6]/12" />
 
-            {/* =============================================================
-                STEP 03 — VERIFIED SYSTEM COMPANION (ONLY WHEN COMPATIBLE)
-                ============================================================= */}
+            {/* COMPATIBLE COMPANION */}
             {compatibleProducts.length > 0 && (
               <>
-                <section
-                  aria-labelledby="studio-step-03"
-                  className="fx-reveal py-7"
-                >
-                <div className="flex items-baseline justify-between gap-3">
+                <section aria-labelledby="studio-step-03" className="fx-reveal border-t border-[#F3EFE7]/10 py-7">
                   <h2
                     id="studio-step-03"
-                    className="flex items-center gap-2.5 text-[14px] font-medium tracking-[-0.01em] text-[#F3F4F6]"
+                    className="font-sans-brand text-[16px] font-medium text-[#F3EFE7]"
                   >
-                    <span className="font-mono-tech text-[11px] tracking-[0.14em] text-[#C9EF69]">
-                      03
-                    </span>
-                    <span>Verified System Companion</span>
+                    Add a companion
                   </h2>
-                  <span className="alpha-index-label text-[#F3F4F6]/42">
-                    Optional Pairing
-                  </span>
-                </div>
 
                 <p className="mt-2 text-[13px] leading-relaxed text-[#F3F4F6]/54">
                   Verified ALPHA hardware engineered for direct compatibility with{' '}

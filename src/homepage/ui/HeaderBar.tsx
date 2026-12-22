@@ -138,12 +138,12 @@ export function HeaderBar({
           isVisible ? 'opacity-100' : 'pointer-events-none opacity-0'
         } ${
           solidHeader || activeMega
-            ? 'border-b border-[#F3F4F6]/10 bg-[#08090C]/92 backdrop-blur-md'
-            : 'bg-gradient-to-b from-[#08090C]/80 via-[#08090C]/28 to-transparent'
+            ? 'bg-[#11100E]/92 backdrop-blur-xl'
+            : 'bg-gradient-to-b from-[#11100E]/82 via-[#11100E]/28 to-transparent'
         }`}
       >
         <div className="mx-auto flex max-w-[1620px] items-center justify-between gap-4 px-5 py-4 md:px-12 md:py-5">
-          {/* Frameless Architectural Monogram Wordmark */}
+          {/* Frameless Wordmark */}
           <button
             type="button"
             onClick={() => {
@@ -154,20 +154,16 @@ export function HeaderBar({
                 nav.onNavigateHome();
               }
             }}
-            className="group inline-flex items-center gap-3 font-sans-brand text-[14px] font-semibold tracking-[0.28em] text-[#F3F4F6] transition-opacity hover:opacity-80"
+            className="group inline-flex items-center gap-3 font-sans-brand text-[15px] font-semibold tracking-[0.22em] text-[#F3EFE7] transition-opacity hover:opacity-80"
             aria-label="ALPHA Home"
           >
-            <span
-              className="h-[1px] w-4 bg-[#F3F4F6]/65 transition-all duration-300 group-hover:w-6 group-hover:bg-[#F3F4F6]"
-              aria-hidden="true"
-            />
             <span>ALPHA</span>
           </button>
 
-          {/* Desktop Primary Navigation (Minimal, Direct Flagship Access + Structured Mega-Hover) */}
+          {/* Desktop Primary Navigation (14px General Sans, Sentence Case, Zero Slop Tracking) */}
           <nav
             aria-label="Primary Navigation"
-            className="flex items-center gap-4 font-mono-tech text-[11px] uppercase tracking-[0.15em] text-[#F3F4F6]/70 lg:gap-7"
+            className="flex items-center gap-5 font-sans-brand text-[14px] font-medium text-[#B8B1A6] lg:gap-8"
           >
             {isSubpage && (
               <button
@@ -177,7 +173,7 @@ export function HeaderBar({
                   setActiveMega(null);
                   nav.onNavigateHome();
                 }}
-                className="hidden transition-colors hover:text-[#F3F4F6] md:inline-block"
+                className="hidden transition-colors hover:text-[#F3EFE7] md:inline-block"
               >
                 Home
               </button>
@@ -193,15 +189,15 @@ export function HeaderBar({
                 setActiveMega(null);
                 nav.onNavigateCollections();
               }}
-              className={`relative py-0.5 transition-colors hover:text-[#F3F4F6] ${
-                isNavActive('collections') || isNavActive('discover') ? 'text-[#F3F4F6]' : ''
+              className={`relative py-1 transition-colors hover:text-[#F3EFE7] ${
+                isNavActive('collections') || isNavActive('discover') ? 'text-[#F3EFE7]' : ''
               }`}
             >
               <span>Collections</span>
               {(isNavActive('collections') || isNavActive('discover')) && (
                 <span
                   aria-hidden="true"
-                  className="absolute inset-x-0 -bottom-0.5 h-[1px] bg-[#F3F4F6]"
+                  className="absolute inset-x-0 bottom-0 h-[1.5px] bg-[#C9B28B]"
                 />
               )}
             </button>
@@ -214,15 +210,15 @@ export function HeaderBar({
                 setActiveMega(null);
                 nav.onNavigateStudio();
               }}
-              className={`relative hidden py-0.5 transition-colors hover:text-[#F3F4F6] lg:inline-block ${
-                isNavActive('studio') ? 'text-[#F3F4F6]' : ''
+              className={`relative hidden py-1 transition-colors hover:text-[#F3EFE7] lg:inline-block ${
+                isNavActive('studio') ? 'text-[#F3EFE7]' : ''
               }`}
             >
               <span>Studio</span>
               {isNavActive('studio') && (
                 <span
                   aria-hidden="true"
-                  className="absolute inset-x-0 -bottom-0.5 h-[1px] bg-[#F3F4F6]"
+                  className="absolute inset-x-0 bottom-0 h-[1.5px] bg-[#C9B28B]"
                 />
               )}
             </button>
@@ -237,15 +233,15 @@ export function HeaderBar({
                 setActiveMega(null);
                 nav.onNavigateEngineering();
               }}
-              className={`relative hidden py-0.5 transition-colors hover:text-[#F3F4F6] lg:inline-block ${
-                isNavActive('engineering') ? 'text-[#F3F4F6]' : ''
+              className={`relative hidden py-1 transition-colors hover:text-[#F3EFE7] lg:inline-block ${
+                isNavActive('engineering') ? 'text-[#F3EFE7]' : ''
               }`}
             >
               <span>Engineering</span>
               {isNavActive('engineering') && (
                 <span
                   aria-hidden="true"
-                  className="absolute inset-x-0 -bottom-0.5 h-[1px] bg-[#F3F4F6]"
+                  className="absolute inset-x-0 bottom-0 h-[1.5px] bg-[#C9B28B]"
                 />
               )}
             </button>
@@ -260,15 +256,15 @@ export function HeaderBar({
                 setActiveMega(null);
                 nav.onNavigateOurWorld();
               }}
-              className={`relative hidden py-0.5 transition-colors hover:text-[#F3F4F6] lg:inline-block ${
-                isNavActive('our-world') ? 'text-[#F3F4F6]' : ''
+              className={`relative hidden py-1 transition-colors hover:text-[#F3EFE7] lg:inline-block ${
+                isNavActive('our-world') ? 'text-[#F3EFE7]' : ''
               }`}
             >
               <span>Our World</span>
               {isNavActive('our-world') && (
                 <span
                   aria-hidden="true"
-                  className="absolute inset-x-0 -bottom-0.5 h-[1px] bg-[#F3F4F6]"
+                  className="absolute inset-x-0 bottom-0 h-[1.5px] bg-[#C9B28B]"
                 />
               )}
             </button>
@@ -280,26 +276,26 @@ export function HeaderBar({
                 onClick={() => installationSound.toggle()}
                 aria-pressed={soundEnabled}
                 aria-label={soundEnabled ? 'Mute sound' : 'Enable sound'}
-                className="flex items-center gap-2 transition-colors hover:text-[#F3F4F6]"
+                className="flex items-center gap-2 transition-colors hover:text-[#F3EFE7]"
               >
                 <span className="flex h-3 items-end gap-[2px]" aria-hidden="true">
                   <span
                     className={`w-[1.5px] bg-current transition-all duration-300 ${
-                      soundEnabled ? 'h-2.5 text-[#F3F4F6]' : 'h-1 opacity-40'
+                      soundEnabled ? 'h-2.5 text-[#F3EFE7]' : 'h-1 opacity-40'
                     }`}
                   />
                   <span
                     className={`w-[1.5px] bg-current transition-all duration-300 ${
-                      soundEnabled ? 'h-3 text-[#26C6DA]' : 'h-1.5 opacity-40'
+                      soundEnabled ? 'h-3 text-[#C9B28B]' : 'h-1.5 opacity-40'
                     }`}
                   />
                   <span
                     className={`w-[1.5px] bg-current transition-all duration-300 ${
-                      soundEnabled ? 'h-2 text-[#F3F4F6]' : 'h-1 opacity-40'
+                      soundEnabled ? 'h-2 text-[#F3EFE7]' : 'h-1 opacity-40'
                     }`}
                   />
                 </span>
-                <span className="hidden xl:inline">{soundEnabled ? 'Sound' : 'Sound'}</span>
+                <span className="hidden xl:inline">Sound</span>
               </button>
             )}
 
@@ -311,9 +307,9 @@ export function HeaderBar({
                 onOpenSearch();
               }}
               aria-label="Search ALPHA"
-              className="inline-flex items-center gap-1.5 transition-colors hover:text-[#F3F4F6]"
+              className="inline-flex items-center gap-1.5 transition-colors hover:text-[#F3EFE7]"
             >
-              <Search className="h-3.5 w-3.5" />
+              <Search className="h-4 w-4 stroke-[1.5]" />
               <span className="hidden xl:inline">Search</span>
             </button>
 
@@ -325,9 +321,9 @@ export function HeaderBar({
                 onOpenBag();
               }}
               aria-label={`Cart (${bagCount} items)`}
-              className="inline-flex items-center gap-1.5 text-[#F3F4F6] transition-opacity hover:opacity-80"
+              className="inline-flex items-center gap-1.5 text-[#F3EFE7] transition-opacity hover:opacity-80"
             >
-              <ShoppingBag className="h-3.5 w-3.5" />
+              <ShoppingBag className="h-4 w-4 stroke-[1.5]" />
               <span className="tabular-nums">{bagCount}</span>
             </button>
 
@@ -338,7 +334,7 @@ export function HeaderBar({
                 setActiveMega(null);
                 setMenuOpen(true);
               }}
-              className="border-b border-[#F3F4F6]/28 pb-0.5 text-[#F3F4F6] transition-colors hover:border-[#F3F4F6]"
+              className="text-[#F3EFE7] transition-opacity hover:opacity-75"
             >
               Menu
             </button>

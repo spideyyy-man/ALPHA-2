@@ -232,7 +232,7 @@ export function ProductFocusEditorial({
 
         <div
           ref={hintWrapRef}
-          className={`relative z-10 flex items-center gap-3 ${
+          className={`relative z-10 flex items-center gap-4 ${
             isEditorialRight ? 'md:justify-start' : 'md:justify-end'
           }`}
           style={{ opacity: 0 }}
@@ -240,29 +240,29 @@ export function ProductFocusEditorial({
           {!timeline.hasInteractedWithProduct && (
             <span
               data-testid="drag-hint"
-              className="rounded-[2px] border border-[#F3F4F6]/16 bg-[#08090C]/80 px-3 py-1.5 font-mono-tech text-[10.5px] uppercase tracking-[0.14em] text-[#F3F4F6]/75 backdrop-blur-md"
+              className="font-sans-brand text-[14px] text-[#B8B1A6]"
             >
-              {placement.interactionHint}
+              Drag to rotate
             </span>
           )}
 
           {timeline.canInteractWithProduct && (
-            <div className="pointer-events-auto hidden items-center divide-x divide-[#F3F4F6]/12 border border-[#F3F4F6]/16 bg-[#08090C]/82 rounded-[2px] md:flex">
+            <div className="pointer-events-auto hidden items-center gap-1 md:flex">
               <button
                 type="button"
                 aria-label="Zoom out"
                 onClick={() => adjustProductZoom(0.08)}
-                className="flex h-8 w-8 items-center justify-center text-[#F3F4F6]/75 transition-colors hover:bg-[#F3F4F6]/10 hover:text-[#F3F4F6]"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-[#B8B1A6] transition-colors hover:bg-[#F3EFE7]/10 hover:text-[#F3EFE7] active:scale-95"
               >
-                <Minus className="h-3.5 w-3.5" />
+                <Minus className="h-4 w-4 stroke-[1.5]" />
               </button>
               <button
                 type="button"
                 aria-label="Zoom in"
                 onClick={() => adjustProductZoom(-0.08)}
-                className="flex h-8 w-8 items-center justify-center text-[#F3F4F6]/75 transition-colors hover:bg-[#F3F4F6]/10 hover:text-[#F3F4F6]"
+                className="flex h-8 w-8 items-center justify-center rounded-full text-[#B8B1A6] transition-colors hover:bg-[#F3EFE7]/10 hover:text-[#F3EFE7] active:scale-95"
               >
-                <Plus className="h-3.5 w-3.5" />
+                <Plus className="h-4 w-4 stroke-[1.5]" />
               </button>
             </div>
           )}
@@ -272,55 +272,48 @@ export function ProductFocusEditorial({
               type="button"
               data-testid="reset-view-btn"
               onClick={() => resetProductInspection()}
-              className="pointer-events-auto inline-flex h-8 items-center gap-1.5 rounded-[2px] border border-[#F3F4F6]/28 bg-[#08090C]/90 px-3 font-mono-tech text-[10.5px] uppercase tracking-[0.14em] text-[#F3F4F6] transition-colors hover:bg-[#F3F4F6] hover:text-[#08090C]"
+              className="alpha-link-quiet pointer-events-auto text-[14px]"
             >
-              <RotateCcw className="h-3 w-3" />
-              <span>Reset View</span>
+              <RotateCcw className="h-4 w-4 stroke-[1.5]" />
+              <span>Reset view</span>
             </button>
           )}
         </div>
       </div>
 
       {/* =====================================================================
-          42% FRAMELESS SWISS ARCHITECTURAL EDITORIAL SHEET
+          42% OPEN-AIR EDITORIAL SHEET (ZERO BOXES, ZERO QUEUE NUMBERS, BIG READABLE DETAILS)
           ===================================================================== */}
       <aside
         aria-label={product.name}
-        className={`pointer-events-auto relative z-10 w-full bg-gradient-to-t from-[#08090C] via-[#08090C]/96 to-transparent px-5 pt-4 pb-5 md:w-[42%] md:max-w-[540px] md:bg-none md:pt-0 md:pb-0 ${
-          isEditorialRight ? 'md:pr-14 md:pl-4' : 'md:pl-14 md:pr-4'
+        className={`pointer-events-auto relative z-10 w-full bg-gradient-to-t from-[#11100E] via-[#11100E]/96 to-transparent px-6 pt-5 pb-6 md:w-[44%] md:max-w-[540px] md:bg-none md:pt-0 md:pb-0 ${
+          isEditorialRight ? 'md:pr-14 md:pl-6' : 'md:pl-14 md:pr-6'
         }`}
       >
         <div ref={crossWrapRef} className="will-change-transform">
-          {/* 1. Architectural Index Header */}
-          <div
-            ref={eyebrowRef}
-            className="flex items-center justify-between gap-3 border-b border-[#F3F4F6]/12 pb-3"
-            style={{ opacity: 0 }}
-          >
-            <span className="alpha-index-label text-[#F3F4F6]/58">
-              0{stopIdx + 1} / 05 — {product.categoryLabel}
-            </span>
-            <span className="font-mono-tech text-[10.5px] tracking-[0.14em] text-[#F3F4F6]/40">
-              {product.sku}
+          {/* 1. Category (Zero 01/05 Queue Number, Zero SKU) */}
+          <div ref={eyebrowRef} style={{ opacity: 0 }}>
+            <span className="font-sans-brand text-[14px] font-medium text-[#C9B28B]">
+              {product.categoryLabel}
             </span>
           </div>
 
-          {/* 2. Monumental General Sans Product Name */}
-          <div className="overflow-hidden pt-3 md:pt-4">
+          {/* 2. Monumental Instrument Serif Product Name */}
+          <div className="overflow-hidden pt-2">
             <h2
               ref={nameRef}
               data-testid="focused-product-name"
-              className="alpha-product-title-compact text-[#F3F4F6]"
+              className="alpha-product-title-compact text-[#F3EFE7]"
               style={{ opacity: 0 }}
             >
               {product.name}
             </h2>
           </div>
 
-          {/* 3. Editorial Positioning Statement */}
+          {/* 3. Large Readable Positioning Statement */}
           <p
             ref={headlineRef}
-            className="alpha-positioning-line mt-2 line-clamp-2 text-[15px] text-[#F3F4F6]/82 md:mt-3 md:line-clamp-none md:text-[18px]"
+            className="mt-3 line-clamp-2 text-[17px] leading-[1.55] text-[#D4CFC6] md:line-clamp-none md:text-[18px]"
             style={{ opacity: 0 }}
           >
             {product.positioningStatement}
@@ -329,140 +322,127 @@ export function ProductFocusEditorial({
           {/* 4. Concise Supporting Copy */}
           <p
             ref={copyRef}
-            className="mt-2 hidden text-[14.5px] leading-[1.64] text-[#F3F4F6]/56 md:mt-3 md:block"
+            className="mt-3 hidden text-[15.5px] leading-[1.64] text-[#B8B1A6] md:block"
             style={{ opacity: 0 }}
           >
             {product.description}
           </p>
 
-          {/* 5. Frameless 3-Column Architectural Telemetry Strip + Finish Selector */}
-          <div ref={specsRef} className="mt-4 md:mt-6" style={{ opacity: 0 }}>
-            <div className="hidden grid-cols-3 divide-x divide-[#F3F4F6]/12 border-y border-[#F3F4F6]/12 py-3.5 md:grid">
-              {product.keyBenefits.map((b, i) => (
-                <div
-                  key={b.title}
-                  className={`${i === 0 ? 'pr-3.5' : i === 2 ? 'pl-3.5' : 'px-3.5'}`}
-                >
-                  <p className="font-mono-tech text-[12px] font-medium text-[#F3F4F6]">
+          {/* 5. Open 3-Column Specifications (No Grid Borders!) + Finish Selector */}
+          <div ref={specsRef} className="mt-6" style={{ opacity: 0 }}>
+            <div className="hidden grid-cols-3 gap-5 md:grid">
+              {product.keyBenefits.map((b) => (
+                <div key={b.title}>
+                  <p className="font-sans-brand text-[17px] font-medium text-[#F3EFE7] lg:text-[18px]">
                     {b.metric}
                   </p>
-                  <p className="mt-1 text-[12px] leading-snug text-[#F3F4F6]/52">
+                  <p className="mt-1 text-[13.5px] leading-[1.4] text-[#9A9388]">
                     {b.title}
                   </p>
                 </div>
               ))}
             </div>
 
-            {/* Mobile compact hairline specs */}
-            <div className="flex flex-wrap gap-3 border-y border-[#F3F4F6]/12 py-2.5 md:hidden">
+            {/* Mobile specs */}
+            <div className="flex flex-wrap gap-4 md:hidden">
               {product.essentialSpecs.slice(0, 2).map((s) => (
-                <span
-                  key={s.label}
-                  className="font-mono-tech text-[11px] text-[#F3F4F6]/72"
-                >
+                <span key={s.label} className="font-sans-brand text-[14px] text-[#B8B1A6]">
                   {s.value}
                 </span>
               ))}
             </div>
 
             {/* Finish Swatch Row */}
-            <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3 md:mt-5">
-              <div className="flex items-center gap-3.5">
-                <div className="flex items-center gap-2.5">
-                  {product.availableFinishes.map((finId) => {
-                    const sw = FINISH_SWATCHES[finId];
-                    const selected = finId === activeFinish;
-                    return (
-                      <button
-                        key={finId}
-                        type="button"
-                        data-testid={`finish-swatch-${finId}`}
-                        onClick={() => {
-                          installationSound.triggerUiTick(680);
-                          onSelectFinish(product.id, finId);
-                        }}
-                        aria-label={sw.name}
-                        aria-pressed={selected}
-                        className={`h-5 w-5 rounded-full border border-white/25 transition-transform ${
-                          selected
-                            ? 'scale-120 ring-1 ring-[#F3F4F6] ring-offset-2 ring-offset-[#08090C]'
-                            : 'opacity-70 hover:opacity-100'
-                        }`}
-                        style={{ backgroundColor: sw.chassisHex }}
-                      />
-                    );
-                  })}
-                </div>
-                <div>
-                  <span
-                    data-testid="active-finish-label"
-                    className="block text-[13.5px] font-medium text-[#F3F4F6]"
-                  >
-                    {activeSwatch.name}
+            <div className="mt-6 flex items-start gap-4">
+              <div className="mt-0.5 flex shrink-0 items-center gap-3">
+                {product.availableFinishes.map((finId) => {
+                  const sw = FINISH_SWATCHES[finId];
+                  const selected = finId === activeFinish;
+                  return (
+                    <button
+                      key={finId}
+                      type="button"
+                      data-testid={`finish-swatch-${finId}`}
+                      onClick={() => {
+                        installationSound.triggerUiTick(680);
+                        onSelectFinish(product.id, finId);
+                      }}
+                      aria-label={sw.name}
+                      aria-pressed={selected}
+                      className={`h-6 w-6 rounded-full transition-transform duration-150 ${
+                        selected
+                          ? 'scale-110 ring-2 ring-[#F3EFE7] ring-offset-2 ring-offset-[#11100E]'
+                          : 'opacity-72 ring-1 ring-white/25 hover:scale-105 hover:opacity-100'
+                      }`}
+                      style={{ backgroundColor: sw.chassisHex }}
+                    />
+                  );
+                })}
+              </div>
+              <div>
+                <span
+                  data-testid="active-finish-label"
+                  className="block text-[15px] font-medium text-[#F3EFE7]"
+                >
+                  {activeSwatch.name}
+                </span>
+                <span className="mt-0.5 hidden text-[13.5px] leading-[1.45] text-[#9A9388] md:block">
+                  {activeSwatch.materialNote}
+                </span>
+                {compatibleNames && (
+                  <span className="mt-1 hidden text-[13px] text-[#C9B28B] md:block">
+                    Pairs with {compatibleNames}
                   </span>
-                  <span className="hidden font-mono-tech text-[10.5px] text-[#F3F4F6]/48 md:block">
-                    {activeSwatch.materialNote}
-                  </span>
-                  {compatibleNames && (
-                    <span className="hidden font-mono-tech text-[10px] uppercase tracking-[0.12em] text-[#C6AE87]/78 md:block">
-                      Pairs with {compatibleNames}
-                    </span>
-                  )}
-                </div>
+                )}
               </div>
             </div>
           </div>
 
-          {/* 6. Price & Inverted Alabaster Monolith Action Row */}
+          {/* 6. Price & Clean Primary Pill + Borderless Links */}
           <div
             ref={actionRef}
-            className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-[#F3F4F6]/12 pt-4 md:mt-6 md:pt-5"
+            className="mt-7 flex flex-wrap items-center gap-6"
             style={{ opacity: 0 }}
           >
             <span
               data-testid="focused-product-price"
-              className="font-sans-brand text-[26px] font-semibold tracking-[-0.03em] tabular-nums text-[#F3F4F6] md:text-[32px]"
+              className="font-sans-brand text-[28px] font-medium tracking-[-0.025em] tabular-nums text-[#F3EFE7] md:text-[34px]"
             >
               ${product.price.toLocaleString()}
             </span>
 
-            <div className="flex flex-wrap items-center gap-2.5 md:gap-3">
-              <Magnetic strength={7}>
-                <button
-                  type="button"
-                  data-testid="add-to-bag-btn"
-                  onClick={() => {
-                    installationSound.triggerUiTick(760);
-                    onAddToBag(product.id, activeFinish);
-                  }}
-                  className="alpha-btn-monolith group px-6 py-2.5 text-[13.5px] md:px-7 md:py-3"
-                >
-                  <span className="alpha-btn-roll">
-                    <span>Reserve</span>
-                    <span aria-hidden="true">Reserve</span>
-                  </span>
-                </button>
-              </Magnetic>
-
+            <Magnetic strength={6}>
               <button
                 type="button"
-                data-testid="open-specs-btn"
-                onClick={() => onOpenSpecs(product)}
-                className="alpha-btn-hairline px-4 py-2.5 text-[13px] md:py-3"
+                data-testid="add-to-bag-btn"
+                onClick={() => {
+                  installationSound.triggerUiTick(760);
+                  onAddToBag(product.id, activeFinish);
+                }}
+                className="alpha-btn-monolith px-7 py-3 text-[15px]"
               >
-                Specs
+                Add to bag
               </button>
+            </Magnetic>
 
-              <button
-                type="button"
-                data-testid="focused-product-route-btn"
-                onClick={() => onNavigateProduct(product.id)}
-                className="inline-flex items-center gap-1 px-1.5 py-2 font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#F3F4F6]/62 transition-colors hover:text-[#F3F4F6]"
-              >
-                <span>Details</span>
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </button>
-            </div>
+            <button
+              type="button"
+              data-testid="open-specs-btn"
+              onClick={() => onOpenSpecs(product)}
+              className="alpha-link-quiet text-[14.5px]"
+            >
+              Specifications
+            </button>
+
+            <button
+              type="button"
+              data-testid="focused-product-route-btn"
+              onClick={() => onNavigateProduct(product.id)}
+              className="alpha-link-quiet text-[14.5px] text-[#F3EFE7]/85 hover:text-[#FFFFFF]"
+            >
+              <span>Full details</span>
+              <ArrowUpRight className="h-4 w-4 stroke-[1.5]" />
+            </button>
           </div>
         </div>
       </aside>

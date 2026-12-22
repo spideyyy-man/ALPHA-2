@@ -29,16 +29,19 @@
 }
 
 @theme {
-  --color-void: #08090C;
-  --color-elevated: #0E1015;
-  --color-subtle: #151821;
-  --color-gallery: #F1EFEA;
-  --color-ink: #F3F4F6;
-  --color-ink-dark: #121316;
-  --color-alpha-blue: #4263FF;
-  --color-alpha-cyan: #26C6DA;
-  --color-alpha-violet: #9B83FF;
-  --color-alpha-lime: #C9EF69;
+  --color-void: #11100E;
+  --color-elevated: #181613;
+  --color-subtle: #211E1A;
+  --color-gallery: #F3EFE7;
+  --color-ink: #F3EFE7;
+  --color-ink-secondary: #B8B1A6;
+  --color-ink-muted: #8A8378;
+  --color-ink-dark: #161411;
+  --color-accent: #C9B28B;
+  --color-alpha-blue: #C9B28B;
+  --color-alpha-cyan: #C9B28B;
+  --color-alpha-violet: #9B9388;
+  --color-alpha-lime: #C9B28B;
 
   --font-editorial: 'Instrument Serif', Georgia, serif;
   --font-sans: 'General Sans', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -46,32 +49,34 @@
 }
 
 :root {
-  --surface-void: #08090C;
-  --surface-elevated: #0E1015;
-  --surface-subtle: #151821;
-  --surface-gallery: #F1EFEA;
+  --surface-void: #11100E;
+  --surface-elevated: #181613;
+  --surface-subtle: #211E1A;
+  --surface-gallery: #F3EFE7;
 
-  --ink-primary: #F3F4F6;
-  --ink-secondary: rgba(243, 244, 246, 0.64);
-  --ink-muted: rgba(243, 244, 246, 0.42);
-  --ink-dark: #121316;
-  --ink-dark-muted: rgba(18, 19, 22, 0.58);
+  --ink-primary: #F3EFE7;
+  --ink-secondary: #B8B1A6;
+  --ink-muted: #8A8378;
+  --ink-dark: #161411;
+  --ink-dark-muted: #5A5349;
 
-  --hairline-subtle: rgba(243, 244, 246, 0.11);
-  --hairline-strong: rgba(243, 244, 246, 0.24);
-  --hairline-dark: rgba(18, 19, 22, 0.14);
+  --accent-bronze: #C9B28B;
+  --hairline-subtle: rgba(243, 239, 231, 0.08);
+  --hairline-strong: rgba(243, 239, 231, 0.16);
+  --hairline-dark: rgba(22, 20, 17, 0.12);
 
-  /* Backward-compatible custom properties */
-  --alpha-deep-space: #08090C;
-  --alpha-deep-elevated: #0E1015;
-  --alpha-soft-graphite: #1F232E;
-  --alpha-muted-silver: #A3AAB8;
-  --alpha-frost: #F3F4F6;
-  --alpha-electric-blue: #4263FF;
-  --alpha-ion-cyan: #26C6DA;
-  --alpha-violet: #9B83FF;
-  --alpha-acid-lime: #C9EF69;
+  /* Backward-compatible custom properties unified onto the Warm Obsidian ramp */
+  --alpha-deep-space: #11100E;
+  --alpha-deep-elevated: #181613;
+  --alpha-soft-graphite: #26231F;
+  --alpha-muted-silver: #B8B1A6;
+  --alpha-frost: #F3EFE7;
+  --alpha-electric-blue: #C9B28B;
+  --alpha-ion-cyan: #C9B28B;
+  --alpha-violet: #9B9388;
+  --alpha-acid-lime: #C9B28B;
 
+  --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
   --font-serif: 'Instrument Serif', Georgia, serif;
   --font-sans: 'General Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
@@ -123,7 +128,7 @@
   button:focus-visible,
   a:focus-visible,
   [tabindex]:focus-visible {
-    outline: 1.5px solid var(--alpha-ion-cyan);
+    outline: 1.5px solid var(--accent-bronze);
     outline-offset: 3px;
   }
 }
@@ -163,89 +168,91 @@
     font-weight: 400;
   }
 
-  /* 3. Monumental Product Name (General Sans Semibold) */
+  /* 3. Monumental Product Name (Instrument Serif Display) */
   .alpha-product-title {
-    font-family: var(--font-sans);
-    font-weight: 600;
-    font-size: clamp(2.25rem, 4.4vw, 4.5rem);
-    line-height: 0.98;
-    letter-spacing: -0.035em;
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(2.5rem, 4.6vw, 4.5rem);
+    line-height: 0.96;
+    letter-spacing: -0.025em;
   }
 
   /* 4. Compact Editorial Product Title (Overlays & Orbit Focus) */
   .alpha-product-title-compact {
-    font-family: var(--font-sans);
-    font-weight: 600;
-    font-size: clamp(2rem, 3.3vw, 3.4rem);
-    line-height: 1.0;
-    letter-spacing: -0.032em;
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(2.25rem, 3.6vw, 3.6rem);
+    line-height: 0.98;
+    letter-spacing: -0.022em;
   }
 
-  /* 5. Positioning Statement (General Sans Medium) */
+  /* 5. Positioning Statement (General Sans Regular — Readable & Calm) */
   .alpha-positioning-line {
     font-family: var(--font-sans);
-    font-weight: 500;
-    font-size: clamp(1.125rem, 1.5vw, 1.5rem);
-    line-height: 1.32;
-    letter-spacing: -0.015em;
+    font-weight: 400;
+    font-size: clamp(1.0625rem, 1.35vw, 1.375rem);
+    line-height: 1.48;
+    letter-spacing: -0.01em;
   }
 
-  /* 6. Micro Technical Index (IBM Plex Mono) */
+  /* 6. Quiet Category Eyebrow (Sentence Case — Zero Uppercase Tracked Slop) */
   .alpha-index-label {
-    font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    line-height: 1.3;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    font-variant-numeric: tabular-nums;
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.35;
+    letter-spacing: 0.005em;
   }
 
-  /* ── Architectural Surface Scrims (Zero Floating SaaS Boxes) ────────── */
+  /* ── Architectural Surface Scrims (Warm Obsidian — Zero Hard Boxes) ─── */
   .alpha-editorial-plane {
     background-color: var(--surface-elevated);
-    border: 1px solid var(--hairline-subtle);
-    box-shadow: 0 36px 96px rgba(0, 0, 0, 0.72);
+    box-shadow: 0 32px 84px rgba(0, 0, 0, 0.56);
   }
 
   .alpha-editorial-field-right {
     background: linear-gradient(
       90deg,
-      rgba(8, 9, 12, 0) 0%,
-      rgba(8, 9, 12, 0.64) 26%,
-      rgba(8, 9, 12, 0.88) 58%,
-      rgba(8, 9, 12, 0.96) 100%
+      rgba(17, 16, 14, 0) 0%,
+      rgba(17, 16, 14, 0.68) 28%,
+      rgba(17, 16, 14, 0.92) 62%,
+      rgba(17, 16, 14, 0.98) 100%
     );
   }
 
   .alpha-editorial-field-left {
     background: linear-gradient(
       270deg,
-      rgba(8, 9, 12, 0) 0%,
-      rgba(8, 9, 12, 0.64) 26%,
-      rgba(8, 9, 12, 0.88) 58%,
-      rgba(8, 9, 12, 0.96) 100%
+      rgba(17, 16, 14, 0) 0%,
+      rgba(17, 16, 14, 0.68) 28%,
+      rgba(17, 16, 14, 0.92) 62%,
+      rgba(17, 16, 14, 0.98) 100%
     );
   }
 
-  /* ── Inverted Alabaster Monolith CTA & Vertical Text Roll ───────────── */
+  /* ── Primary Pill CTA & Borderless Frameless Secondary Control ──────── */
   .alpha-btn-monolith {
     position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.75rem;
-    border-radius: 2px;
-    background-color: #F3F4F6;
-    color: #08090C;
+    gap: 0.625rem;
+    border-radius: 9999px;
+    background-color: #F3EFE7;
+    color: #11100E;
     font-family: var(--font-sans);
     font-weight: 500;
-    transition: background-color 240ms cubic-bezier(0.16, 1, 0.3, 1),
-      color 240ms cubic-bezier(0.16, 1, 0.3, 1),
-      transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
+    transition: background-color 180ms var(--ease-ui),
+      color 180ms var(--ease-ui),
+      transform 140ms var(--ease-ui);
   }
 
   .alpha-btn-monolith:hover {
     background-color: #FFFFFF;
+  }
+
+  .alpha-btn-monolith:active {
+    transform: scale(0.97);
   }
 
   .alpha-btn-hairline {
@@ -253,21 +260,45 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.625rem;
-    border-radius: 2px;
-    border: 1px solid var(--hairline-strong);
-    background-color: rgba(8, 9, 12, 0.48);
-    color: #F3F4F6;
+    gap: 0.5rem;
+    border-radius: 9999px;
+    border: none;
+    background-color: rgba(243, 239, 231, 0.08);
+    color: #F3EFE7;
     font-family: var(--font-sans);
     font-weight: 500;
-    transition: border-color 240ms cubic-bezier(0.16, 1, 0.3, 1),
-      background-color 240ms cubic-bezier(0.16, 1, 0.3, 1),
-      color 240ms cubic-bezier(0.16, 1, 0.3, 1);
+    transition: background-color 180ms var(--ease-ui),
+      color 180ms var(--ease-ui),
+      transform 140ms var(--ease-ui);
   }
 
   .alpha-btn-hairline:hover {
-    border-color: rgba(243, 244, 246, 0.62);
-    background-color: rgba(243, 244, 246, 0.08);
+    background-color: rgba(243, 239, 231, 0.16);
+    color: #FFFFFF;
+  }
+
+  .alpha-btn-hairline:active {
+    transform: scale(0.97);
+  }
+
+  /* Completely frameless text action with animated underline */
+  .alpha-link-quiet {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: #B8B1A6;
+    font-family: var(--font-sans);
+    font-weight: 500;
+    transition: color 160ms var(--ease-ui), transform 140ms var(--ease-ui);
+  }
+
+  .alpha-link-quiet:hover {
+    color: #F3EFE7;
+  }
+
+  .alpha-link-quiet:active {
+    transform: scale(0.97);
   }
 
   .alpha-btn-roll {
